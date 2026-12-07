@@ -172,3 +172,17 @@ if __name__ == "__main__":
             print(f"FALHOU {t.__name__}: {e}")
     print(f"{len(testes) - falhas}/{len(testes)} testes passaram")
     raise SystemExit(1 if falhas else 0)
+
+
+def test_motor_do_olho_compila_e_anima():
+    """Compila eye.cpp no PC (display falso) e confere que o olho anima sem travar."""
+    import shutil
+    if not shutil.which("g++"):
+        return
+    r = subprocess.run(["bash", str(ROOT / "tests" / "host" / "run.sh")], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    quadros = [q for q in r.stdout.split("\n") if q]
+    assert len(quadros) == 248 and all(len(q) == 128 * 64 for q in quadros)
+    # o olho muda de rosto e o último quadro (modo normal, depois do pet) tem pixels acesos
+    assert len(set(quadros)) > 100
+    assert "1" in quadros[-1]

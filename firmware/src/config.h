@@ -17,6 +17,9 @@
 #define OLED_ADDR 0x3C  // se a tela ficar apagada, tente 0x3D
 #define OLED_WIDTH 128
 #define OLED_HEIGHT 64
+// Clock do I2C. 800 kHz dá ~30 quadros/s fluidos. Se a tela mostrar lixo ou
+// piscar, baixe para 400000.
+#define OLED_I2C_HZ 800000
 
 // ---------- Gimbal 2-DOF, servos MG90S ----------
 #define SERVO_PAN_PIN 5   // esquerda / direita

@@ -26,7 +26,7 @@ API da OpenAI.
 
 | Recurso | Como funciona |
 |---|---|
-| **Olho** | Um olho grande no OLED: íris, pupila, piscadas, olhar que se move, pupila que dilata ao falar. Ver `firmware/src/eye.*` |
+| **Olho** | Um olho grande no OLED, com transições suaves entre os humores (molas + piscada de transição), olhar que desliza e pupila que pulsa ao falar. Ver `firmware/src/eye.*` e `docs/EMOTIONS.md` |
 | **Emoções** | NEUTRA, FELIZ, BRAVA, ENTEDIADA, CURIOSA, SONOLENTA, SURPRESA, CARINHOSA. O humor decai com o tempo e muda com elogios, insultos, acertos e erros. Ver `docs/EMOTIONS.md` |
 | **Personalidade** | Prompt de sistema GLaDOS em pt-BR, ~175 frases originais (nada copiado do roteiro de Portal), por emoção e situação. Editáveis em `data/personality.json`. Ver `docs/PERSONALITY.md` |
 | **LLM** | Cliente HTTP compatível com OpenAI (`/v1/chat/completions`). Sem LLM configurado, cai para o assistente offline. Ver `firmware/src/llm_client.*` |
@@ -90,7 +90,7 @@ bibliotecas Adafruit SSD1306, Adafruit GFX e ESP32Servo.
 ### 5. Ver os rostos sem a placa
 
 Abra `simulator/faces_preview.html` no navegador: o OLED 128x64 simulado,
-com o mesmo código de desenho do `eye.cpp`, todas as emoções, piscada,
+com o mesmo motor do `eye.cpp`, todas as emoções, transições suaves, piscada,
 olhar, fala, modo pet e as frases de cada situação.
 
 ### 6. Testar sem hardware — simulador

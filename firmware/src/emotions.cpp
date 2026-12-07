@@ -94,8 +94,9 @@ EyeExpression EmotionEngine::eyeExpression() const {
     case Emotion::BRAVA: return EyeExpression::BRAVA;
     case Emotion::SONOLENTA: return EyeExpression::SONO;
     case Emotion::SURPRESA: return EyeExpression::SURPRESA;
-    case Emotion::FELIZ:
-    case Emotion::CARINHOSA: return EyeExpression::FELIZ;
+    case Emotion::FELIZ: return EyeExpression::FELIZ;
+    case Emotion::CARINHOSA: return EyeExpression::CARINHOSA;
+    case Emotion::ENTEDIADA: return EyeExpression::ENTEDIADA;
     case Emotion::CURIOSA: return EyeExpression::CURIOSA;
     default: return EyeExpression::NORMAL;
   }

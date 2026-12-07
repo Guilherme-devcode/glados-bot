@@ -21,7 +21,7 @@
 enum Modo { MODO_PET, MODO_GLADOS };
 static Modo modo = MODO_GLADOS;
 
-static Adafruit_SSD1306 display(OLED_WIDTH, OLED_HEIGHT, &Wire, -1);
+static Adafruit_SSD1306 display(OLED_WIDTH, OLED_HEIGHT, &Wire, -1, OLED_I2C_HZ, OLED_I2C_HZ);
 static GladosEye eye(&display);
 static EmotionEngine emotions;
 static Gimbal gimbal;
@@ -36,11 +36,23 @@ static unsigned long proximoIdle = 0;
 static bool acordada = true;  // wake word: "ei glados" acorda; sem ela, escuta igual no Serial
 
 // ---------- fala ----------
+// Espera `ms` sem congelar o rosto: o olho e o gimbal continuam animando.
+static unsigned long proximoGimbal = 0;
+static void animarPor(unsigned long ms) {
+  unsigned long fim = millis() + ms;
+  while (millis() < fim) {
+    unsigned long agora = millis();
+    eye.tick(agora);
+    if (agora >= proximoGimbal) { gimbal.tick(); proximoGimbal = agora + 20; }
+    delay(2);
+  }
+}
+
 static void falar(const String& texto) {
   Serial.println(texto);
-  eye.setSpeaking(true);
   eye.setExpression(emotions.eyeExpression());
-  delay(1200);
+  eye.setSpeaking(true);
+  animarPor(1200);
   eye.setSpeaking(false);
 }
 
@@ -173,7 +185,6 @@ static void mostrarAjuda() {
 static void trocarModo() {
   modo = (modo == MODO_GLADOS) ? MODO_PET : MODO_GLADOS;
   eye.setPetMode(modo == MODO_PET);
-  int x = 0, y = 0;
   eye.setLook(0, 0);
   gimbal.look(0, 0);
   if (modo == MODO_GLADOS) {
@@ -300,15 +311,17 @@ void loop() {
     delay(500);
   }
 
-  eye.tick(agora);
   emotions.tick(agora);
+  // O humor pode mudar sozinho (tédio, esfriar): o rosto acompanha, suave.
+  eye.setExpression(emotions.eyeExpression());
+  eye.tick(agora);
   // Emoção move o olhar (e o gimbal segue o olho)
   int bx = 0, by = 0;
   emotions.lookBias(bx, by);
   int lx, ly;
   eye.getLook(lx, ly);
   gimbal.look(lx + bx, ly + by);
-  gimbal.tick();
+  if (agora >= proximoGimbal) { gimbal.tick(); proximoGimbal = agora + 20; }
   offline.tick(agora);
 
   // Fala espontânea: quando o tédio chega, ela comenta; e de tempos em
@@ -326,5 +339,5 @@ void loop() {
   emocaoAnterior = emotions.current();
 
   (void)acordada;
-  delay(20);
+  delay(2);  // o olho se limita a ~30 quadros/s sozinho; o gimbal, a 50 Hz
 }
