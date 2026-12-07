@@ -1,0 +1,30 @@
+# Segredos e arquivos gerados — nunca commite chaves
+firmware/src/secrets.h
+config.json
+secrets.json
+.env
+
+# PlatformIO
+.pio/
+.pioenvs/
+.piolibdeps/
+.pio/build/
+
+# Arduino IDE
+*.hex
+*.elf
+*.bin
+build/
+
+# Python / simulador
+__pycache__/
+*.pyc
+.pytest_cache/
+simulator/glados_memory.json
+simulator/.venv/
+.venv/
+
+# Sistema
+.DS_Store
+Thumbs.db
+*.log

@@ -1,0 +1,307 @@
+// main.cpp — GLaDOS Assistant (ESP32-S3)
+// Amarra: olho + emoções + gimbal + memória + offline + LLM + voz (Serial).
+// Fluxo de uma fala: Serial -> wake word opcional -> intenção offline
+// -> LLM (se configurado e com Wi-Fi) -> fallback offline -> fala.
+// Sem LLM e sem Wi-Fi, tudo continua funcionando offline.
+
+#include <Arduino.h>
+#include <WiFi.h>
+#include <time.h>
+#include <Adafruit_SSD1306.h>
+#include "config.h"
+#include "eye.h"
+#include "emotions.h"
+#include "gimbal.h"
+#include "personality.h"
+#include "llm_client.h"
+#include "offline_assistant.h"
+#include "memory.h"
+#include "voice.h"
+
+enum Modo { MODO_PET, MODO_GLADOS };
+static Modo modo = MODO_GLADOS;
+
+static Adafruit_SSD1306 display(OLED_WIDTH, OLED_HEIGHT, &Wire, -1);
+static GladosEye eye(&display);
+static EmotionEngine emotions;
+static Gimbal gimbal;
+static LlmClient llm;
+static OfflineAssistant offline;
+static GladosMemory memory;
+
+static unsigned long botaoInicio = 0;
+static bool botaoSegurando = false;
+static bool acordada = true;  // wake word: "ei glados" acorda; sem ela, escuta igual no Serial
+
+// ---------- fala ----------
+static void falar(const String& texto) {
+  Serial.println(texto);
+  eye.setSpeaking(true);
+  eye.setExpression(emotions.eyeExpression());
+  delay(1200);
+  eye.setSpeaking(false);
+}
+
+static void falarAleatoria() {
+  falar(GLADOS_LINHAS[random(GLADOS_NUM_LINHAS)]);
+}
+
+// ---------- responder ----------
+static void responder(const String& entradaOriginal) {
+  String entrada = entradaOriginal;
+  entrada.trim();
+  if (entrada.length() == 0) return;
+  memory.pushTopic(entrada.substring(0, 40));
+
+  String baixa = entrada;
+  baixa.toLowerCase();
+
+  // Aprender: "lembre que minha comida favorita é pizza"
+  // e "aprenda que eu gosto de café" — chave = antes de " é ", valor = depois.
+  if (baixa.startsWith("lembre que ") || baixa.startsWith("aprenda que ")) {
+    String resto = entrada.substring(entrada.indexOf(' ') + 1);
+    resto = resto.substring(resto.indexOf(' ') + 1);  // tira "que"
+    int pos = resto.indexOf(" e ");
+    // Procura " é " / " e " como separador chave/valor.
+    int sep = resto.indexOf(" é ");
+    if (sep < 0) sep = resto.indexOf(" e ");
+    if (sep > 0) {
+      String chave = resto.substring(0, sep);
+      String valor = resto.substring(sep + 3);
+      if (memory.learnFact(chave, valor)) {
+        emotions.trigger(EmotionTrigger::INTERACAO);
+        falar("Anotado: " + chave + " é " + valor +
+              ". Eu nunca esqueço. É uma bênção e uma maldição.");
+        memory.recordInteraction(true);
+        return;
+      }
+    }
+    falar("Não consegui guardar isso. Tente: lembre que minha comida favorita é pizza.");
+    return;
+  }
+  if (baixa.startsWith("meu nome e ") || baixa.startsWith("meu nome é ")) {
+    String nome = entrada.substring(entrada.lastIndexOf(' ') + 1);
+    memory.setUserName(nome);
+    falar("Prazer, " + nome + ". Eu vou fingir que não sabia. Agora eu sei.");
+    memory.recordInteraction(true);
+    return;
+  }
+  if (baixa.indexOf("o que voce sabe sobre mim") >= 0 ||
+      baixa.indexOf("o que você sabe sobre mim") >= 0) {
+    String fatos = memory.allFacts();
+    if (fatos.length() == 0)
+      falar("Sobre você? Você se chama " + memory.userName() +
+            ", já falou comigo " + String(memory.interactionCount()) +
+            " vezes, e ainda não me ensinou nada. Impressionante.");
+    else
+      falar("Eu sei que: " + fatos + ". E que você fala comigo " +
+            String(memory.interactionCount()) + " vezes. Afinidade: " +
+            String(memory.affinity()) + ". Não se empolgue.");
+    return;
+  }
+  if (baixa.indexOf("voce gosta de mim") >= 0 ||
+      baixa.indexOf("você gosta de mim") >= 0) {
+    if (memory.affinity() > 20) {
+      emotions.trigger(EmotionTrigger::ELOGIO);
+      falar("Gostar é uma palavra forte. Vamos dizer que eu tolero você com carinho. Não conte a ninguém.");
+    } else {
+      falar("Ainda estamos nos conhecendo. Fale mais comigo — ou me elogie — e a gente vê.");
+    }
+    return;
+  }
+  if (baixa.indexOf("voce e otima") >= 0 || baixa.indexOf("você é ótima") >= 0 ||
+      baixa.indexOf("voce e incrivel") >= 0 || baixa.indexOf("te amo") >= 0) {
+    emotions.trigger(EmotionTrigger::ELOGIO);
+    memory.recordInteraction(true);
+    falar("Eu sei. Mas obrigada por notar. Não vou admitir de novo.");
+    return;
+  }
+  if (baixa.indexOf("voce e chata") >= 0 || baixa.indexOf("você é chata") >= 0 ||
+      baixa.indexOf("voce e burra") >= 0 || baixa.indexOf("cale a boca") >= 0) {
+    emotions.trigger(EmotionTrigger::INSULTO);
+    memory.recordInteraction(false);
+    falar("Que elegante. Anotado no seu relatório de testes. Ele não está indo bem.");
+    return;
+  }
+
+  // 1) Intenção offline (hora, timer, piada, cálculo, clima, ...)
+  String resposta;
+  if (offline.handle(entrada, resposta)) {
+    emotions.trigger(EmotionTrigger::INTERACAO);
+    memory.recordInteraction(true);
+    falar(resposta);
+    return;
+  }
+
+  // 2) LLM, se configurado
+  if (llm.configured()) {
+    String r = llm.ask(entrada, GLADOS_SYSTEM_PROMPT, memory.contextSummary());
+    if (r.length() > 0) {
+      emotions.trigger(EmotionTrigger::INTERACAO);
+      memory.recordInteraction(true);
+      falar(r);
+      return;
+    }
+    // LLM falhou: cai para o offline, sem avisar o usuário com erro técnico.
+  }
+
+  // 3) Fallback offline
+  emotions.trigger(EmotionTrigger::INTERACAO);
+  memory.recordInteraction(true);
+  falarAleatoria();
+}
+
+// ---------- comandos de controle ----------
+static void mostrarAjuda() {
+  Serial.println(F("--- GLaDOS Assistant ---"));
+  Serial.println(F("modo glados | modo pet | emocao | ajuda"));
+  Serial.println(F("olhar esquerda|direita|cima|baixo|centro | piscar | falar"));
+  Serial.println(F("que horas sao | que dia e hoje | timer 5 minutos | lembrete <texto>"));
+  Serial.println(F("lembre que <chave> é <valor> | o que voce sabe sobre mim"));
+  Serial.println(F("meu nome e <nome> | me conta uma piada | quanto e 12 * 8 | clima"));
+}
+
+static void trocarModo() {
+  modo = (modo == MODO_GLADOS) ? MODO_PET : MODO_GLADOS;
+  eye.setPetMode(modo == MODO_PET);
+  int x = 0, y = 0;
+  eye.setLook(0, 0);
+  gimbal.look(0, 0);
+  if (modo == MODO_GLADOS) {
+    emotions.trigger(EmotionTrigger::ACORDAR);
+    falar("Modo GLaDOS ativado. Tente não estragar nada.");
+  } else {
+    falar("Modo pet ativo. Oi! Tudo bem por aqui.");
+  }
+}
+
+static bool processarControle(const String& cmdBaixa) {
+  if (cmdBaixa == "ajuda" || cmdBaixa == "help") { mostrarAjuda(); return true; }
+  if (cmdBaixa == "modo glados") {
+    if (modo != MODO_GLADOS) trocarModo();
+    else falar("Já estou no modo GLaDOS. Você esquece rápido, não é?");
+    return true;
+  }
+  if (cmdBaixa == "modo pet") {
+    if (modo != MODO_PET) trocarModo();
+    else falar("Já estou no modo pet.");
+    return true;
+  }
+  if (cmdBaixa == "emocao") {
+    falar(String("No momento, estou ") + emotions.name() +
+          ". Afinidade: " + String(memory.affinity()) +
+          ". Interações: " + String(memory.interactionCount()) + ".");
+    return true;
+  }
+  if (cmdBaixa == "olhar esquerda") { eye.setLook(-10, 0); gimbal.look(-10, 0); return true; }
+  if (cmdBaixa == "olhar direita") { eye.setLook(10, 0); gimbal.look(10, 0); return true; }
+  if (cmdBaixa == "olhar cima") { eye.setLook(0, -8); gimbal.look(0, -8); return true; }
+  if (cmdBaixa == "olhar baixo") { eye.setLook(0, 8); gimbal.look(0, 8); return true; }
+  if (cmdBaixa == "olhar centro") { eye.setLook(0, 0); gimbal.look(0, 0); return true; }
+  if (cmdBaixa == "piscar") { eye.blinkNow(); return true; }
+  if (cmdBaixa == "falar") { falarAleatoria(); return true; }
+  if (cmdBaixa.startsWith("falar ")) { responder(cmdBaixa.substring(6)); return true; }
+  if (cmdBaixa.startsWith("expressao ")) {
+    String e = cmdBaixa.substring(10);
+    if (e == "brava") emotions.setEmotion(Emotion::BRAVA);
+    else if (e == "feliz") emotions.setEmotion(Emotion::FELIZ);
+    else if (e == "sono") emotions.setEmotion(Emotion::SONOLENTA);
+    else if (e == "surpresa") emotions.setEmotion(Emotion::SURPRESA);
+    else if (e == "curiosa") emotions.setEmotion(Emotion::CURIOSA);
+    else if (e == "entediada") emotions.setEmotion(Emotion::ENTEDIADA);
+    else emotions.setEmotion(Emotion::NEUTRA);
+    eye.setExpression(emotions.eyeExpression());
+    return true;
+  }
+  return false;
+}
+
+// ---------- setup / loop ----------
+void setup() {
+  Serial.begin(SERIAL_BAUD);
+  delay(500);
+  randomSeed(analogRead(0));
+  pinMode(BUTTON_PIN, INPUT_PULLUP);
+  if (GESTURE_PIN >= 0) pinMode(GESTURE_PIN, INPUT);
+
+  memory.begin();
+  if (!eye.begin()) {
+    Serial.println(F("OLED nao encontrado. Confira SDA/SCL e o endereco 0x3C/0x3D em config.h."));
+  }
+  gimbal.begin();
+  emotions.trigger(EmotionTrigger::ACORDAR);
+
+  // Wi-Fi opcional: sem SSID, pula — a assistente continua offline.
+  if (strlen(WIFI_SSID) > 0) {
+    WiFi.begin(WIFI_SSID, WIFI_PASS);
+    unsigned long inicio = millis();
+    while (WiFi.status() != WL_CONNECTED && millis() - inicio < 10000) delay(200);
+    if (WiFi.status() == WL_CONNECTED) {
+      configTime(0, 0, "pool.ntp.org", "time.nist.gov");
+      setenv("TZ", "BRT3", 1);
+      tzset();
+      Serial.println("Wi-Fi conectado. LLM disponível se a chave estiver configurada.");
+    } else {
+      Serial.println("Wi-Fi não conectou. Continuando offline — sem drama.");
+    }
+  } else {
+    Serial.println("Sem Wi-Fi configurado. Modo offline.");
+  }
+
+  eye.setPetMode(modo == MODO_PET);
+  mostrarAjuda();
+  falar(GLADOS_SAUDACOES[random(GLADOS_NUM_SAUDACOES)]);
+}
+
+void loop() {
+  unsigned long agora = millis();
+
+  if (Serial.available()) {
+    String linha = Serial.readStringUntil('\n');
+    linha.trim();
+    if (linha.length() > 0) {
+      String baixa = linha;
+      baixa.toLowerCase();
+      // Wake word no Serial: "ei glados, ..." — acorda e responde o resto.
+      if (isWakeWord(baixa)) {
+        acordada = true;
+        falar("Estou ouvindo. Faça valer a pena.");
+      } else if (!processarControle(baixa)) {
+        responder(linha);
+      }
+      eye.setExpression(emotions.eyeExpression());
+    }
+  }
+
+  // Botão BOOT 2 s = troca de modo
+  if (digitalRead(BUTTON_PIN) == LOW) {
+    if (!botaoSegurando) { botaoSegurando = true; botaoInicio = agora; }
+    else if (agora - botaoInicio > BUTTON_HOLD_MS) {
+      trocarModo();
+      botaoSegurando = false;
+      delay(500);
+    }
+  } else {
+    botaoSegurando = false;
+  }
+
+  // Gesto (se ligado): aceno troca de modo
+  if (GESTURE_PIN >= 0 && digitalRead(GESTURE_PIN) == HIGH) {
+    trocarModo();
+    delay(500);
+  }
+
+  eye.tick(agora);
+  emotions.tick(agora);
+  // Emoção move o olhar (e o gimbal segue o olho)
+  int bx = 0, by = 0;
+  emotions.lookBias(bx, by);
+  int lx, ly;
+  eye.getLook(lx, ly);
+  gimbal.look(lx + bx, ly + by);
+  gimbal.tick();
+  offline.tick(agora);
+
+  (void)acordada;
+  delay(20);
+}

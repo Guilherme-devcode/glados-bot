@@ -1,0 +1,13 @@
+#pragma once
+// secrets.example.h — COPIE para secrets.h e preencha.
+// secrets.h NUNCA vai para o git (está no .gitignore).
+// Sem preencher, a GLaDOS funciona offline.
+
+#define WIFI_SSID ""
+#define WIFI_PASS ""
+#define LLM_API_KEY ""  // chave de um provedor compatível com OpenAI
+#define LLM_BASE_URL "https://api.openai.com/v1"
+#define LLM_MODEL "gpt-4o-mini"
+#define LLM_ENDPOINT "https://api.openai.com/v1/chat/completions"
+#define LLM_TIMEOUT_MS 15000
+#define LLM_MAX_TOKENS 220

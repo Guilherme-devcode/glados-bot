@@ -1,1 +1,163 @@
-# glados-bot
+# GLaDOS Assistant — ESP32-S3
+
+Assistente de mesa com a personalidade da GLaDOS, para o kit
+**LAFVIN ESP32-S3 Desktop AI Robot / pet eletrônico DIY**.
+
+Rosto = o olho da GLaDOS, desenhado na tela OLED 0,96" (SSD1306,
+128x64, monocromática). Personalidade sarcástica em pt-BR, emoções
+que mudam com a interação, memória que aprende com você, gimbal
+2-DOF que acompanha o olhar, assistente local estilo Alexa quando
+não há internet e, quando há, conexão com um LLM compatível com a
+API da OpenAI.
+
+> Este repositório é a versão completa do modo GLaDOS. A primeira
+> versão, de um só arquivo, continua em
+> `../glados-esp32-firmware/glados_firmware.ino` (fora deste repo).
+
+## Hardware
+
+- Kit LAFVIN ESP32-S3 Desktop AI Robot, Wi-Fi + Bluetooth
+- Tela OLED 0,96" SSD1306 128x64 I2C
+- Gimbal 2-DOF, 2x servo MG90S
+- Módulo de reconhecimento de gestos (do kit)
+- Assistente original do kit: Xiao Zhi (ver `docs/ARCHITECTURE.md`)
+
+## O que ela faz
+
+| Recurso | Como funciona |
+|---|---|
+| **Olho** | Um olho grande no OLED: íris, pupila, piscadas, olhar que se move, pupila que dilata ao falar. Ver `firmware/src/eye.*` |
+| **Emoções** | NEUTRA, FELIZ, BRAVA, ENTEDIADA, CURIOSA, SONOLENTA, SURPRESA, CARINHOSA. O humor decai com o tempo e muda com elogios, insultos, acertos e erros. Ver `docs/EMOTIONS.md` |
+| **Personalidade** | Prompt de sistema GLaDOS em pt-BR, frases originais (nada copiado do roteiro de Portal). Ver `firmware/src/personality.h` |
+| **LLM** | Cliente HTTP compatível com OpenAI (`/v1/chat/completions`). Sem LLM configurado, cai para o assistente offline. Ver `firmware/src/llm_client.*` |
+| **Offline (estilo Alexa)** | Hora, data, timer/alarme, lembrete, piada, cálculo, modo, "quem é você", "o que você sabe sobre mim". Tudo sem internet. Clima precisa de internet — diz isso, em vez de inventar. |
+| **Aprendizado** | `lembre que...` / `aprenda que...` salva fatos na flash (Preferences), com nome do usuário, preferências, afinidade e contagem de interações. Persiste entre reinícios. Ver `docs/LEARNING.md` |
+| **Gimbal** | Servos seguem o olhar, com movimento suave, e centralizam ao ligar. |
+| **Voz** | Interface por Serial por enquanto (digite como se falasse). TODOs marcados para microfone I2S e integração com o Xiao Zhi, sem implementação falsa. Ver `firmware/src/voice.h` |
+| **Modos** | `GLADOS` e `PET`, sem reflash. Troca por Serial, gesto ou segurando BOOT por 2 s. |
+
+## Início rápido
+
+### 1. Confira os pinos — LEIA ANTES DE GRAVAR
+
+O anúncio da LAFVIN **não publica o pinout deste kit**, e o manual
+que vem na caixa é a fonte final. Todos os pinos estão em um só
+lugar, em `firmware/src/config.h`, com os padrões mais comuns:
+
+```cpp
+OLED_SDA_PIN  8
+OLED_SCL_PIN  9
+OLED_ADDR     0x3C   // se a tela ficar apagada, tente 0x3D
+SERVO_PAN_PIN  5
+SERVO_TILT_PIN 6
+BUTTON_PIN    0      // BOOT
+GESTURE_PIN   -1     // -1 = desativado até confirmar o pino
+```
+
+Se a tela ficar apagada: 1) troque `0x3C` por `0x3D`, 2) confira
+SDA/SCL impressos na placa, 3) rode um scanner I2C. Servos com
+5 V externo se tremerem ou reiniciarem a placa. Detalhes em
+`docs/SETUP.md`.
+
+### 2. Segredos (Wi-Fi e LLM)
+
+```bash
+cp config.example.json config.json        # não commite config.json
+cp firmware/src/secrets.example.h firmware/src/secrets.h
+```
+
+Edite `secrets.h` com seu Wi-Fi e, se quiser LLM, a chave. **Nunca**
+commite `secrets.h` nem `config.json` — já estão no `.gitignore`.
+Sem chave, a GLaDOS funciona offline, só com menos conversa.
+
+### 3. Gravar — PlatformIO (recomendado)
+
+```bash
+pio run -t upload
+pio device monitor -b 115200
+```
+
+Placa: ESP32S3 Dev Module. Bibliotecas: Adafruit SSD1306/GFX,
+ESP32Servo, ArduinoJson (já no `platformio.ini`).
+
+### 4. Gravar — Arduino IDE
+
+Use a versão de um só arquivo em
+`firmware/arduino-ide/glados_assistant.ino`, ou a versão anterior
+em `../glados-esp32-firmware/`. Placa ESP32S3 Dev Module,
+bibliotecas Adafruit SSD1306, Adafruit GFX e ESP32Servo.
+
+### 5. Testar sem hardware — simulador
+
+```bash
+cd simulator
+python3 glados_sim.py
+```
+
+O simulador tem as mesmas intenções offline, emoções e aprendizado
+(dados em `simulator/glados_memory.json`). Com LLM, exporte
+`OPENAI_API_KEY` (e, se quiser, `OPENAI_BASE_URL` /
+`OPENAI_MODEL`). Sem chave, funciona offline. Ver
+`simulator/README.md` e `tests/test_offline.py`.
+
+## Comandos (Serial e simulador)
+
+```
+ajuda                    lista os comandos
+modo glados | modo pet   troca o modo
+olhar esquerda|direita|cima|baixo|centro
+piscar                   pisca agora
+falar                    GLaDOS diz uma frase
+falar <texto>            conversa (LLM se houver, offline se não)
+que horas sao            hora atual
+que dia e hoje           data atual
+timer 5 minutos          contagem regressiva (fala quando acaba)
+lembrete <texto>         salva um lembrete
+lembre que <fato>        aprende um fato sobre você
+o que voce sabe sobre mim  recita o que aprendeu
+meu nome e <nome>        grava seu nome
+quem e voce              apresentação da GLaDOS
+me conta uma piada       piada (ruim, de propósito)
+quanto e 12 * 8          cálculo simples
+emocao                   emoção atual e afinidade
+clima                    precisa de internet — ela avisa
+```
+
+## Estrutura
+
+```
+.
+├── README.md
+├── LICENSE
+├── platformio.ini
+├── config.example.json
+├── firmware/
+│   ├── src/
+│   │   ├── main.cpp           loop que amarra tudo
+│   │   ├── config.h           TODOS os pinos e configurações
+│   │   ├── secrets.example.h  modelo de segredos (copie para secrets.h)
+│   │   ├── eye.h/.cpp         olho da GLaDOS no OLED
+│   │   ├── emotions.h/.cpp    sistema de emoções
+│   │   ├── personality.h      prompt + frases em pt-BR
+│   │   ├── llm_client.h/.cpp  cliente OpenAI-compatível
+│   │   ├── offline_assistant.h/.cpp  intenções locais (Alexa-like)
+│   │   ├── memory.h/.cpp      aprendizado persistente
+│   │   ├── gimbal.h/.cpp      servos do gimbal
+│   │   └── voice.h            interface de voz / Serial + TODOs
+│   └── arduino-ide/
+│       └── glados_assistant.ino  versão de um só arquivo (Arduino IDE)
+├── simulator/
+│   ├── glados_sim.py
+│   └── README.md
+├── tests/
+│   └── test_offline.py
+└── docs/
+    ├── ARCHITECTURE.md
+    ├── SETUP.md
+    ├── EMOTIONS.md
+    └── LEARNING.md
+```
+
+## Licença
+
+MIT — ver `LICENSE`.

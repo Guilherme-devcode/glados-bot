@@ -1,0 +1,29 @@
+#pragma once
+// offline_assistant.h — assistente local, estilo Alexa, sem internet.
+// Intenções: hora, data, timer/alarme, lembrete, piada, cálculo,
+// modo, "quem é você", "o que você sabe sobre mim".
+// Clima é um stub honesto: precisa de internet, e ela diz isso,
+// em vez de inventar uma previsão.
+// Todas as respostas saem na voz da GLaDOS, em pt-BR.
+// handle() devolve true quando reconheceu uma intenção.
+#include <Arduino.h>
+
+class OfflineAssistant {
+ public:
+  OfflineAssistant();
+  bool handle(const String& input, String& reply);
+  void tick(unsigned long now);  // dispara timers vencidos
+  bool timerActive() const { return timerEnd_ > 0; }
+  String timerStatus() const;
+  void addReminder(const String& text);
+  String reminders() const;
+
+ private:
+  unsigned long timerEnd_ = 0;
+  String timerLabel_ = "";
+  bool timerFired_ = false;
+  String reminders_[5];
+  int reminderCount_ = 0;
+  bool parseCalc(const String& s, double& out);
+  bool parseTimer(const String& s, unsigned long& ms, String& label);
+};
