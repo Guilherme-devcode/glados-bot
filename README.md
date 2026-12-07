@@ -28,7 +28,7 @@ API da OpenAI.
 |---|---|
 | **Olho** | Um olho grande no OLED: íris, pupila, piscadas, olhar que se move, pupila que dilata ao falar. Ver `firmware/src/eye.*` |
 | **Emoções** | NEUTRA, FELIZ, BRAVA, ENTEDIADA, CURIOSA, SONOLENTA, SURPRESA, CARINHOSA. O humor decai com o tempo e muda com elogios, insultos, acertos e erros. Ver `docs/EMOTIONS.md` |
-| **Personalidade** | Prompt de sistema GLaDOS em pt-BR, frases originais (nada copiado do roteiro de Portal). Ver `firmware/src/personality.h` |
+| **Personalidade** | Prompt de sistema GLaDOS em pt-BR, ~175 frases originais (nada copiado do roteiro de Portal), por emoção e situação. Editáveis em `data/personality.json`. Ver `docs/PERSONALITY.md` |
 | **LLM** | Cliente HTTP compatível com OpenAI (`/v1/chat/completions`). Sem LLM configurado, cai para o assistente offline. Ver `firmware/src/llm_client.*` |
 | **Offline (estilo Alexa)** | Hora, data, timer/alarme, lembrete, piada, cálculo, modo, "quem é você", "o que você sabe sobre mim". Tudo sem internet. Clima precisa de internet — diz isso, em vez de inventar. |
 | **Aprendizado** | `lembre que...` / `aprenda que...` salva fatos na flash (Preferences), com nome do usuário, preferências, afinidade e contagem de interações. Persiste entre reinícios. Ver `docs/LEARNING.md` |
@@ -87,7 +87,13 @@ Use a versão de um só arquivo em
 em `../glados-esp32-firmware/`. Placa ESP32S3 Dev Module,
 bibliotecas Adafruit SSD1306, Adafruit GFX e ESP32Servo.
 
-### 5. Testar sem hardware — simulador
+### 5. Ver os rostos sem a placa
+
+Abra `simulator/faces_preview.html` no navegador: o OLED 128x64 simulado,
+com o mesmo código de desenho do `eye.cpp`, todas as emoções, piscada,
+olhar, fala, modo pet e as frases de cada situação.
+
+### 6. Testar sem hardware — simulador
 
 ```bash
 cd simulator

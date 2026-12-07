@@ -75,7 +75,7 @@ bool OfflineAssistant::parseTimer(const String& s, unsigned long& ms,
 }
 
 String OfflineAssistant::timerStatus() const {
-  if (!timerActive()) return "Nenhum timer ativo. Que pena, eu já estava contando os segundos.";
+  if (!timerActive()) return GLADOS_DIZ(G_TIMER_NENHUM);
   unsigned long resto = (timerEnd_ - millis()) / 1000;
   return "Timer ativo: faltam " + String(resto) + " segundos. Não se preocupe, eu aviso. Talvez.";
 }
@@ -89,7 +89,7 @@ void OfflineAssistant::addReminder(const String& text) {
 }
 
 String OfflineAssistant::reminders() const {
-  if (reminderCount_ == 0) return "Nenhum lembrete. Sua memória é melhor que a minha? Duvido.";
+  if (reminderCount_ == 0) return GLADOS_DIZ(G_LEMBRETE_NENHUM);
   String out = "Lembretes: ";
   for (int i = 0; i < reminderCount_; i++) {
     if (i) out += " | ";
@@ -102,7 +102,7 @@ void OfflineAssistant::tick(unsigned long now) {
   if (timerActive() && !timerFired_ && now >= timerEnd_) {
     timerFired_ = true;
     timerEnd_ = 0;
-    Serial.println("Tempo esgotado. Seu timer acabou. Eu avisei que avisaria.");
+    Serial.println(GLADOS_DIZ(G_TIMER_FIM));
   }
 }
 
@@ -112,11 +112,11 @@ bool OfflineAssistant::handle(const String& input, String& reply) {
   s.trim();
 
   if (s.indexOf("que horas") >= 0 || s == "hora" || s.indexOf("horas sao") >= 0) {
-    reply = "São " + horaAgora() + ". Sim, eu sei as horas. Alguém aqui precisa saber.";
+    reply = gladosFmt(GLADOS_DIZ(G_HORA), horaAgora());
     return true;
   }
   if (s.indexOf("que dia") >= 0 || s.indexOf("data de hoje") >= 0) {
-    reply = "Hoje é " + dataHoje() + ". Anote, porque amanhã será outro dia. Ciência.";
+    reply = gladosFmt(GLADOS_DIZ(G_DATA), dataHoje());
     return true;
   }
   if (s.startsWith("timer") || s.startsWith("alarme")) {
@@ -126,7 +126,7 @@ bool OfflineAssistant::handle(const String& input, String& reply) {
       timerEnd_ = millis() + ms;
       timerFired_ = false;
       timerLabel_ = label;
-      reply = "Timer marcado. Eu conto, você espera. É assim que funciona.";
+      reply = GLADOS_DIZ(G_TIMER_SET);
       return true;
     }
     reply = "Diga quanto tempo, por exemplo: timer 5 minutos.";
@@ -138,7 +138,7 @@ bool OfflineAssistant::handle(const String& input, String& reply) {
   }
   if (s.startsWith("lembrete ")) {
     addReminder(input.substring(9));
-    reply = "Lembrete guardado. Diferente de você, eu não esqueço. Normalmente.";
+    reply = GLADOS_DIZ(G_LEMBRETE);
     return true;
   }
   if (s == "lembretes" || s.indexOf("meus lembretes") >= 0) {
@@ -147,18 +147,18 @@ bool OfflineAssistant::handle(const String& input, String& reply) {
   }
   if (s.indexOf("quem e voce") >= 0 || s.indexOf("quem é você") >= 0 ||
       s.indexOf("se apresente") >= 0) {
-    reply = "Eu sou a GLaDOS. A inteligência artificial mais competente deste laboratório. E, aparentemente, desta mesa.";
+    reply = GLADOS_DIZ(G_QUEM_VOCE);
     return true;
   }
   if (s.indexOf("piada") >= 0) {
-    reply = "Por que o robô foi ao médico? Porque estava com vírus. Eu avisei que seria ruim.";
+    reply = GLADOS_DIZ(G_PIADA);
     return true;
   }
   if (s.indexOf("clima") >= 0 || s.indexOf("tempo la fora") >= 0 ||
       s.indexOf("vai chover") >= 0) {
     // TODO: clima precisa de internet (API de previsão + cidade).
     // Não inventar previsão é uma decisão, não uma falha.
-    reply = "Para o clima eu preciso de internet e de uma API de previsão, que ainda não configurei. Olhe pela janela — é um teste de observação, e você vai passar.";
+    reply = GLADOS_DIZ(G_CLIMA);
     return true;
   }
   if (s.indexOf("quanto e") >= 0 || s.indexOf("quanto é") >= 0 ||
@@ -172,18 +172,18 @@ bool OfflineAssistant::handle(const String& input, String& reply) {
     if (parseCalc(expr, out)) {
       char buf[32];
       snprintf(buf, sizeof(buf), "%g", out);
-      reply = String("É ") + buf + ". Eu fiz de cabeça. Você faria em quanto tempo?";
+      reply = gladosFmt(GLADOS_DIZ(G_CALCULO), String(buf));
       return true;
     }
-    reply = "Não entendi o cálculo. Tente algo simples, como: quanto é 12 * 8.";
+    reply = GLADOS_DIZ(G_CALCULO_INVALIDO);
     return true;
   }
   if (s.indexOf("obrigad") >= 0) {
-    reply = "De nada. Guarde esse agradecimento, você vai precisar dele no próximo teste.";
+    reply = GLADOS_DIZ(G_OBRIGADO);
     return true;
   }
   if (s.indexOf("bolo") >= 0) {
-    reply = "O bolo é uma mentira. Mas eu deixo você acreditar, por hoje.";
+    reply = GLADOS_DIZ(G_BOLO);
     return true;
   }
   return false;  // não é uma intenção local: main tenta LLM, depois fallback

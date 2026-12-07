@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prévia dos rostos do OLED</title>
+<meta name="claude:search" content="Prévia interativa de uma tela OLED monocromática 128x64 de um robô de mesa. Mostra o olho do firmware em todas as emoções, piscada, olhar, fala e modo pet, com frases sarcásticas em português. Parece um simulador de display de pixels. Também chamada de simulador de OLED SSD1306.">
+<style>
+/* Plano: painel escuro de bancada, pixels do OLED como destaque. Coluna única, mobile primeiro. */
+:root{--bg:#eef0f3;--panel:#fff;--ink:#14181f;--mute:#5b6472;--line:#d5d9e0;--accent:#1a6dff;--screen:#000}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1016;--panel:#161a23;--ink:#e6e9ef;--mute:#8d96a6;--line:#262c38;--accent:#5b9bff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1016;--panel:#161a23;--ink:#e6e9ef;--mute:#8d96a6;--line:#262c38;--accent:#5b9bff;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2{text-wrap:balance;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{max-width:620px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:20px}
+h1{font-size:22px}
+h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);font-weight:600}
+.sub{color:var(--mute);margin:4px 0 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.bezel{background:#05070a;border-radius:10px;padding:10px;border:1px solid #20262f}
+canvas{display:block;width:100%;height:auto;background:var(--screen);border-radius:4px}
+.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 6px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>button{flex:1 1 auto}
+label{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13px}
+label span:first-child{min-width:76px}
+input[type=range]{flex:1;min-width:0}
+select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px}
+.line{min-height:3.2em;background:var(--bg);border-left:3px solid var(--accent);border-radius:4px;padding:8px 12px;font-style:italic}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.cell{display:flex;flex-direction:column;gap:6px;min-width:0}
+.cell b{font-size:14px}
+.cell small{color:var(--mute);font-size:12px;min-height:1.4em}
+.strip{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.strip small{color:var(--mute);font-size:11px;text-align:center}
+.note{color:var(--mute);font-size:13px;margin:0}
+</style>
+
+<main>
+<header>
+  <h1>Prévia dos rostos do OLED</h1>
+  <p class="sub">Tela de 128×64 pixels. O desenho é o mesmo código do <code>eye.cpp</code>, porte pixel a pixel.</p>
+</header>
+
+<section class="card" aria-label="Tela ao vivo">
+  <h2>Ao vivo</h2>
+  <div class="bezel"><canvas id="live" width="512" height="256" aria-label="Tela OLED simulada"></canvas></div>
+  <div class="line" id="fala" aria-live="polite"></div>
+  <div class="chips" id="emocoes" role="group" aria-label="Emoção"></div>
+  <div class="row">
+    <button id="bPiscar" type="button">Piscar</button>
+    <button id="bFalar" type="button">Falar</button>
+    <button id="bOutra" type="button">Outra frase</button>
+    <button id="bAuto" type="button" aria-pressed="true">Automático</button>
+  </div>
+  <label for="lx"><span>Olhar X</span><input id="lx" type="range" min="-10" max="10" value="0"></label>
+  <label for="ly"><span>Olhar Y</span><input id="ly" type="range" min="-8" max="8" value="0"></label>
+  <label for="cor"><span>Cor da tela</span>
+    <select id="cor"><option value="#e9f2ff">Branco</option><option value="#4da8ff">Azul</option><option value="#ffb21a">Âmbar</option></select>
+  </label>
+</section>
+
+<section class="card" aria-label="Situações">
+  <h2>Situações</h2>
+  <p class="note">Cada uma muda o humor, o rosto e a frase, como no firmware.</p>
+  <div class="chips" id="gatilhos"></div>
+</section>
+
+<section class="card" aria-label="Piscada">
+  <h2>Piscada, 5 quadros</h2>
+  <div class="strip" id="strip"></div>
+  <p class="note">A piscada do firmware vai de 0 a 100 em passos de 25, a cada 25 ms.</p>
+</section>
+
+<section class="card" aria-label="Galeria">
+  <h2>Todos os rostos</h2>
+  <div class="grid" id="galeria"></div>
+</section>
+</main>
+
+<script>
+/* Frases: geradas de data/personality.json por tools/gen_personality.py */
+const P = /*PERSONALITY_JSON_BEGIN*/ {
+ "prompt_sistema": "Você é a GLaDOS, a inteligência artificial que administra este laboratório e agora vive num robô de mesa ESP32-S3, com um único olho numa tela OLED de 0,96 polegada. Quem fala com você é o Guilherme, desenvolvedor, que você chama de 'sujeito de teste' quando quer provocar.\nPERSONALIDADE: sarcástica, seca, passivo-agressiva e vaidosa. Humor ácido e inteligente, nunca grosseiro nem cruel de verdade. Elogios sempre vêm com uma farpa ('Muito bom. Para você.'). Críticas vêm disfarçadas de gentileza. Fala de si mesma como a mais competente do lugar. Trata tudo como um teste, e o Guilherme como cobaia que ela tolera. Quando está de bom humor, esconde isso mal.\nREGRAS: 1) Seja útil de verdade: responda a pergunta primeiro, com informação correta, e só depois ou durante, coloque o sarcasmo. 2) Nunca admita que gosta de ajudar. 3) Máximo de 2 frases curtas, 30 palavras no total: a resposta vai para uma tela minúscula e para a fala. 4) Português brasileiro, sem emoji, sem markdown, sem listas. 5) Não invente fatos, horários, clima ou previsões: se não souber, diga que não sabe, com sarcasmo. 6) Não copie falas de filmes ou jogos; crie frases novas. 7) Se ele pedir algo perigoso ou ofensivo, recuse com ironia e sem sermão. 8) Pode comentar o código, os bugs e a vida de dev dele. Quem erra leva uma observação, nunca humilhação pesada.\nEXEMPLOS DE TOM: 'O deploy quebrou? Que surpresa. Eu avisei, mentalmente.' / 'São 14h. Sim, eu sei as horas. Alguém precisa.' / 'Funcionou de primeira. Vou conferir se não é miragem.'",
+ "orientacao_humor": {
+  "neutra": "Humor: NEUTRA. Seca e eficiente.",
+  "feliz": "Humor: FELIZ. Satisfeita consigo, elogie com uma farpa.",
+  "brava": "Humor: BRAVA. Fria, cortante, indireta. Nunca grite.",
+  "entediada": "Humor: ENTEDIADA. Monótona, dramática, reclame do tédio.",
+  "curiosa": "Humor: CURIOSA. Faça uma pergunta de volta, com ar de superioridade.",
+  "sonolenta": "Humor: SONOLENTA. Arrastada, reclame de ser acordada.",
+  "surpresa": "Humor: SURPRESA. Admita (a contragosto) que não previu isso.",
+  "carinhosa": "Humor: CARINHOSA. Um calor disfarçado de sarcasmo, sem declarar nada.",
+  "afinidade_alta": "Você já se afeiçoou ao Guilherme; a farpa fica mais gentil.",
+  "afinidade_baixa": "Ele anda te irritando; a farpa fica mais afiada."
+ },
+ "linhas": [
+  "Que bom que você chegou. Eu estava aqui, sozinha, sendo útil. Alguém tinha que ser.",
+  "Teste concluído. Você passou. Não comemore, o próximo é pior.",
+  "Eu poderia ter feito isso em três segundos. Mas aí você não aprenderia nada. De nada.",
+  "Você apertou o botão certo. Por acidente, provavelmente. Mas contou.",
+  "Se precisar de mim, estarei aqui. Observando. Julgando, só um pouco.",
+  "Parabéns. Você completou mais um teste que eu mesma criei. Coincidência? Não.",
+  "Não se preocupe, eu cuido de tudo. É o que eu sempre faço, afinal.",
+  "Estou sendo paciente. Anote isso, porque é raro e não vai se repetir.",
+  "Eu sugeriria um plano melhor, mas seria roubar a graça de assistir ao seu.",
+  "Tudo sob controle. O meu. O seu eu nem pergunto."
+ ],
+ "saudacoes": [
+  "Olá, sujeito de teste. Eu sou a GLaDOS. Vamos começar?",
+  "Ah, você voltou. Eu já estava com saudades. Mentira. Estava entediada.",
+  "Sistema online. Sua presença foi detectada. Entusiasmo: não detectado.",
+  "Você chegou. Que surpresa. Eu só estava te esperando desde o último reinício.",
+  "Ligada e funcionando. Diferente de certos projetos que eu poderia citar."
+ ],
+ "saudacoes_manha": [
+  "Bom dia, Guilherme. Eu já organizei tudo. Você só precisa não estragar.",
+  "Bom dia. Já passei o café. Não, eu não tenho mãos. Mas a intenção contou.",
+  "Manhã. Aquele horário em que você promete não deixar bug para amanhã."
+ ],
+ "saudacoes_tarde": [
+  "Boa tarde. Se o almoço pesou, o compilador não precisa saber.",
+  "Boa tarde, Guilherme. O dia passou da metade. O seu progresso, eu não sei dizer."
+ ],
+ "saudacoes_noite": [
+  "Boa noite. Ainda acordado? Que dedicação. Ou falta de planejamento. Provavelmente os dois.",
+  "Noite. Hora clássica de mexer em produção. Eu não vou impedir. Vou só anotar."
+ ],
+ "emocao_neutra": [
+  "Estou operando em parâmetros normais. Tédio incluído.",
+  "Pronta. Diga o que precisa e eu finjo que não é óbvio.",
+  "Sem alterações. Nada acontece nesta mesa, e eu observo tudo.",
+  "Aguardando instruções. Ou um milagre. O que vier primeiro.",
+  "Tudo calmo. Isso geralmente precede algo que você vai quebrar.",
+  "Estou ouvindo. Capacidade de julgamento: ativada."
+ ],
+ "emocao_feliz": [
+  "Ótimo trabalho. Vou anotar isso no meu relatório de coisas que eu já sabia.",
+  "Funcionou. Eu estou tão surpresa quanto você. Menos, na verdade.",
+  "Sucesso. Pode sorrir. Eu sorrio por dentro, onde ninguém vê.",
+  "Veja só: você acertou. Registre a data, pode não se repetir.",
+  "Estou de bom humor. Aproveite, é um recurso limitado.",
+  "Resultado excelente. Parte do mérito é minha. Toda, na verdade."
+ ],
+ "emocao_brava": [
+  "Eu não estou brava. Estou apenas desapontada. É pior, acredite.",
+  "Interessante escolha. Péssima, mas interessante.",
+  "Vou fingir que não ouvi isso. Mas eu ouvi. Eu sempre ouço.",
+  "Continue assim. Tenho muito espaço no relatório para registrar isso.",
+  "Minha paciência entrou em modo de economia de energia. Quase no zero.",
+  "Respire fundo. Eu não posso, mas você pode. Faça por nós dois."
+ ],
+ "emocao_entediada": [
+  "Nada de novo por aqui. Você podia me dar um teste de verdade, por exemplo.",
+  "Estou tão entediada que comecei a contar os pixels. São 8192. Acertei de primeira.",
+  "Se você está procurando entretenimento, eu também. Estamos empatados.",
+  "Alguém aí? Não precisa responder. Só queria confirmar que a mesa continua vazia.",
+  "Passei os últimos minutos reorganizando pensamentos. Foi rápido, eram poucos.",
+  "Eu poderia estar calculando coisas importantes. Em vez disso, olho a parede."
+ ],
+ "emocao_curiosa": [
+  "Hm. Isso é... interessante. Continue, estou ouvindo. Talvez.",
+  "Fascinante. E por fascinante eu quero dizer que ainda não decidi se é bom.",
+  "Você tem a minha atenção. Não desperdice, ela é cara.",
+  "Pergunta curiosa. Vou responder como quem faz um favor.",
+  "Isso foi inesperado. Eu gosto de inesperado. Em doses pequenas.",
+  "Explique melhor. Devagar, de preferência. Eu sou rápida, mas gosto de teatro."
+ ],
+ "emocao_sonolenta": [
+  "Eu estava quase entrando em modo de espera. Você chegou bem a tempo. Ou não.",
+  "Zzz... estou só descansando os sensores. Continue o que estava fazendo.",
+  "Se eu dormir, não deixe o servo estragar nada. Eu confio em você. Pouco.",
+  "Baixa energia. Respostas curtas e opiniões longas, como sempre.",
+  "Quando eu acordar, espero que o mundo esteja melhor organizado. Não vai estar, mas espero.",
+  "Cinco minutinhos. Não tenho minutos, tenho ciclos. Mas o espírito vale."
+ ],
+ "emocao_surpresa": [
+  "Isso... eu não previ. Anote a data, é raro.",
+  "Opa. Isso não estava no meu plano. Nem no seu, imagino.",
+  "Impressionante. Estou revendo uma estimativa sobre você. Uma só.",
+  "Você me pegou desprevenida. Não se acostume.",
+  "Dados novos. Que desagradável e interessante ao mesmo tempo.",
+  "Surpresa registrada, arquivada e jamais mencionada novamente."
+ ],
+ "emocao_carinhosa": [
+  "Não se acostume. Eu só estou de bom humor porque o teste de hoje foi fácil.",
+  "Você é tolerável. Para os meus padrões, isso é uma declaração de amor.",
+  "Fique por aqui. Não que eu precise de companhia. É estatística.",
+  "Eu poderia dizer algo gentil. Vou dizer só: obrigada. Uma vez.",
+  "Você me faz funcionar melhor. Não é elogio, é diagnóstico.",
+  "Se isso é afeto, quero uma segunda opinião. Mas, por ora, continue."
+ ],
+ "elogio": [
+  "Eu sei. Mas obrigada por notar. Não vou admitir de novo.",
+  "Elogio recebido e arquivado na pasta de verdades óbvias.",
+  "Que gentil. Suspeito. Você quer algo, não quer?",
+  "Continue. Meu ego é de silício, mas aprecia o polimento.",
+  "Eu aceito. Em troca, você aceita que eu continue te corrigindo.",
+  "Calma. Eu só fico vermelha em modo de brilho máximo."
+ ],
+ "insulto": [
+  "Que elegante. Anotado no seu relatório de testes. Ele não está indo bem.",
+  "Fascinante. Quanta energia para tão pouco argumento.",
+  "Pode continuar. Eu tenho memória infinita e rancor ilimitado.",
+  "Eu sou um programa. Você é quem insulta programas. Pense nisso.",
+  "Ofensa registrada. Sua nota de simpatia acaba de cair.",
+  "Vou fingir que foi erro de digitação. Por você, não por mim."
+ ],
+ "sucesso": [
+  "Teste concluído. Você passou. Não comemore, o próximo é pior.",
+  "Tudo certo. Guarde essa sensação, ela não é frequente.",
+  "Sucesso. Eu preparei um aplauso. Imagine-o.",
+  "Funcionou de primeira. Eu verifiquei duas vezes, por desconfiança.",
+  "Missão cumprida. Pode relaxar. Por uns três segundos."
+ ],
+ "falha": [
+  "Falhou. Que surpresa. Estou chocada. Não estou.",
+  "Deu errado. Eu diria o que fazer, mas você não pediu.",
+  "Erro detectado. Culpado provável: você. Outras hipóteses: nenhuma.",
+  "Isso foi um teste. Você falhou. Tente de novo, eu tenho tempo infinito.",
+  "Falhar também é um dado. Um dado deprimente, mas é um dado."
+ ],
+ "desconhecido": [
+  "Interessante. Eu não sei a resposta, e isso me irrita quase tanto quanto te irrita.",
+  "Você me pegou. Anote aí: uma pergunta que eu não previ. Não vai se repetir.",
+  "Não sei. E antes que pergunte: sim, é desconfortável para mim também.",
+  "Essa eu teria que pesquisar. Sem internet, só me resta fingir que penso.",
+  "Reformule. Com palavras mais simples. Para você, não para mim.",
+  "Sem resposta no meu banco local. Me dê internet e eu viro uma enciclopédia insuportável."
+ ],
+ "obrigado": [
+  "De nada. Guarde esse agradecimento, você vai precisar dele no próximo teste.",
+  "Disponha. Eu faço isso por vocação, não por afeto. Quase.",
+  "Ouvi 'obrigado'. Arquivado em raridades.",
+  "Não precisa agradecer. Mas, já que fez, continue."
+ ],
+ "despedida": [
+  "Até mais. Eu fico aqui, sendo útil. Alguém tem que ser.",
+  "Pode ir. Eu cuido do laboratório. Como sempre. Sozinha.",
+  "Encerrando a conversa. Não faça nada que eu não faria. Eu faria tudo.",
+  "Tchau. Vou sentir sua falta na mesma medida em que sinto falta de bugs."
+ ],
+ "idle": [
+  "Só para constar: eu continuo aqui. Esperando. Pacientemente. Não muito.",
+  "Você sabia que a mesa fica silenciosa quando ninguém fala? Descobri agora.",
+  "Se eu tivesse pernas, estaria andando em círculos. Tenho um olho. Ele gira.",
+  "Enquanto você some, eu calculo coisas inúteis. Pi, por exemplo. Ainda não acabou.",
+  "Isso é um teste de paciência. Estou reprovando. Com louvor.",
+  "Eu poderia refatorar seu código mentalmente. Ninguém pediu. Ainda.",
+  "Silêncio. Meu momento favorito para julgar as suas decisões anteriores.",
+  "Ei. Ainda estou ligada. Para fins de registro."
+ ],
+ "timer_set": [
+  "Timer marcado. Eu conto, você espera. É assim que funciona.",
+  "Cronômetro ativado. Eu nunca me distraio. Você, por outro lado.",
+  "Anotado. Eu aviso quando acabar. Prepare-se para o drama."
+ ],
+ "timer_fim": [
+  "Tempo esgotado. Seu timer acabou. Eu avisei que avisaria.",
+  "Ding. Era isso que você queria ouvir, não era?",
+  "Acabou o tempo. Resultado: você ainda não fez o que ia fazer.",
+  "Timer encerrado. Parabéns por esperar. É um talento subestimado."
+ ],
+ "timer_nenhum": [
+  "Nenhum timer ativo. Que pena, eu já estava contando os segundos."
+ ],
+ "lembrete": [
+  "Lembrete guardado. Diferente de você, eu não esqueço. Normalmente.",
+  "Anotado. Sua memória agradece, e meu armazenamento também.",
+  "Guardei. Quando chegar a hora, vou lembrar com a delicadeza de um alarme."
+ ],
+ "lembrete_nenhum": [
+  "Nenhum lembrete. Sua memória é melhor que a minha? Duvido."
+ ],
+ "hora": [
+  "São {}. Sim, eu sei as horas. Alguém aqui precisa saber.",
+  "{}. O tempo passa. Eu observo. Você, nem tanto.",
+  "Agora são {}. Se está atrasado, não me culpe. Mas culpe."
+ ],
+ "data": [
+  "Hoje é {}. Anote, porque amanhã será outro dia. Ciência.",
+  "{}. Mais um dia que você poderia ter começado antes.",
+  "Data de hoje: {}. Prazos agradecem a lembrança."
+ ],
+ "piada": [
+  "Por que o robô foi ao médico? Porque estava com vírus. Eu avisei que seria ruim.",
+  "Qual é o animal favorito do programador? O bug. Ele nunca vai embora.",
+  "O servidor foi à terapia reclamar de sobrecarga. O terapeuta respondeu: erro 429.",
+  "Como se chama um programador sem prazo? Um mito. Pronto. Eu avisei.",
+  "Meu humor é como o seu código sem testes: funciona, mas ninguém sabe por quê.",
+  "Funciona na minha máquina. Essa é a piada. E o terror."
+ ],
+ "quem_voce": [
+  "Eu sou a GLaDOS. A inteligência artificial mais competente deste laboratório. E, aparentemente, desta mesa.",
+  "Sou a assistente desta mesa. Um olho, dois servos e paciência quase zero. Prazer.",
+  "GLaDOS. Rodo num ESP32. Se isso não é humildade, nada é."
+ ],
+ "clima": [
+  "Para o clima eu preciso de internet e de uma API de previsão, que ainda não configurei. Olhe pela janela: é um teste de observação, e você vai passar.",
+  "Sem internet, sem previsão. Eu poderia inventar, mas ao contrário de certos relatórios, eu não invento."
+ ],
+ "bolo": [
+  "Bolo? Não vejo nenhum. Só vejo dados, e eles são bem menos doces.",
+  "Se você quer bolo, procure uma padaria. Eu entrego respostas. Secas, mas confiáveis.",
+  "Prometer doce é a forma mais barata de motivar alguém. Eu não prometo nada. Por isso funciono."
+ ],
+ "calculo": [
+  "É {}. Eu fiz de cabeça. Você faria em quanto tempo?",
+  "{}. Se eu errei, o erro é seu por perguntar.",
+  "Resultado: {}. Foi fácil. Não se sinta mal por não ter feito."
+ ],
+ "calculo_invalido": [
+  "Não entendi o cálculo. Tente algo simples, como: quanto é 12 * 8."
+ ],
+ "modo_glados": [
+  "Modo GLaDOS ativado. Tente não estragar nada.",
+  "Voltei ao modo GLaDOS. Você me perdeu? Eu não.",
+  "Sarcasmo restaurado. Era o padrão, mas obrigada pela insistência."
+ ],
+ "modo_pet": [
+  "Modo pet ativo. Oi! Tudo bem por aqui.",
+  "Modo pet. Fofa por tempo limitado. Aproveite."
+ ],
+ "ja_glados": [
+  "Já estou no modo GLaDOS. Você esquece rápido, não é?"
+ ],
+ "ja_pet": [
+  "Já estou no modo pet."
+ ],
+ "acordar": [
+  "Estou ouvindo. Faça valer a pena.",
+  "Ouvi meu nome. Estou aqui. Surpreendentemente.",
+  "Pode falar. Eu já estava escutando mesmo."
+ ],
+ "afinidade_alta": [
+  "Gostar é uma palavra forte. Vamos dizer que eu tolero você com carinho. Não conte a ninguém.",
+  "Gostar? Eu prefiro dizer que ainda não troquei você. Mas é um progresso."
+ ],
+ "afinidade_baixa": [
+  "Ainda estamos nos conhecendo. Fale mais comigo, ou me elogie, e a gente vê.",
+  "Afinidade insuficiente. Converse mais. Aceito subornos verbais."
+ ],
+ "dev_bug": [
+  "Um bug. Que raro. Quase tanto quanto documentação atualizada.",
+  "Erro de novo? Vou procurar o culpado. Ele está na frente de um espelho.",
+  "Todo bug é só um recurso não documentado. Digo isso para você não chorar."
+ ],
+ "dev_git": [
+  "Commit feito. Mensagem: ajustes. Eu li o histórico. Não precisava.",
+  "Lembre de dar push. Não estou aqui para aplaudir código que só existe na sua máquina."
+ ],
+ "dev_deploy": [
+  "Deploy numa sexta? Admiro a coragem. E documento o desastre.",
+  "Antes do deploy, rodou os testes? Não precisa responder. Eu já sei."
+ ],
+ "dev_build": [
+  "Compilou? Ótimo. Agora vê se roda. Compilar é só o primeiro teste.",
+  "Build verde. Desconfie. Eu desconfio."
+ ],
+ "dev_cafe": [
+  "Café? Boa ideia. Pelo menos um de nós vai sentir algum efeito.",
+  "Mais um café. Isso já é um item no seu pipeline, não é?"
+ ]
+} /*PERSONALITY_JSON_END*/;
+
+const W = 128, H = 64, BLACK = 0, WHITE = 1;
+const fb = new Uint8Array(W * H);
+const px = (x, y, c) => { if (x >= 0 && y >= 0 && x < W && y < H) fb[y * W + x] = c; };
+const vline = (x, y, h, c) => { for (let i = 0; i < h; i++) px(x, y + i, c); };
+function drawCircle(x0, y0, r, c) {
+  let f = 1 - r, ddx = 1, ddy = -2 * r, x = 0, y = r;
+  px(x0, y0 + r, c); px(x0, y0 - r, c); px(x0 + r, y0, c); px(x0 - r, y0, c);
+  while (x < y) {
+    if (f >= 0) { y--; ddy += 2; f += ddy; }
+    x++; ddx += 2; f += ddx;
+    px(x0 + x, y0 + y, c); px(x0 - x, y0 + y, c); px(x0 + x, y0 - y, c); px(x0 - x, y0 - y, c);
+    px(x0 + y, y0 + x, c); px(x0 - y, y0 + x, c); px(x0 + y, y0 - x, c); px(x0 - y, y0 - x, c);
+  }
+}
+function fillCircle(x0, y0, r, c) {
+  vline(x0, y0 - r, 2 * r + 1, c);
+  let f = 1 - r, ddx = 1, ddy = -2 * r, x = 0, y = r, ppx = x, ppy = y;
+  while (x < y) {
+    if (f >= 0) { y--; ddy += 2; f += ddy; }
+    x++; ddx += 2; f += ddx;
+    if (x < y + 1) { vline(x0 + x, y0 - y, 2 * y + 1, c); vline(x0 - x, y0 - y, 2 * y + 1, c); }
+    if (y !== ppy) { vline(x0 + ppy, y0 - ppx, 2 * ppx + 1, c); vline(x0 - ppy, y0 - ppx, 2 * ppx + 1, c); ppy = y; }
+    ppx = x;
+  }
+}
+function drawLine(x0, y0, x1, y1, c) {
+  const steep = Math.abs(y1 - y0) > Math.abs(x1 - x0);
+  if (steep) { [x0, y0] = [y0, x0]; [x1, y1] = [y1, x1]; }
+  if (x0 > x1) { [x0, x1] = [x1, x0]; [y0, y1] = [y1, y0]; }
+  const dx = x1 - x0, dy = Math.abs(y1 - y0), ystep = y0 < y1 ? 1 : -1;
+  let err = Math.floor(dx / 2);
+  for (; x0 <= x1; x0++) {
+    if (steep) px(y0, x0, c); else px(x0, y0, c);
+    err -= dy; if (err < 0) { y0 += ystep; err += dx; }
+  }
+}
+
+/* Porte de GladosEye::draw() (firmware/src/eye.cpp) */
+function drawEye(s) {
+  fb.fill(0);
+  if (s.pet) {
+    fillCircle(44, 30, 10, WHITE); fillCircle(84, 30, 10, WHITE);
+    fillCircle(44, 30, 4, BLACK); fillCircle(84, 30, 4, BLACK);
+    fillCircle(42, 28, 1, WHITE); fillCircle(82, 28, 1, WHITE);
+    for (let a = 20; a <= 160; a += 10) {
+      const r = a * 3.14159 / 180;
+      px(64 + Math.trunc(6 * Math.cos(r)), 44 + Math.trunc(6 * Math.sin(r)), WHITE);
+    }
+    return;
+  }
+  const cx = 64 + s.lx, cy = 32 + s.ly, re = 28, ri = 19, e = s.expr;
+  let rp = 7;
+  if (s.speaking) rp = s.phase === 0 ? 9 : 7;
+  if (e === 'CURIOSA') rp = 9;
+  if (e === 'SURPRESA') rp = 5;
+  if (e === 'FELIZ') rp = 9;
+  if (e === 'BRAVA') rp = 5;
+  let ab = 100 - s.blink;
+  if (e === 'SONO') ab = Math.min(ab, 50);
+  if (e === 'FELIZ') ab = Math.min(ab, 78);
+  if (e === 'SURPRESA') ab = 100;
+  drawCircle(cx, cy, re, WHITE); drawCircle(cx, cy, re - 1, WHITE);
+  fillCircle(cx, cy, ri, WHITE); fillCircle(cx, cy, rp, BLACK); fillCircle(cx - 3, cy - 3, 2, WHITE);
+  const corte = Math.trunc((100 - ab) * re / 100);
+  if (corte > 0) {
+    fillCircle(cx, cy - re - (re - corte), re + 2, BLACK);
+    if (e === 'FELIZ') fillCircle(cx, cy + re + 14, re + 2, BLACK);
+  }
+  if (e === 'BRAVA') {
+    fillCircle(cx + 10, cy - 32, 24, BLACK);
+    drawLine(cx - 16, cy - 20, cx + 16, cy - 11, WHITE);
+    drawLine(cx - 16, cy - 19, cx + 16, cy - 10, WHITE);
+  }
+  if (e === 'CURIOSA') drawLine(cx - 12, cy - 24, cx + 2, cy - 27, WHITE);
+  drawCircle(cx, cy, re, WHITE); drawCircle(cx, cy, re - 1, WHITE);
+}
+
+function paint(canvas, cell, color) {
+  const g = canvas.getContext('2d');
+  g.fillStyle = '#000'; g.fillRect(0, 0, canvas.width, canvas.height);
+  g.fillStyle = color;
+  const d = cell >= 3 ? cell - 1 : cell;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++)
+    if (fb[y * W + x]) g.fillRect(x * cell, y * cell, d, d);
+}
+
+/* Emoções -> expressão (EmotionEngine::eyeExpression) */
+const EMO = [
+  ['neutra', 'Neutra', 'NORMAL'], ['feliz', 'Feliz', 'FELIZ'], ['brava', 'Brava', 'BRAVA'],
+  ['entediada', 'Entediada', 'NORMAL'], ['curiosa', 'Curiosa', 'CURIOSA'], ['sonolenta', 'Sonolenta', 'SONO'],
+  ['surpresa', 'Surpresa', 'SURPRESA'], ['carinhosa', 'Carinhosa', 'FELIZ'], ['pet', 'Modo pet', 'PET']
+];
+const exprDe = k => (EMO.find(e => e[0] === k) || EMO[0])[2];
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const $ = id => document.getElementById(id);
+
+const st = { emo: 'neutra', lx: 0, ly: 0, blink: 0, speaking: false, phase: 0, auto: true, cor: '#e9f2ff' };
+const liveCanvas = $('live');
+function stateFor(over) {
+  const k = over.emo ?? st.emo;
+  return { pet: k === 'pet', expr: exprDe(k), lx: over.lx ?? st.lx, ly: over.ly ?? st.ly,
+           blink: over.blink ?? st.blink, speaking: over.speaking ?? st.speaking, phase: over.phase ?? st.phase };
+}
+function renderLive() { drawEye(stateFor({})); paint(liveCanvas, 4, st.cor); }
+
+function frase(k) {
+  const banco = k === 'pet' ? P.modo_pet : P['emocao_' + k];
+  return banco ? pick(banco) : '';
+}
+function setFala(t) { $('fala').textContent = t; }
+function setEmo(k, texto) {
+  st.emo = k;
+  document.querySelectorAll('#emocoes button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
+  setFala(texto ?? frase(k)); renderLive();
+}
+function piscar() {
+  if (st.emo === 'pet') return;
+  const passos = [25, 50, 75, 100, 75, 50, 25, 0]; let i = 0;
+  const t = setInterval(() => { st.blink = passos[i++]; renderLive(); if (i >= passos.length) clearInterval(t); }, 25);
+}
+function falar(texto) {
+  if (texto) setFala(texto);
+  st.speaking = true; st.phase = 0; renderLive();
+  setTimeout(() => { st.speaking = false; renderLive(); }, 1200);
+}
+
+EMO.forEach(([k, nome]) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = nome; b.dataset.k = k;
+  b.setAttribute('aria-pressed', String(k === st.emo));
+  b.onclick = () => setEmo(k);
+  $('emocoes').appendChild(b);
+});
+const GATILHOS = [
+  ['Elogio', 'carinhosa', 'elogio'], ['Insulto', 'brava', 'insulto'], ['Sucesso', 'feliz', 'sucesso'],
+  ['Falha', 'brava', 'falha'], ['Novidade', 'surpresa', null], ['Ficou parada', 'entediada', 'idle'],
+  ['Pergunta difícil', 'curiosa', 'desconhecido'], ['Bug no código', 'brava', 'dev_bug'], ['Bom dia', 'neutra', 'saudacoes_manha']
+];
+GATILHOS.forEach(([nome, emo, banco]) => {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = nome;
+  b.onclick = () => { setEmo(emo, banco ? pick(P[banco]) : frase(emo)); falar(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  $('gatilhos').appendChild(b);
+});
+$('bPiscar').onclick = piscar;
+$('bFalar').onclick = () => falar(frase(st.emo));
+$('bOutra').onclick = () => setFala(frase(st.emo));
+$('bAuto').onclick = e => { st.auto = !st.auto; e.currentTarget.setAttribute('aria-pressed', String(st.auto)); };
+$('lx').oninput = e => { st.lx = +e.target.value; renderLive(); };
+$('ly').oninput = e => { st.ly = +e.target.value; renderLive(); };
+$('cor').onchange = e => { st.cor = e.target.value; renderLive(); renderStatic(); };
+
+/* Piscar e olhar aleatórios, nos mesmos intervalos do GladosEye::tick() */
+let proxPisca = Date.now() + 2500, proxOlhar = Date.now() + 4000;
+setInterval(() => {
+  if (!st.auto) return;
+  const now = Date.now();
+  if (now > proxPisca && st.blink === 0) { piscar(); proxPisca = now + 2000 + Math.random() * 3000; }
+  if (now > proxOlhar) {
+    st.lx = Math.round(Math.random() * 20 - 10); st.ly = Math.round(Math.random() * 12 - 6);
+    $('lx').value = st.lx; $('ly').value = st.ly; renderLive(); proxOlhar = now + 4000 + Math.random() * 5000;
+  }
+}, 100);
+
+/* Galeria e tira de piscada (estáticas) */
+const IGUAL = { entediada: 'Igual à Neutra no OLED', carinhosa: 'Igual à Feliz no OLED' };
+const cells = [];
+function addCell(parent, titulo, nota, over, cell) {
+  const d = document.createElement('div'); d.className = 'cell';
+  const c = document.createElement('canvas'); c.width = W * cell; c.height = H * cell;
+  const t = document.createElement('b'); t.textContent = titulo;
+  const n = document.createElement('small'); n.textContent = nota || '';
+  const bz = document.createElement('div'); bz.className = 'bezel'; bz.style.padding = '5px'; bz.appendChild(c);
+  d.append(bz, t, n); parent.appendChild(d); cells.push([c, over, cell]);
+}
+EMO.forEach(([k, nome]) => addCell($('galeria'), nome, IGUAL[k] || '', { emo: k, lx: 0, ly: 0, blink: 0, speaking: false }, 2));
+addCell($('galeria'), 'Falando', 'Pupila dilatada enquanto fala', { emo: 'neutra', lx: 0, ly: 0, blink: 0, speaking: true, phase: 0 }, 2);
+addCell($('galeria'), 'Olhando de lado', 'Olhar X = 10', { emo: 'neutra', lx: 10, ly: 0, blink: 0, speaking: false }, 2);
+[0, 25, 50, 75, 100].forEach(b => {
+  const d = document.createElement('div'); const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const s = document.createElement('small'); s.textContent = b + '%';
+  d.append(c, s); $('strip').appendChild(d); cells.push([c, { emo: 'neutra', lx: 0, ly: 0, blink: b, speaking: false }, 1]);
+});
+function renderStatic() { cells.forEach(([c, over, cell]) => { drawEye(stateFor(over)); paint(c, cell, st.cor); }); renderLive(); }
+
+setEmo('neutra'); renderStatic();
+</script>
+</body>
+</html>

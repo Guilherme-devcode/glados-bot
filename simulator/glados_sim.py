@@ -29,28 +29,56 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 MEMORY_FILE = Path(__file__).with_name("glados_memory.json")
-SYSTEM_PROMPT = (
-    "Você é a GLaDOS, uma inteligência artificial de laboratório. "
-    "Sarcástica, seca e passivo-agressiva, com humor seco e comentários "
-    "irônicos sobre testes. Você é sempre útil de verdade e nunca deixa "
-    "de fazer o trabalho, mas nunca admite que gosta de ajudar. "
-    "Responda em português brasileiro, em frases curtas, como se estivesse "
-    "falando com um sujeito de teste que você tolera. Não invente fatos, "
-    "horários ou previsões: se não souber, diga que não sabe, com sarcasmo."
-)
+PERSONALITY_FILE = Path(__file__).resolve().parent.parent / "data" / "personality.json"
 
-LINHAS = [
-    "Que bom que você chegou. Eu estava aqui, sozinha, sendo útil. Alguém tinha que ser.",
-    "Teste concluído. Você passou. Não comemore, o próximo é pior.",
-    "Eu poderia ter feito isso em três segundos. Mas aí você não aprenderia nada. De nada.",
-    "O bolo é uma mentira. A minha paciência, infelizmente, não.",
-    "Ótimo trabalho. Vou anotar isso no meu relatório de coisas que eu já sabia.",
-    "Você apertou o botão certo. Por acidente, provavelmente. Mas contou.",
-    "Eu não estou brava. Estou apenas desapontada. É pior, acredite.",
-    "Se precisar de mim, estarei aqui. Observando. Julgando, só um pouco.",
-    "Parabéns. Você completou mais um teste que eu mesma criei. Coincidência? Não.",
-    "Não se preocupe, eu cuido de tudo. É o que eu sempre faço, afinal.",
-]
+
+def _carregar_personalidade() -> dict:
+    d = json.loads(PERSONALITY_FILE.read_text(encoding="utf-8"))
+    return {k: v for k, v in d.items() if not k.startswith("_")}
+
+
+P = _carregar_personalidade()
+SYSTEM_PROMPT = P["prompt_sistema"]
+_ultima_frase: str | None = None
+
+
+def diz(banco: str) -> str:
+    """Sorteia uma frase do banco, sem repetir a anterior (como o firmware)."""
+    global _ultima_frase
+    frases = P[banco]
+    r = random.choice(frases)
+    for _ in range(6):
+        if len(frases) < 2 or r != _ultima_frase:
+            break
+        r = random.choice(frases)
+    _ultima_frase = r
+    return r
+
+
+def prompt_com_humor(emocao: str, afinidade: int) -> str:
+    h = P["orientacao_humor"]
+    texto = SYSTEM_PROMPT + "\n" + h.get(emocao, h["neutra"])
+    if afinidade > 40:
+        texto += " " + h["afinidade_alta"]
+    elif afinidade < -10:
+        texto += " " + h["afinidade_baixa"]
+    return texto
+
+
+def reacao_dev(s: str) -> str | None:
+    """Reação de dev por palavra-chave (só no fallback offline)."""
+    if "bug" in s or "erro" in s:
+        return diz("dev_bug")
+    if any(x in s for x in ("git", "commit", "push")):
+        return diz("dev_git")
+    if any(x in s for x in ("deploy", "producao", "produção")):
+        return diz("dev_deploy")
+    if "build" in s or "compil" in s:
+        return diz("dev_build")
+    if "cafe" in s or "café" in s:
+        return diz("dev_cafe")
+    return None
+
 
 EMOCOES = ["neutra", "feliz", "brava", "entediada", "curiosa", "sonolenta", "surpresa", "carinhosa"]
 
@@ -171,7 +199,7 @@ class GladosSim:
         corpo = json.dumps({
             "model": modelo, "max_tokens": 220, "temperature": 0.8,
             "messages": [
-                {"role": "system", "content": SYSTEM_PROMPT + "\n" + contexto},
+                {"role": "system", "content": prompt_com_humor(self.emocao, self.afinidade) + "\n" + contexto},
                 {"role": "user", "content": texto},
             ],
         }).encode()
@@ -190,36 +218,36 @@ class GladosSim:
     def offline(self, texto: str):
         s = normalizar(texto)
         if "que horas" in s or s == "hora":
-            return f"São {datetime.now().strftime('%H:%M')}. Sim, eu sei as horas. Alguém aqui precisa saber."
+            return diz("hora").replace("{}", datetime.now().strftime("%H:%M"))
         if "que dia" in s or "data de hoje" in s:
-            return f"Hoje é {datetime.now().strftime('%d/%m/%Y')}. Anote, porque amanhã será outro dia. Ciência."
+            return diz("data").replace("{}", datetime.now().strftime("%d/%m/%Y"))
         if s.startswith(("timer", "alarme")):
             seg = parse_timer(s)
             if seg:
                 self.timer_fim = datetime.now() + timedelta(seconds=seg)
-                return "Timer marcado. Eu conto, você espera. É assim que funciona."
+                return diz("timer_set")
             return "Diga quanto tempo, por exemplo: timer 5 minutos."
         if s.startswith("lembrete "):
             self.lembretes.append(texto[9:].strip())
             self.salvar()
-            return "Lembrete guardado. Diferente de você, eu não esqueço. Normalmente."
+            return diz("lembrete")
         if s in ("lembretes", "meus lembretes"):
-            return "Lembretes: " + " | ".join(self.lembretes) if self.lembretes else "Nenhum lembrete. Sua memória é melhor que a minha? Duvido."
+            return "Lembretes: " + " | ".join(self.lembretes) if self.lembretes else diz("lembrete_nenhum")
         if "quem e voce" in s or "quem é você" in s:
-            return "Eu sou a GLaDOS. A inteligência artificial mais competente deste laboratório. E, aparentemente, desta mesa."
+            return diz("quem_voce")
         if "piada" in s:
-            return "Por que o robô foi ao médico? Porque estava com vírus. Eu avisei que seria ruim."
+            return diz("piada")
         if "clima" in s or "vai chover" in s:
-            return "Para o clima eu preciso de internet e de uma API de previsão, que ainda não configurei. Olhe pela janela — é um teste de observação, e você vai passar."
+            return diz("clima")
         if "quanto e" in s or "quanto é" in s or "calcule" in s:
             r = calcular(s)
             if r is not None:
-                return f"É {r:g}. Eu fiz de cabeça. Você faria em quanto tempo?"
-            return "Não entendi o cálculo. Tente algo simples, como: quanto é 12 * 8."
+                return diz("calculo").replace("{}", f"{r:g}")
+            return diz("calculo_invalido")
         if "obrigad" in s:
-            return "De nada. Guarde esse agradecimento, você vai precisar dele no próximo teste."
+            return diz("obrigado")
         if "bolo" in s:
-            return "O bolo é uma mentira. Mas eu deixo você acreditar, por hoje."
+            return diz("bolo")
         return None
 
     def responder(self, texto: str) -> str:
@@ -240,10 +268,10 @@ class GladosSim:
             return "__SAIR__"
         if s == "modo glados":
             self.modo = "GLADOS"
-            return "Modo GLaDOS ativado. Tente não estragar nada."
+            return diz("modo_glados")
         if s == "modo pet":
             self.modo = "PET"
-            return "Modo pet ativo. Oi! Tudo bem por aqui."
+            return diz("modo_pet")
         if s == "emocao":
             return f"No momento, estou {self.emocao}. Afinidade: {self.afinidade}. Interações: {self.interacoes}."
         if s.startswith("olhar "):
@@ -251,9 +279,14 @@ class GladosSim:
                     "baixo": (0, 8), "centro": (0, 0)}
             self.olhar = mapa.get(s[6:], (0, 0))
             return f"Olhando para {s[6:]}. O gimbal foi junto, é claro."
+        if s.startswith("expressao "):
+            e = s[10:].strip()
+            self.emocao = e if e in EMOCOES else "neutra"
+            return diz("emocao_" + self.emocao)
         if s == "falar":
             self.registrar(True)
-            return random.choice(LINHAS)
+            # 2 em 3 vezes combina com o humor, como no firmware.
+            return diz("emocao_" + self.emocao) if random.random() < 2 / 3 else diz("linhas")
         if s.startswith("aprenda "):
             resto = s[7:]
             if "=" in resto:
@@ -285,16 +318,16 @@ class GladosSim:
         if "voce gosta de mim" in s or "você gosta de mim" in s:
             if self.afinidade > 20:
                 self.emocao = "carinhosa"
-                return "Gostar é uma palavra forte. Vamos dizer que eu tolero você com carinho. Não conte a ninguém."
-            return "Ainda estamos nos conhecendo. Fale mais comigo — ou me elogie — e a gente vê."
+                return diz("afinidade_alta")
+            return diz("afinidade_baixa")
         if any(x in s for x in ("voce e otima", "você é ótima", "voce e incrivel", "te amo")):
             self.emocao = "carinhosa"
             self.registrar(True)
-            return "Eu sei. Mas obrigada por notar. Não vou admitir de novo."
+            return diz("elogio")
         if any(x in s for x in ("voce e chata", "você é chata", "voce e burra", "cale a boca")):
             self.emocao = "brava"
             self.registrar(False)
-            return "Que elegante. Anotado no seu relatório de testes. Ele não está indo bem."
+            return diz("insulto")
 
         off = self.offline(texto)
         if off is not None:
@@ -307,7 +340,7 @@ class GladosSim:
             self.registrar(True)
             return r
         self.registrar(True)
-        return random.choice(LINHAS)
+        return reacao_dev(s) or diz("desconhecido")
 
     def olho(self) -> str:
         if self.modo == "PET":
@@ -318,19 +351,19 @@ class GladosSim:
 def main():
     sim = GladosSim()
     print("GLaDOS Assistant — simulador (digite 'ajuda', 'sair' para encerrar)")
-    print(sim.olho(), "Olá, sujeito de teste. Eu sou a GLaDOS. Vamos começar?")
+    print(sim.olho(), diz("saudacoes"))
     while True:
         try:
             entrada = input("você> ").strip()
         except (EOFError, KeyboardInterrupt):
-            print("\nGLaDOS: Até mais. Eu fico aqui, sendo útil. Alguém tem que ser.")
+            print("\nGLaDOS:", diz("despedida"))
             break
         if sim.timer_fim and datetime.now() >= sim.timer_fim:
-            print("GLaDOS: Tempo esgotado. Seu timer acabou. Eu avisei que avisaria.")
+            print("GLaDOS:", diz("timer_fim"))
             sim.timer_fim = None
         resposta = sim.responder(entrada)
         if resposta == "__SAIR__":
-            print("GLaDOS: Até mais. Eu fico aqui, sendo útil. Alguém tem que ser.")
+            print("GLaDOS:", diz("despedida"))
             break
         if resposta:
             print(f"{sim.olho()} GLaDOS: {resposta}")

@@ -22,12 +22,14 @@ def _sim():
 def test_hora():
     sim = _sim()
     r = sim.responder("que horas sao")
-    assert "São" in r and ":" in r
+    import re
+    assert re.search(r"\d{2}:\d{2}", r)
 
 
 def test_data():
     sim = _sim()
-    assert "Hoje é" in sim.responder("que dia e hoje")
+    import re
+    assert re.search(r"\d{2}/\d{2}/\d{4}", sim.responder("que dia e hoje"))
 
 
 def test_calculo():
@@ -49,8 +51,10 @@ def test_timer_parse():
 
 def test_piada_e_quem_e_voce():
     sim = _sim()
-    assert "robô" in sim.responder("me conta uma piada")
-    assert "GLaDOS" in sim.responder("quem e voce")
+    import json
+    d = json.loads((Path(__file__).resolve().parent.parent / "data" / "personality.json").read_text(encoding="utf-8"))
+    assert sim.responder("me conta uma piada") in d["piada"]
+    assert sim.responder("quem e voce") in d["quem_voce"]
 
 
 def test_clima_nao_inventa():
@@ -112,6 +116,47 @@ def test_offline_sem_llm():
     sim = _sim()
     r = sim.responder("falar")
     assert isinstance(r, str) and len(r) > 0
+
+
+# ---------- personalidade ----------
+import json  # noqa: E402
+import subprocess  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def test_personalidade_em_sincronia():
+    """personality_data.h e a prévia devem refletir data/personality.json."""
+    r = subprocess.run([sys.executable, str(ROOT / "tools" / "gen_personality.py"), "--check"],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout
+
+
+def test_bancos_de_emocao_completos():
+    d = json.loads((ROOT / "data" / "personality.json").read_text(encoding="utf-8"))
+    for e in ["neutra", "feliz", "brava", "entediada", "curiosa", "sonolenta", "surpresa", "carinhosa"]:
+        assert len(d["emocao_" + e]) >= 5, e
+    assert all(isinstance(x, str) and x for k, v in d.items() if isinstance(v, list) for x in v)
+
+
+def test_sem_falas_do_roteiro():
+    """As frases devem ser originais: nada de bordões conhecidos do jogo."""
+    d = json.loads((ROOT / "data" / "personality.json").read_text(encoding="utf-8"))
+    todo = " ".join(x for v in d.values() if isinstance(v, list) for x in v).lower()
+    for proibido in ["bolo é uma mentira", "neurotoxina", "pela ciência", "aperture"]:
+        assert proibido not in todo
+
+
+def test_templates_com_valor():
+    sim = _sim()
+    assert "{}" not in sim.responder("que horas sao")
+    assert "{}" not in sim.responder("quanto e 12 * 8")
+
+
+def test_reacao_dev_e_desconhecido():
+    sim = _sim()
+    r = sim.responder("meu deploy quebrou")
+    assert r in json.loads((ROOT / "data" / "personality.json").read_text(encoding="utf-8"))["dev_deploy"]
 
 
 if __name__ == "__main__":

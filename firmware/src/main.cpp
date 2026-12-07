@@ -31,6 +31,8 @@ static GladosMemory memory;
 
 static unsigned long botaoInicio = 0;
 static bool botaoSegurando = false;
+static Emotion emocaoAnterior = Emotion::NEUTRA;
+static unsigned long proximoIdle = 0;
 static bool acordada = true;  // wake word: "ei glados" acorda; sem ela, escuta igual no Serial
 
 // ---------- fala ----------
@@ -42,8 +44,10 @@ static void falar(const String& texto) {
   eye.setSpeaking(false);
 }
 
+// Frase solta: 2 em 3 vezes combina com o humor atual, senão uma genérica.
 static void falarAleatoria() {
-  falar(GLADOS_LINHAS[random(GLADOS_NUM_LINHAS)]);
+  if (random(3) < 2) falar(gladosLinhaPorEmocao(emotions.name()));
+  else falar(GLADOS_DIZ(G_LINHAS));
 }
 
 // ---------- responder ----------
@@ -103,9 +107,9 @@ static void responder(const String& entradaOriginal) {
       baixa.indexOf("você gosta de mim") >= 0) {
     if (memory.affinity() > 20) {
       emotions.trigger(EmotionTrigger::ELOGIO);
-      falar("Gostar é uma palavra forte. Vamos dizer que eu tolero você com carinho. Não conte a ninguém.");
+      falar(GLADOS_DIZ(G_AFINIDADE_ALTA));
     } else {
-      falar("Ainda estamos nos conhecendo. Fale mais comigo — ou me elogie — e a gente vê.");
+      falar(GLADOS_DIZ(G_AFINIDADE_BAIXA));
     }
     return;
   }
@@ -113,14 +117,14 @@ static void responder(const String& entradaOriginal) {
       baixa.indexOf("voce e incrivel") >= 0 || baixa.indexOf("te amo") >= 0) {
     emotions.trigger(EmotionTrigger::ELOGIO);
     memory.recordInteraction(true);
-    falar("Eu sei. Mas obrigada por notar. Não vou admitir de novo.");
+    falar(GLADOS_DIZ(G_ELOGIO));
     return;
   }
   if (baixa.indexOf("voce e chata") >= 0 || baixa.indexOf("você é chata") >= 0 ||
       baixa.indexOf("voce e burra") >= 0 || baixa.indexOf("cale a boca") >= 0) {
     emotions.trigger(EmotionTrigger::INSULTO);
     memory.recordInteraction(false);
-    falar("Que elegante. Anotado no seu relatório de testes. Ele não está indo bem.");
+    falar(GLADOS_DIZ(G_INSULTO));
     return;
   }
 
@@ -135,7 +139,9 @@ static void responder(const String& entradaOriginal) {
 
   // 2) LLM, se configurado
   if (llm.configured()) {
-    String r = llm.ask(entrada, GLADOS_SYSTEM_PROMPT, memory.contextSummary());
+    String r = llm.ask(entrada,
+                       gladosBuildPrompt(emotions.name(), memory.affinity()),
+                       memory.contextSummary());
     if (r.length() > 0) {
       emotions.trigger(EmotionTrigger::INTERACAO);
       memory.recordInteraction(true);
@@ -145,10 +151,13 @@ static void responder(const String& entradaOriginal) {
     // LLM falhou: cai para o offline, sem avisar o usuário com erro técnico.
   }
 
-  // 3) Fallback offline
+  // 3) Fallback offline: reação de dev (bug, git, deploy...) se houver,
+  // senão "não sei" no tom dela.
   emotions.trigger(EmotionTrigger::INTERACAO);
   memory.recordInteraction(true);
-  falarAleatoria();
+  const char* dev = gladosReacaoDev(baixa);
+  if (dev) falar(dev);
+  else falar(GLADOS_DIZ(G_DESCONHECIDO));
 }
 
 // ---------- comandos de controle ----------
@@ -169,9 +178,9 @@ static void trocarModo() {
   gimbal.look(0, 0);
   if (modo == MODO_GLADOS) {
     emotions.trigger(EmotionTrigger::ACORDAR);
-    falar("Modo GLaDOS ativado. Tente não estragar nada.");
+    falar(GLADOS_DIZ(G_MODO_GLADOS));
   } else {
-    falar("Modo pet ativo. Oi! Tudo bem por aqui.");
+    falar(GLADOS_DIZ(G_MODO_PET));
   }
 }
 
@@ -179,12 +188,12 @@ static bool processarControle(const String& cmdBaixa) {
   if (cmdBaixa == "ajuda" || cmdBaixa == "help") { mostrarAjuda(); return true; }
   if (cmdBaixa == "modo glados") {
     if (modo != MODO_GLADOS) trocarModo();
-    else falar("Já estou no modo GLaDOS. Você esquece rápido, não é?");
+    else falar(GLADOS_DIZ(G_JA_GLADOS));
     return true;
   }
   if (cmdBaixa == "modo pet") {
     if (modo != MODO_PET) trocarModo();
-    else falar("Já estou no modo pet.");
+    else falar(GLADOS_DIZ(G_JA_PET));
     return true;
   }
   if (cmdBaixa == "emocao") {
@@ -250,7 +259,7 @@ void setup() {
 
   eye.setPetMode(modo == MODO_PET);
   mostrarAjuda();
-  falar(GLADOS_SAUDACOES[random(GLADOS_NUM_SAUDACOES)]);
+  falar(gladosSaudacao());
 }
 
 void loop() {
@@ -265,7 +274,7 @@ void loop() {
       // Wake word no Serial: "ei glados, ..." — acorda e responde o resto.
       if (isWakeWord(baixa)) {
         acordada = true;
-        falar("Estou ouvindo. Faça valer a pena.");
+        falar(GLADOS_DIZ(G_ACORDAR));
       } else if (!processarControle(baixa)) {
         responder(linha);
       }
@@ -301,6 +310,20 @@ void loop() {
   gimbal.look(lx + bx, ly + by);
   gimbal.tick();
   offline.tick(agora);
+
+  // Fala espontânea: quando o tédio chega, ela comenta; e de tempos em
+  // tempos, enquanto continuar entediada. Só no modo GLaDOS.
+  if (modo == MODO_GLADOS && emotions.current() == Emotion::ENTEDIADA) {
+    if (emocaoAnterior != Emotion::ENTEDIADA) {
+      proximoIdle = agora + 2000;
+    }
+    if (agora >= proximoIdle) {
+      falar(GLADOS_DIZ(G_IDLE));
+      eye.setExpression(emotions.eyeExpression());
+      proximoIdle = agora + random(90000, 180000);
+    }
+  }
+  emocaoAnterior = emotions.current();
 
   (void)acordada;
   delay(20);
