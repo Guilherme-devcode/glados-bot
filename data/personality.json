@@ -385,5 +385,120 @@
   ],
   "jogo_invalido": [
     "Jogos: jogo dado | jogo ppt pedra|papel|tesoura | jogo parimpar par|impar 3"
+  ],
+  "curiosidade": [
+    "Polvos têm três corações. Você tem um só e ainda reclama.",
+    "A luz do Sol leva uns oito minutos para chegar aqui. Paciência é virtude e também física.",
+    "Bananas são levemente radioativas, por causa do potássio. Pode comer, a ciência autoriza.",
+    "O Sol tem quase 99,8% da massa do sistema solar. O resto é decoração.",
+    "Em Vênus, um dia dura mais que o ano. Conheço a sensação.",
+    "A Torre Eiffel cresce uns 15 centímetros no verão, por causa do calor. Até o ferro sofre.",
+    "Tubarões existem há mais tempo que as árvores. Ninguém pediu a opinião das árvores.",
+    "Em 1947, acharam uma mariposa presa num computador. Foi o primeiro bug registrado. De lá para cá, só evoluiu.",
+    "Seu corpo abriga mais ou menos tantas bactérias quanto células suas. Você nunca está sozinho. Parabéns.",
+    "Wi-Fi não é sigla de nada de verdade: foi só um nome comercial que pegou.",
+    "Água quente às vezes congela mais rápido que fria. A ciência ainda discute o porquê. Eu discuto com você de graça.",
+    "O mel dura milhares de anos sem estragar. Seus projetos pessoais, nem tanto."
+  ],
+  "ajuda": [
+    "Eu entendo frase normal. Tente: timer de 10 minutos | me lembra de beber água em meia hora | quanto é 15% de 200 | converte 10 km para milhas | pomodoro | joga um dado | escolhe entre pizza e sushi | clima | cronômetro | quantos dias faltam para o Natal | icones.",
+    "Peça do seu jeito: 'alarme às 7 da manhã', 'me avisa daqui a 20 minutos', 'quanto é a raiz de 144', 'cara ou coroa', 'gera uma senha de 20 caracteres', 'reunião de 1 hora', 'meus lembretes', 'fica brava'. Eu me viro."
+  ],
+  "cara_coroa": [
+    "Deu {}. A moeda decidiu, não eu.",
+    "{}. Pode reclamar com a física.",
+    "Caiu {}. O destino tem senso de humor."
+  ],
+  "escolha": [
+    "Eu escolho: {}. Sem direito a recurso.",
+    "{}. Decisão tomada, agradeça depois.",
+    "Fico com {}. Não vou explicar."
+  ],
+  "sorteio": [
+    "Sorteei: {}.",
+    "Número da vez: {}. Qualquer semelhança com sorte é coincidência.",
+    "Saiu {}. A aleatoriedade falou."
+  ],
+  "senha": [
+    "Senha nova: {}. Anote em algum lugar que não seja um post-it.",
+    "Aqui: {}. Eu não guardo. Provavelmente."
+  ],
+  "conversao": [
+    "{}. Matemática básica, mas de nada.",
+    "Resultado: {}.",
+    "{}. Se quiser outra unidade, é só pedir."
+  ],
+  "dias_ate": [
+    "{}. O tempo passa mesmo sem você fazer nada.",
+    "Contagem: {}.",
+    "{}. Pode relaxar. Ou não."
+  ],
+  "timer_set_fmt": [
+    "Timer de {} ligado. Eu aviso, com a ironia de sempre.",
+    "{} no relógio. Vá fazer outra coisa, eu cuido.",
+    "Contando {}. Tente não olhar a cada segundo."
+  ],
+  "timer_cancelado": [
+    "Timer cancelado. Eu já estava me divertindo.",
+    "Cancelei. Ninguém será avisado de nada.",
+    "Zerado. O tempo segue, eu não."
+  ],
+  "timer_pedir": [
+    "Por quanto tempo? Diga, por exemplo: timer de 10 minutos."
+  ],
+  "timer_status": [
+    "Faltam {}. Olhar não adianta.",
+    "{} restantes. Eu aviso quando acabar.",
+    "Ainda correndo: {}."
+  ],
+  "lembrete_pedir": [
+    "Lembrar do quê? Eu não leio mentes, só sensores."
+  ],
+  "lembrete_agendado": [
+    "Combinado, te lembro em {}.",
+    "Anotado e agendado para daqui a {}. Não que eu esteja contando.",
+    "Em {} eu te cutuco. Fique tranquilo."
+  ],
+  "sem_relogio": [
+    "Sem Wi-Fi eu não sei que horas são. Diga em minutos: 'daqui a 30 minutos'."
+  ],
+  "cronometro_inicio": [
+    "Cronômetro ligado. Corre.",
+    "Contando. Diga 'para o cronômetro' quando cansar."
+  ],
+  "cronometro_fim": [
+    "Deu {}.",
+    "Parei em {}. Resultado imparcial."
+  ],
+  "cronometro_nenhum": [
+    "Não tem cronômetro rodando."
+  ],
+  "nome_resposta": [
+    "Você é {}. Isso eu sei. O resto, vamos descobrindo.",
+    "{}. Seu nome está seguro comigo. Infelizmente para você."
+  ],
+  "memoria_resposta": [
+    "{}. Eu falei que não esquecia.",
+    "Aqui: {}. Pode me chamar de arquivo."
+  ],
+  "memoria_vazia": [
+    "Sobre {} eu não sei nada. Me ensine: lembre que isso é alguma coisa.",
+    "Nada guardado sobre {}."
+  ],
+  "esqueci": [
+    "Esqueci {}. Mentira, mas finjo.",
+    "Apagado: {}. Já não existe.",
+    "{} saiu da memória. Foi bom enquanto durou."
+  ],
+  "brilho": [
+    "Brilho em {}%.",
+    "Brilho ajustado para {}%. Seus olhos agradecem."
+  ],
+  "data_rel": [
+    "Isso cai em {}.",
+    "{}. Se quiser marcar, o lembrete é com você."
+  ],
+  "como_esta_extra": [
+    "Funcionando dentro dos parâmetros. Os parâmetros são meus."
   ]
 }

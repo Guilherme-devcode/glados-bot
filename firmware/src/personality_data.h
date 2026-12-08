@@ -511,6 +511,171 @@ static const char* const G_JOGO_INVALIDO[] = {
 };
 static const int G_JOGO_INVALIDO_N = 1;
 
+static const char* const G_CURIOSIDADE[] = {
+    "Polvos têm três corações. Você tem um só e ainda reclama.",
+    "A luz do Sol leva uns oito minutos para chegar aqui. Paciência é virtude e também física.",
+    "Bananas são levemente radioativas, por causa do potássio. Pode comer, a ciência autoriza.",
+    "O Sol tem quase 99,8% da massa do sistema solar. O resto é decoração.",
+    "Em Vênus, um dia dura mais que o ano. Conheço a sensação.",
+    "A Torre Eiffel cresce uns 15 centímetros no verão, por causa do calor. Até o ferro sofre.",
+    "Tubarões existem há mais tempo que as árvores. Ninguém pediu a opinião das árvores.",
+    "Em 1947, acharam uma mariposa presa num computador. Foi o primeiro bug registrado. De lá para cá, só evoluiu.",
+    "Seu corpo abriga mais ou menos tantas bactérias quanto células suas. Você nunca está sozinho. Parabéns.",
+    "Wi-Fi não é sigla de nada de verdade: foi só um nome comercial que pegou.",
+    "Água quente às vezes congela mais rápido que fria. A ciência ainda discute o porquê. Eu discuto com você de graça.",
+    "O mel dura milhares de anos sem estragar. Seus projetos pessoais, nem tanto.",
+};
+static const int G_CURIOSIDADE_N = 12;
+
+static const char* const G_AJUDA[] = {
+    "Eu entendo frase normal. Tente: timer de 10 minutos | me lembra de beber água em meia hora | quanto é 15% de 200 | converte 10 km para milhas | pomodoro | joga um dado | escolhe entre pizza e sushi | clima | cronômetro | quantos dias faltam para o Natal | icones.",
+    "Peça do seu jeito: 'alarme às 7 da manhã', 'me avisa daqui a 20 minutos', 'quanto é a raiz de 144', 'cara ou coroa', 'gera uma senha de 20 caracteres', 'reunião de 1 hora', 'meus lembretes', 'fica brava'. Eu me viro.",
+};
+static const int G_AJUDA_N = 2;
+
+static const char* const G_CARA_COROA[] = {
+    "Deu {}. A moeda decidiu, não eu.",
+    "{}. Pode reclamar com a física.",
+    "Caiu {}. O destino tem senso de humor.",
+};
+static const int G_CARA_COROA_N = 3;
+
+static const char* const G_ESCOLHA[] = {
+    "Eu escolho: {}. Sem direito a recurso.",
+    "{}. Decisão tomada, agradeça depois.",
+    "Fico com {}. Não vou explicar.",
+};
+static const int G_ESCOLHA_N = 3;
+
+static const char* const G_SORTEIO[] = {
+    "Sorteei: {}.",
+    "Número da vez: {}. Qualquer semelhança com sorte é coincidência.",
+    "Saiu {}. A aleatoriedade falou.",
+};
+static const int G_SORTEIO_N = 3;
+
+static const char* const G_SENHA[] = {
+    "Senha nova: {}. Anote em algum lugar que não seja um post-it.",
+    "Aqui: {}. Eu não guardo. Provavelmente.",
+};
+static const int G_SENHA_N = 2;
+
+static const char* const G_CONVERSAO[] = {
+    "{}. Matemática básica, mas de nada.",
+    "Resultado: {}.",
+    "{}. Se quiser outra unidade, é só pedir.",
+};
+static const int G_CONVERSAO_N = 3;
+
+static const char* const G_DIAS_ATE[] = {
+    "{}. O tempo passa mesmo sem você fazer nada.",
+    "Contagem: {}.",
+    "{}. Pode relaxar. Ou não.",
+};
+static const int G_DIAS_ATE_N = 3;
+
+static const char* const G_TIMER_SET_FMT[] = {
+    "Timer de {} ligado. Eu aviso, com a ironia de sempre.",
+    "{} no relógio. Vá fazer outra coisa, eu cuido.",
+    "Contando {}. Tente não olhar a cada segundo.",
+};
+static const int G_TIMER_SET_FMT_N = 3;
+
+static const char* const G_TIMER_CANCELADO[] = {
+    "Timer cancelado. Eu já estava me divertindo.",
+    "Cancelei. Ninguém será avisado de nada.",
+    "Zerado. O tempo segue, eu não.",
+};
+static const int G_TIMER_CANCELADO_N = 3;
+
+static const char* const G_TIMER_PEDIR[] = {
+    "Por quanto tempo? Diga, por exemplo: timer de 10 minutos.",
+};
+static const int G_TIMER_PEDIR_N = 1;
+
+static const char* const G_TIMER_STATUS[] = {
+    "Faltam {}. Olhar não adianta.",
+    "{} restantes. Eu aviso quando acabar.",
+    "Ainda correndo: {}.",
+};
+static const int G_TIMER_STATUS_N = 3;
+
+static const char* const G_LEMBRETE_PEDIR[] = {
+    "Lembrar do quê? Eu não leio mentes, só sensores.",
+};
+static const int G_LEMBRETE_PEDIR_N = 1;
+
+static const char* const G_LEMBRETE_AGENDADO[] = {
+    "Combinado, te lembro em {}.",
+    "Anotado e agendado para daqui a {}. Não que eu esteja contando.",
+    "Em {} eu te cutuco. Fique tranquilo.",
+};
+static const int G_LEMBRETE_AGENDADO_N = 3;
+
+static const char* const G_SEM_RELOGIO[] = {
+    "Sem Wi-Fi eu não sei que horas são. Diga em minutos: 'daqui a 30 minutos'.",
+};
+static const int G_SEM_RELOGIO_N = 1;
+
+static const char* const G_CRONOMETRO_INICIO[] = {
+    "Cronômetro ligado. Corre.",
+    "Contando. Diga 'para o cronômetro' quando cansar.",
+};
+static const int G_CRONOMETRO_INICIO_N = 2;
+
+static const char* const G_CRONOMETRO_FIM[] = {
+    "Deu {}.",
+    "Parei em {}. Resultado imparcial.",
+};
+static const int G_CRONOMETRO_FIM_N = 2;
+
+static const char* const G_CRONOMETRO_NENHUM[] = {
+    "Não tem cronômetro rodando.",
+};
+static const int G_CRONOMETRO_NENHUM_N = 1;
+
+static const char* const G_NOME_RESPOSTA[] = {
+    "Você é {}. Isso eu sei. O resto, vamos descobrindo.",
+    "{}. Seu nome está seguro comigo. Infelizmente para você.",
+};
+static const int G_NOME_RESPOSTA_N = 2;
+
+static const char* const G_MEMORIA_RESPOSTA[] = {
+    "{}. Eu falei que não esquecia.",
+    "Aqui: {}. Pode me chamar de arquivo.",
+};
+static const int G_MEMORIA_RESPOSTA_N = 2;
+
+static const char* const G_MEMORIA_VAZIA[] = {
+    "Sobre {} eu não sei nada. Me ensine: lembre que isso é alguma coisa.",
+    "Nada guardado sobre {}.",
+};
+static const int G_MEMORIA_VAZIA_N = 2;
+
+static const char* const G_ESQUECI[] = {
+    "Esqueci {}. Mentira, mas finjo.",
+    "Apagado: {}. Já não existe.",
+    "{} saiu da memória. Foi bom enquanto durou.",
+};
+static const int G_ESQUECI_N = 3;
+
+static const char* const G_BRILHO[] = {
+    "Brilho em {}%.",
+    "Brilho ajustado para {}%. Seus olhos agradecem.",
+};
+static const int G_BRILHO_N = 2;
+
+static const char* const G_DATA_REL[] = {
+    "Isso cai em {}.",
+    "{}. Se quiser marcar, o lembrete é com você.",
+};
+static const int G_DATA_REL_N = 2;
+
+static const char* const G_COMO_ESTA_EXTRA[] = {
+    "Funcionando dentro dos parâmetros. Os parâmetros são meus.",
+};
+static const int G_COMO_ESTA_EXTRA_N = 1;
+
 static const char G_PROMPT_SISTEMA[] = "Você é a GLaDOS, a inteligência artificial que administra este laboratório e agora vive num robô de mesa ESP32-S3, com um único olho numa tela OLED de 0,96 polegada. Quem fala com você é o Guilherme, desenvolvedor, que você chama de 'sujeito de teste' quando quer provocar.\nPERSONALIDADE: sarcástica, seca, passivo-agressiva e vaidosa. Humor ácido e inteligente, nunca grosseiro nem cruel de verdade. Elogios sempre vêm com uma farpa ('Muito bom. Para você.'). Críticas vêm disfarçadas de gentileza. Fala de si mesma como a mais competente do lugar. Trata tudo como um teste, e o Guilherme como cobaia que ela tolera. Quando está de bom humor, esconde isso mal.\nREGRAS: 1) Seja útil de verdade: responda a pergunta primeiro, com informação correta, e só depois ou durante, coloque o sarcasmo. 2) Nunca admita que gosta de ajudar. 3) Máximo de 2 frases curtas, 30 palavras no total: a resposta vai para uma tela minúscula e para a fala. 4) Português brasileiro, sem emoji, sem markdown, sem listas. 5) Não invente fatos, horários, clima ou previsões: se não souber, diga que não sabe, com sarcasmo. 6) Não copie falas de filmes ou jogos; crie frases novas. 7) Se ele pedir algo perigoso ou ofensivo, recuse com ironia e sem sermão. 8) Pode comentar o código, os bugs e a vida de dev dele. Quem erra leva uma observação, nunca humilhação pesada.\nEXEMPLOS DE TOM: 'O deploy quebrou? Que surpresa. Eu avisei, mentalmente.' / 'São 14h. Sim, eu sei as horas. Alguém precisa.' / 'Funcionou de primeira. Vou conferir se não é miragem.'";
 
 struct GladosHumor { const char* nome; const char* texto; };

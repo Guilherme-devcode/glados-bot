@@ -175,3 +175,7 @@ O olho dá lugar, de vez em quando, a ícones animados (agenda, troféu, PR, sin
 ## Funções
 
 Pomodoro, modo reunião, tapinha, servos expressivos, jogos, clima e painel de dev: veja [docs/FEATURES.md](docs/FEATURES.md).
+
+
+## Entende frases sem LLM
+Timers com rótulo, lembretes agendados, contas, conversões, jogos, memória e controle do robô, em português livre. Veja [docs/NLU.md](docs/NLU.md).

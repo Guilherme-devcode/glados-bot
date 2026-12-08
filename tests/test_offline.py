@@ -247,3 +247,17 @@ def test_bancos_das_features_existem():
         assert len(d[b]) >= 1, b
     for b in ("pomo_inicio", "pomo_pausa", "pomo_longa", "reuniao_inicio", "clima_fmt", "jogo_dado"):
         assert all("{}" in f for f in d[b]), b
+
+
+def test_nlu_entende_frases_em_portugues():
+    """Compila o NLU no PC e roda a tabela de frases (tests/host/nlu_test.cpp)."""
+    exe = "/tmp/nlu_host_test"
+    r = subprocess.run(["g++", "-std=c++17", "-Wall", "-Wextra", "-O1",
+                        "-I", str(ROOT / "firmware" / "src"),
+                        str(ROOT / "tests" / "host" / "nlu_test.cpp"),
+                        str(ROOT / "firmware" / "src" / "nlu.cpp"), "-o", exe],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    out = subprocess.run([exe], capture_output=True, text=True)
+    assert out.returncode == 0, out.stdout[-2000:]
+    assert " 0 falhas" in out.stdout

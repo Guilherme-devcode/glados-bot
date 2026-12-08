@@ -20,6 +20,7 @@
 #include "weather.h"
 #include "features_logic.h"
 #include "voice.h"
+#include "nlu.h"
 
 enum Modo { MODO_PET, MODO_GLADOS };
 static Modo modo = MODO_GLADOS;
@@ -39,6 +40,8 @@ static feat::Pomodoro pomo;
 static feat::Reuniao reuniao;
 static bool madrugadaFalou = false;
 static bool botaoLongoFeito = false;
+static int brilhoPct = 100;
+static bool executarNlu(const nlu::Resultado& r);
 
 static unsigned long botaoInicio = 0;
 static bool botaoSegurando = false;
@@ -182,6 +185,24 @@ static void responder(const String& entradaOriginal) {
     return;
   }
 
+  // 0) NLU local: entende frase livre em português, sem LLM e sem rede.
+  {
+    nlu::Resultado nr;
+    if (nlu::entender(entrada.c_str(), OfflineAssistant::contexto(), nr)) {
+      if (nr.tipo == nlu::Tipo::ELOGIO) { emotions.trigger(EmotionTrigger::ELOGIO); memory.recordInteraction(true); }
+      else if (nr.tipo == nlu::Tipo::INSULTO) { emotions.trigger(EmotionTrigger::INSULTO); memory.recordInteraction(false); }
+      else { emotions.trigger(EmotionTrigger::INTERACAO); memory.recordInteraction(true); }
+      String resp;
+      if (executarNlu(nr)) return;
+      if (offline.executar(nr, resp)) {
+        String in, it;
+        if (offline.takeIcon(in, it)) mostrarIcone(in.c_str(), it);
+        falar(resp);
+        return;
+      }
+    }
+  }
+
   // 1) Intenção offline (hora, timer, piada, cálculo, clima, ...)
   String resposta;
   if (offline.handle(entrada, resposta)) {
@@ -297,6 +318,14 @@ static int pptIndice(const String& w) {
   return -1;
 }
 
+static bool falarClima() {
+  Clima c = weatherFetch();
+  if (!c.ok) return false;
+  mostrarIcone(feat::iconeClima(c.codigo), String((int)(c.temp + (c.temp >= 0 ? 0.5f : -0.5f))) + " GRAUS");
+  falar(gladosFmt(GLADOS_DIZ(G_CLIMA_FMT), String(c.temp, 0) + " graus"));
+  return true;
+}
+
 // Comandos das funções novas. true se reconheceu.
 static bool processarFuncoes(const String& cmd) {
   if (cmd == "pomodoro parar" || cmd == "pomodoro fim") {
@@ -357,11 +386,7 @@ static bool processarFuncoes(const String& cmd) {
   }
   if (cmd == "clima" || cmd.startsWith("clima ") || cmd.indexOf("previsao") >= 0 || cmd.indexOf("previsão") >= 0 ||
       cmd.indexOf("tempo hoje") >= 0) {
-    Clima c = weatherFetch();
-    if (!c.ok) return false;  // sem Wi-Fi: cai no "honesto" do assistente offline
-    mostrarIcone(feat::iconeClima(c.codigo), String((int)(c.temp + (c.temp >= 0 ? 0.5f : -0.5f))) + " GRAUS");
-    falar(gladosFmt(GLADOS_DIZ(G_CLIMA_FMT), String(c.temp, 0) + " graus"));
-    return true;
+    return falarClima();  // sem Wi-Fi: cai no "honesto" do assistente offline
   }
   return false;
 }
@@ -389,6 +414,137 @@ static void trocarModo() {
     falar(GLADOS_DIZ(G_MODO_GLADOS));
   } else {
     falar(GLADOS_DIZ(G_MODO_PET));
+  }
+}
+
+// Intenções do NLU que dependem do estado do robô (olho, gimbal, memória,
+// pomodoro, jogos). As de tempo/utilidade ficam em OfflineAssistant::executar.
+static bool executarNlu(const nlu::Resultado& r) {
+  using nlu::Tipo;
+  switch (r.tipo) {
+    case Tipo::POMODORO_INICIAR:
+      pomodoroEvento(pomo.start(millis(), r.a > 0 ? (unsigned)r.a : 25u, r.b > 0 ? (unsigned)r.b : 5u));
+      return true;
+    case Tipo::POMODORO_PARAR: {
+      unsigned feitos = pomo.focosFeitos;
+      if (pomo.ativo()) { pomo.stop(); falar(gladosFmt(GLADOS_DIZ(G_POMO_FIM), String(feitos))); }
+      else falar(GLADOS_DIZ(G_POMO_NENHUM));
+      return true;
+    }
+    case Tipo::POMODORO_STATUS: {
+      if (!pomo.ativo()) { falar(GLADOS_DIZ(G_POMO_NENHUM)); return true; }
+      unsigned seg = pomo.restanteSeg(millis());
+      falar(String("Faltam ") + seg / 60 + " min e " + seg % 60 + " s. Focos concluídos: " + pomo.focosFeitos + ".");
+      return true;
+    }
+    case Tipo::REUNIAO_INICIAR: iniciarReuniao((unsigned)(r.seg / 60)); return true;
+    case Tipo::REUNIAO_FIM:
+      if (reuniao.ativa) { reuniao.stop(); falar(GLADOS_DIZ(G_REUNIAO_FIM)); }
+      else falar("Não há reunião nenhuma. Aproveite o silêncio que não pedi.");
+      return true;
+    case Tipo::JOGO_DADO: {
+      int faces = r.a > 1 ? r.a : 6;
+      int n = random(1, faces + 1);
+      mostrarIcone("dado", String(n));
+      falar(gladosFmt(GLADOS_DIZ(G_JOGO_DADO), String(n)));
+      return true;
+    }
+    case Tipo::JOGO_PPT: {
+      if (r.a < 0 || r.a > 2) { falar(GLADOS_DIZ(G_JOGO_INVALIDO)); return true; }
+      int ela = random(3);
+      resultadoJogo(feat::ppt(r.a, ela), String(kPpt[r.a]) + " X " + kPpt[ela]);
+      return true;
+    }
+    case Tipo::JOGO_PARIMPAR: {
+      if (r.a < 0 || r.b < 0) { falar(GLADOS_DIZ(G_JOGO_INVALIDO)); return true; }
+      int m = random(0, 6);
+      resultadoJogo(feat::parImpar(r.a, r.b, m), String(r.b) + "+" + m + "=" + (r.b + m));
+      return true;
+    }
+    case Tipo::CLIMA:
+      if (!falarClima()) falar(GLADOS_DIZ(G_CLIMA));
+      return true;
+    case Tipo::NOME_DEFINIR:
+      memory.setUserName(r.texto);
+      falar(String("Prazer, ") + r.texto + ". Eu vou fingir que não sabia. Agora eu sei.");
+      return true;
+    case Tipo::NOME_PERGUNTAR:
+      falar(gladosFmt(GLADOS_DIZ(G_NOME_RESPOSTA), memory.userName()));
+      return true;
+    case Tipo::APRENDER:
+      if (memory.learnFact(r.texto, r.texto2)) {
+        falar(String("Anotado: ") + r.texto + " é " + r.texto2 + ". Eu nunca esqueço. É uma bênção e uma maldição.");
+      } else {
+        falar("Não consegui guardar isso. Tente: lembre que minha comida favorita é pizza.");
+      }
+      return true;
+    case Tipo::MEMORIA_PERGUNTAR: {
+      String v = memory.recall(r.texto);
+      if (v.length()) falar(gladosFmt(GLADOS_DIZ(G_MEMORIA_RESPOSTA), String(r.texto) + " é " + v));
+      else falar(gladosFmt(GLADOS_DIZ(G_MEMORIA_VAZIA), String(r.texto)));
+      return true;
+    }
+    case Tipo::ESQUECER:
+      memory.forgetFact(r.texto);
+      falar(gladosFmt(GLADOS_DIZ(G_ESQUECI), String(r.texto)));
+      return true;
+    case Tipo::O_QUE_SABE: {
+      String fatos = memory.allFacts();
+      if (fatos.length() == 0)
+        falar("Sobre você? Você se chama " + memory.userName() + ", já falou comigo " +
+              String(memory.interactionCount()) + " vezes, e ainda não me ensinou nada. Impressionante.");
+      else
+        falar("Eu sei que: " + fatos + ". E que você fala comigo " + String(memory.interactionCount()) +
+              " vezes. Afinidade: " + String(memory.affinity()) + ". Não se empolgue.");
+      return true;
+    }
+    case Tipo::MODO_PET:
+      if (modo != MODO_PET) trocarModo(); else falar(GLADOS_DIZ(G_JA_PET));
+      return true;
+    case Tipo::MODO_GLADOS:
+      if (modo != MODO_GLADOS) trocarModo(); else falar(GLADOS_DIZ(G_JA_GLADOS));
+      return true;
+    case Tipo::OLHAR: {
+      static const int8_t dx[] = {-10, 10, 0, 0, 0}, dy[] = {0, 0, -8, 8, 0};
+      int i = (r.a >= 0 && r.a <= 4) ? r.a : 4;
+      eye.setLook(dx[i], dy[i]);
+      gimbal.look(dx[i], dy[i]);
+      return true;
+    }
+    case Tipo::PISCAR: eye.blinkNow(); return true;
+    case Tipo::EXPRESSAO: {
+      String e = r.texto;
+      if (e == "brava") emotions.setEmotion(Emotion::BRAVA);
+      else if (e == "feliz") emotions.setEmotion(Emotion::FELIZ);
+      else if (e == "sonolenta") emotions.setEmotion(Emotion::SONOLENTA);
+      else if (e == "surpresa") emotions.setEmotion(Emotion::SURPRESA);
+      else if (e == "curiosa") emotions.setEmotion(Emotion::CURIOSA);
+      else if (e == "entediada") emotions.setEmotion(Emotion::ENTEDIADA);
+      else if (e == "carinhosa") emotions.setEmotion(Emotion::CARINHOSA);
+      else emotions.setEmotion(Emotion::NEUTRA);
+      eye.setExpression(emotions.eyeExpression());
+      return true;
+    }
+    case Tipo::BRILHO: {
+      int pct = r.a >= 0 ? r.a : brilhoPct + (r.b >= 0 ? 25 : -25);
+      brilhoPct = pct < 5 ? 5 : (pct > 100 ? 100 : pct);
+      display.ssd1306_command(SSD1306_SETCONTRAST);
+      display.ssd1306_command((uint8_t)(brilhoPct * 255 / 100));
+      falar(gladosFmt(GLADOS_DIZ(G_BRILHO), String(brilhoPct)));
+      return true;
+    }
+    case Tipo::GESTO:
+      gimbal.gesture(r.a == 1 ? GimbalGesture::NEGAR : GimbalGesture::CONCORDAR);
+      return true;
+    case Tipo::SAUDACAO: falar(gladosSaudacao()); return true;
+    case Tipo::ELOGIO: falar(GLADOS_DIZ(G_ELOGIO)); return true;
+    case Tipo::INSULTO: falar(GLADOS_DIZ(G_INSULTO)); return true;
+    case Tipo::AFINIDADE:
+      if (memory.affinity() > 20) { emotions.trigger(EmotionTrigger::ELOGIO); falar(GLADOS_DIZ(G_AFINIDADE_ALTA)); }
+      else falar(GLADOS_DIZ(G_AFINIDADE_BAIXA));
+      return true;
+    case Tipo::COMO_ESTA: falar(gladosLinhaPorEmocao(emotions.name())); return true;
+    default: return false;
   }
 }
 
