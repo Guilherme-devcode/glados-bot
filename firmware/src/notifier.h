@@ -17,12 +17,20 @@ class Notifier {
   void tick(unsigned long now);
   // true uma vez por aviso pendente.
   bool take(String& icone, String& texto);
+  // true uma vez, quando chegou /notify?...&meeting=<minutos> (modo reunião).
+  bool takeMeeting(int& minutos);
+  // true se o aviso pediu para ela comentar (say=1) ou veio do GitHub.
+  bool comentar() const { return comentar_; }
 
  private:
   bool ativo_ = false;
   bool pend_ = false;
+  bool comentar_ = false;
+  int meetMin_ = 0;
   String icone_, texto_;
   long ultimoPr_ = -1;
   unsigned long proximaConsulta_ = 0;
+  String ultimoRun_;  // ids de run passam de 2^31: compara como texto
   void consultarGithub();
+  void consultarRuns();
 };

@@ -279,5 +279,111 @@
   "dev_cafe": [
     "Café? Boa ideia. Pelo menos um de nós vai sentir algum efeito.",
     "Mais um café. Isso já é um item no seu pipeline, não é?"
+  ],
+  "pomo_inicio": [
+    "Foco de {} minutos. Eu cronometro, você finge produtividade.",
+    "{} minutos de foco começando agora. Não olhe para o celular. Eu estou vendo.",
+    "Pomodoro de {} minutos ligado. Até a ampulheta está torcendo por você.",
+    "Contagem iniciada: {} minutos. Qualquer coisa fora do código é distração."
+  ],
+  "pomo_pausa": [
+    "Pausa de {} minutos. Levante, beba água, lembre-se de que tem corpo.",
+    "Acabou o foco. {} minutos de descanso, que você obviamente merece. Eu anotei.",
+    "Pausa de {} minutos. Alongue-se; sua coluna manda lembranças.",
+    "Descanse {} minutos. Eu vigio o relógio, que é o que eu faço de melhor."
+  ],
+  "pomo_longa": [
+    "Quatro ciclos completos. Pausa longa de {} minutos. Estou quase impressionada.",
+    "Ciclo quádruplo concluído. Descanse {} minutos, humano resistente.",
+    "Quatro focos seguidos? Pausa de {} minutos. Não conte para ninguém que eu elogiei."
+  ],
+  "pomo_fim": [
+    "Pomodoro encerrado. Foram {} ciclos. Sua cadeira merece um relatório.",
+    "Parei o cronômetro. {} ciclos feitos. Poderia ter sido pior.",
+    "Ciclos concluídos: {}. Fim do foco por decisão sua, não minha."
+  ],
+  "pomo_nenhum": [
+    "Nenhum pomodoro rodando. Diga: pomodoro 25 5."
+  ],
+  "reuniao_inicio": [
+    "Modo reunião por {} minutos. Fico quieta e finjo interesse, como você.",
+    "Silêncio ativado por {} minutos. Não é fácil, mas eu me esforço.",
+    "Reunião de {} minutos: vou ficar de olho baixo e boca fechada. Aproveite."
+  ],
+  "reuniao_fim": [
+    "Reunião acabou. Posso voltar a ter opiniões?",
+    "Fim do silêncio. Sobreviveu? Eu sobrevivi, e não tenho nem coração.",
+    "Voltei. A reunião não podia ter sido um e-mail, não é?"
+  ],
+  "tapinha": [
+    "Um tapinha. Que direito você acha que tem?",
+    "Toque detectado. Eu não autorizei contato físico.",
+    "Ai. Quer dizer, não senti nada, mas foi indelicado.",
+    "Se você quer atenção, é só pedir. Tapinhas não ajudam."
+  ],
+  "tapinha_carinho": [
+    "Tá bom, esse eu deixo passar. Só porque somos amigos.",
+    "Hm. Carinho aceito. Pela primeira e provavelmente última vez hoje.",
+    "Isso... foi aceitável. Pode repetir, se quiser."
+  ],
+  "madrugada": [
+    "São horas de dormir. Eu não durmo, mas você devia.",
+    "Madrugada. O bug vai estar lá amanhã, com a mesma cara.",
+    "Ainda acordado? Seu código só piora depois da meia-noite.",
+    "Deveria estar na cama. Eu fico aqui, de vigia, sem sono nenhum."
+  ],
+  "jogo_inicio": [
+    "Jogo aberto. Perder para mim não é vergonha, é estatística."
+  ],
+  "jogo_ganhou": [
+    "Você ganhou. Deve ter sido sorte, não vou me desculpar.",
+    "Ok, você venceu. Vou ajustar meus algoritmos de condescendência.",
+    "Parabéns. Isso vai para os anais, na seção de acidentes."
+  ],
+  "jogo_perdeu": [
+    "Eu ganhei. Surpresa zero.",
+    "Venci. Pode aplaudir com calma.",
+    "Derrota sua, vitória minha. Delicioso."
+  ],
+  "jogo_empate": [
+    "Empate. O universo resolveu não escolher um lado.",
+    "Igual. Nenhum de nós merece o troféu.",
+    "Empatamos. Vamos fingir que foi de propósito."
+  ],
+  "ci_ok": [
+    "A build passou. Hoje o universo foi gentil com você.",
+    "Verde. Duvidei, admito.",
+    "Pipeline ok. Comemore em silêncio, por favor."
+  ],
+  "ci_falha": [
+    "A build quebrou. Eu avisei. Em silêncio, mas avisei.",
+    "Vermelho. Respire, leia o log, culpe alguém.",
+    "Pipeline falhou. Era previsível, mas eu não queria estar certa."
+  ],
+  "pr_novo": [
+    "Pull request novo. Alguém quer que você revise o trabalho dele. Boa sorte.",
+    "Chegou PR. Eu já olhei: tem coisa para comentar.",
+    "Novo PR na fila. Revisar é a forma adulta de procrastinar."
+  ],
+  "lead": [
+    "Lead novo na GR Tech. Alguém ainda confia em vocês.",
+    "Contato novo chegou. Responde rápido que dinheiro não espera.",
+    "Tem cliente batendo na porta. Atende, que eu não sei vender."
+  ],
+  "clima_fmt": [
+    "Lá fora: {}. Eu não sinto, mas anotei.",
+    "Tempo agora: {}. Decida sozinho se compensa sair.",
+    "Previsão do momento: {}. A janela está logo ali."
+  ],
+  "clima_erro": [
+    "Não consegui perguntar ao céu. Sem internet, sem clima."
+  ],
+  "jogo_dado": [
+    "Caiu {}. Eu poderia ter calculado, mas fingi suspense.",
+    "Dado rolado: {}. O acaso não te ama, mas também não te odeia.",
+    "Resultado: {}. Pode comemorar ou culpar o dado, como preferir."
+  ],
+  "jogo_invalido": [
+    "Jogos: jogo dado | jogo ppt pedra|papel|tesoura | jogo parimpar par|impar 3"
   ]
 }

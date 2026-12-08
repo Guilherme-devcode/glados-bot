@@ -584,6 +584,29 @@ static void ic_dado(float t) {
   rt(0.0f, 0.0f, 0.0f);
 }
 
+static void ic_chuva(float t) {
+  zm(0.85f + 0.15f * spring(ph(t, 0.0f, 0.4f)));
+  fc(-12.0f, -8.0f, 8.0f);
+  fc(1.0f, -15.0f, 11.0f);
+  fc(13.0f, -8.0f, 9.0f);
+  fr(-12.0f, -8.0f, 25.0f, 9.0f);
+  for (int i = 0; i < 6; i++) {
+    float x = -14.0f + i * 5.6f;
+    float y = 6.0f + fmodf(t * 26.0f + rnd01(i * 7919 + 3) * 22.0f, 22.0f);
+    ln(x, y, x - 2.0f, y + 4.0f);
+  }
+}
+
+static void ic_nublado(float t) {
+  zm(0.85f + 0.15f * spring(ph(t, 0.0f, 0.4f)));
+  float dx = 2.0f * sinf(t * 2.0f);
+  fc(-9.0f + dx, 6.0f, 9.0f);
+  fc(4.0f + dx, -2.0f, 13.0f);
+  fc(17.0f + dx, 6.0f, 10.0f);
+  fr(-9.0f + dx, 6.0f, 27.0f, 10.0f);
+  dc(-14.0f, -14.0f, 6.0f);
+}
+
 struct IconDef { const char* nome; const char* apelidos; unsigned short ms; void (*draw)(float); };
 static const IconDef G_ICONS[] = {
     {"trofeu", "trofeu,trophy,conquista,achievement,vitoria", 4200, ic_trofeu},
@@ -621,5 +644,7 @@ static const IconDef G_ICONS[] = {
     {"commit", "commit,git,salvo,push,versao", 3600, ic_commit},
     {"zzz", "zzz,sono,sleep,cansada,sonolenta", 4200, ic_zzz},
     {"dado", "dado,dice,sorte,aleatorio,sortear,random", 3800, ic_dado},
+    {"chuva", "chuva,rain,garoa,tempestade,molhado", 4000, ic_chuva},
+    {"nublado", "nublado,cloudy,tempo,clima,previsao", 4000, ic_nublado},
 };
-static const int G_ICONS_N = 35;
+static const int G_ICONS_N = 37;

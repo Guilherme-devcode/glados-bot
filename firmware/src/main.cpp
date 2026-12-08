@@ -17,6 +17,8 @@
 #include "offline_assistant.h"
 #include "memory.h"
 #include "notifier.h"
+#include "weather.h"
+#include "features_logic.h"
 #include "voice.h"
 
 enum Modo { MODO_PET, MODO_GLADOS };
@@ -33,6 +35,10 @@ static Notifier notifier;
 static unsigned long proximoAmbiente = 0;
 static int ultimoMarco = 0;
 static bool afinidadeAvisada = false;
+static feat::Pomodoro pomo;
+static feat::Reuniao reuniao;
+static bool madrugadaFalou = false;
+static bool botaoLongoFeito = false;
 
 static unsigned long botaoInicio = 0;
 static bool botaoSegurando = false;
@@ -214,12 +220,160 @@ static void responder(const String& entradaOriginal) {
   else falar(GLADOS_DIZ(G_DESCONHECIDO));
 }
 
+
+// ---------- funções do robô: gestos, pomodoro, reunião, jogos, clima ----------
+static bool silencio() { return reuniao.ativa; }
+
+static void falarSe(const String& t) { if (!silencio()) falar(t); }
+
+static void gestoPorEmocao(Emotion e) {
+  switch (e) {
+    case Emotion::BRAVA: gimbal.gesture(GimbalGesture::TREMER); break;
+    case Emotion::FELIZ:
+    case Emotion::CARINHOSA: gimbal.gesture(GimbalGesture::CONCORDAR); break;
+    case Emotion::SONOLENTA: gimbal.gesture(GimbalGesture::CAIR); break;
+    case Emotion::SURPRESA: gimbal.gesture(GimbalGesture::PULO); break;
+    case Emotion::CURIOSA: gimbal.gesture(GimbalGesture::CURIOSA); break;
+    default: break;
+  }
+}
+
+static void pomodoroEvento(feat::Pomodoro::Evento ev) {
+  using E = feat::Pomodoro;
+  if (ev == E::INICIO_FOCO) {
+    mostrarIcone("timer", String("FOCO ") + pomo.focoMin);
+    falarSe(gladosFmt(GLADOS_DIZ(G_POMO_INICIO), String(pomo.focoMin)));
+  } else if (ev == E::INICIO_PAUSA) {
+    mostrarIcone("cafe", "PAUSA");
+    falarSe(gladosFmt(GLADOS_DIZ(G_POMO_PAUSA), String(pomo.pausaMin)));
+  } else if (ev == E::INICIO_PAUSA_LONGA) {
+    mostrarIcone("cafe", "PAUSA LONGA");
+    emotions.trigger(EmotionTrigger::SUCESSO);
+    falarSe(gladosFmt(GLADOS_DIZ(G_POMO_LONGA), String(pomo.longaMin)));
+  }
+}
+
+static void iniciarReuniao(unsigned minutos) {
+  reuniao.start(millis(), minutos);
+  mostrarIcone("agenda", String("REUNIAO ") + (minutos ? minutos : 30) + " MIN");
+  falar(gladosFmt(GLADOS_DIZ(G_REUNIAO_INICIO), String(minutos ? minutos : 30)));
+  eye.setLook(-8, 3);
+}
+
+static void tapinha() {
+  if (memory.affinity() > 20) {
+    emotions.trigger(EmotionTrigger::ELOGIO);
+    memory.recordInteraction(true);
+    gimbal.gesture(GimbalGesture::CONCORDAR);
+    mostrarIcone("coracao");
+    falar(GLADOS_DIZ(G_TAPINHA_CARINHO));
+  } else {
+    emotions.trigger(EmotionTrigger::INSULTO);
+    gimbal.gesture(GimbalGesture::TREMER);
+    falar(GLADOS_DIZ(G_TAPINHA));
+  }
+}
+
+static void resultadoJogo(int r, const String& texto) {
+  if (r > 0) {
+    emotions.trigger(EmotionTrigger::FALHA);
+    mostrarIcone("erro", texto);
+    falar(GLADOS_DIZ(G_JOGO_GANHOU));
+  } else if (r < 0) {
+    emotions.trigger(EmotionTrigger::SUCESSO);
+    mostrarIcone("trofeu", texto);
+    falar(GLADOS_DIZ(G_JOGO_PERDEU));
+  } else {
+    mostrarIcone("moeda", texto);
+    falar(GLADOS_DIZ(G_JOGO_EMPATE));
+  }
+}
+
+static const char* const kPpt[] = {"PEDRA", "PAPEL", "TESOURA"};
+static int pptIndice(const String& w) {
+  if (w.startsWith("ped")) return 0;
+  if (w.startsWith("pap")) return 1;
+  if (w.startsWith("tes")) return 2;
+  return -1;
+}
+
+// Comandos das funções novas. true se reconheceu.
+static bool processarFuncoes(const String& cmd) {
+  if (cmd == "pomodoro parar" || cmd == "pomodoro fim") {
+    unsigned feitos = pomo.focosFeitos;
+    if (pomo.ativo()) { pomo.stop(); falar(gladosFmt(GLADOS_DIZ(G_POMO_FIM), String(feitos))); }
+    else falar(GLADOS_DIZ(G_POMO_NENHUM));
+    return true;
+  }
+  if (cmd.startsWith("pomodoro")) {
+    String resto = cmd.substring(8); resto.trim();
+    if (resto.length() == 0) {
+      if (!pomo.ativo()) { falar(GLADOS_DIZ(G_POMO_NENHUM)); return true; }
+      unsigned seg = pomo.restanteSeg(millis());
+      falar(String("Faltam ") + seg / 60 + " min e " + seg % 60 + " s. Foco concluídos: " + pomo.focosFeitos + ".");
+      return true;
+    }
+    int sp = resto.indexOf(' ');
+    unsigned foco = (unsigned)resto.substring(0, sp < 0 ? resto.length() : sp).toInt();
+    unsigned pausa = sp < 0 ? 5 : (unsigned)resto.substring(sp + 1).toInt();
+    if (foco == 0) foco = 25;
+    if (pausa == 0) pausa = 5;
+    pomodoroEvento(pomo.start(millis(), foco, pausa));
+    return true;
+  }
+  if (cmd == "reuniao fim" || cmd == "reunião fim") {
+    if (reuniao.ativa) { reuniao.stop(); falar(GLADOS_DIZ(G_REUNIAO_FIM)); }
+    return true;
+  }
+  if (cmd.startsWith("reuniao") || cmd.startsWith("reunião")) {
+    String resto = cmd.substring(cmd.indexOf(' ') < 0 ? cmd.length() : cmd.indexOf(' ') + 1);
+    iniciarReuniao((unsigned)resto.toInt());
+    return true;
+  }
+  if (cmd.startsWith("jogo")) {
+    String resto = cmd.substring(4); resto.trim();
+    if (resto == "dado") {
+      int n = random(1, 7);
+      mostrarIcone("dado", String(n));
+      falar(gladosFmt(GLADOS_DIZ(G_JOGO_DADO), String(n)));
+    } else if (resto.startsWith("ppt")) {
+      String arg = resto.substring(3); arg.trim();
+      int eu = pptIndice(arg);
+      if (eu < 0) { falar(GLADOS_DIZ(G_JOGO_INVALIDO)); return true; }
+      int ela = random(3);
+      resultadoJogo(feat::ppt(eu, ela), String(kPpt[eu]) + " X " + kPpt[ela]);
+    } else if (resto.startsWith("parimpar")) {
+      String r2 = resto.substring(8); r2.trim();
+      int escolha = r2.startsWith("par") ? 0 : (r2.startsWith("imp") ? 1 : -1);
+      int sp = r2.indexOf(' ');
+      if (escolha < 0 || sp < 0) { falar(GLADOS_DIZ(G_JOGO_INVALIDO)); return true; }
+      int n = r2.substring(sp + 1).toInt();
+      int m = random(0, 6);
+      resultadoJogo(feat::parImpar(escolha, n, m), String(n) + "+" + m + "=" + (n + m));
+    } else {
+      falar(GLADOS_DIZ(G_JOGO_INVALIDO));
+    }
+    return true;
+  }
+  if (cmd == "clima" || cmd.startsWith("clima ") || cmd.indexOf("previsao") >= 0 || cmd.indexOf("previsão") >= 0 ||
+      cmd.indexOf("tempo hoje") >= 0) {
+    Clima c = weatherFetch();
+    if (!c.ok) return false;  // sem Wi-Fi: cai no "honesto" do assistente offline
+    mostrarIcone(feat::iconeClima(c.codigo), String((int)(c.temp + (c.temp >= 0 ? 0.5f : -0.5f))) + " GRAUS");
+    falar(gladosFmt(GLADOS_DIZ(G_CLIMA_FMT), String(c.temp, 0) + " graus"));
+    return true;
+  }
+  return false;
+}
+
 // ---------- comandos de controle ----------
 static void mostrarAjuda() {
   Serial.println(F("--- GLaDOS Assistant ---"));
   Serial.println(F("modo glados | modo pet | emocao | ajuda"));
   Serial.println(F("olhar esquerda|direita|cima|baixo|centro | piscar | falar"));
   Serial.println(F("icones | icone <nome> [texto] | demo icones"));
+  Serial.println(F("pomodoro 25 5 | pomodoro parar | reuniao 30 | reuniao fim"));
+  Serial.println(F("jogo dado | jogo ppt pedra | jogo parimpar par 3 | clima"));
   Serial.println(F("que horas sao | que dia e hoje | timer 5 minutos | lembrete <texto>"));
   Serial.println(F("lembre que <chave> é <valor> | o que voce sabe sobre mim"));
   Serial.println(F("meu nome e <nome> | me conta uma piada | quanto e 12 * 8 | clima"));
@@ -239,6 +393,7 @@ static void trocarModo() {
 }
 
 static bool processarControle(const String& cmdBaixa) {
+  if (processarFuncoes(cmdBaixa)) return true;
   if (cmdBaixa == "ajuda" || cmdBaixa == "help") { mostrarAjuda(); return true; }
   if (cmdBaixa == "modo glados") {
     if (modo != MODO_GLADOS) trocarModo();
@@ -357,15 +512,17 @@ void loop() {
     }
   }
 
-  // Botão BOOT 2 s = troca de modo
+  // Botão BOOT: toque curto = tapinha; segurar 2 s = troca de modo
   if (digitalRead(BUTTON_PIN) == LOW) {
-    if (!botaoSegurando) { botaoSegurando = true; botaoInicio = agora; }
-    else if (agora - botaoInicio > BUTTON_HOLD_MS) {
+    if (!botaoSegurando) { botaoSegurando = true; botaoInicio = agora; botaoLongoFeito = false; }
+    else if (!botaoLongoFeito && agora - botaoInicio > BUTTON_HOLD_MS) {
+      botaoLongoFeito = true;
       trocarModo();
-      botaoSegurando = false;
       delay(500);
     }
   } else {
+    if (botaoSegurando && !botaoLongoFeito &&
+        feat::classificarToque(agora - botaoInicio) == feat::TOQUE_TAPINHA) tapinha();
     botaoSegurando = false;
   }
 
@@ -393,9 +550,16 @@ void loop() {
   {
     String in, it;
     if (offline.takeIcon(in, it)) mostrarIcone(in.c_str(), it);
+    bool comentar = notifier.comentar();
     if (notifier.take(in, it)) {
       if (!mostrarIcone(in.c_str(), it)) mostrarIcone("sino", it);
       emotions.trigger(EmotionTrigger::NOVIDADE);
+      if (comentar && !silencio()) {
+        if (in == "pr") falar(GLADOS_DIZ(G_PR_NOVO));
+        else if (in == "ok") { emotions.trigger(EmotionTrigger::SUCESSO); falar(GLADOS_DIZ(G_CI_OK)); }
+        else if (in == "erro") { emotions.trigger(EmotionTrigger::FALHA); falar(GLADOS_DIZ(G_CI_FALHA)); }
+        else if (in == "chat" || in == "moeda" || in == "email") falar(GLADOS_DIZ(G_LEAD));
+      }
     }
   }
   // Marcos: a cada 25 interações um troféu; a primeira vez que a afinidade passa de 20, um coração.
@@ -407,15 +571,33 @@ void loop() {
     afinidadeAvisada = true;
     mostrarIcone("coracao");
   }
+  // Pomodoro e modo reunião
+  pomodoroEvento(pomo.tick(agora));
+  if (reuniao.tick(agora)) {
+    mostrarIcone("sino", "REUNIAO FIM");
+    falar(GLADOS_DIZ(G_REUNIAO_FIM));
+  }
+  { int min; if (notifier.takeMeeting(min)) iniciarReuniao((unsigned)min); }
+  // Madrugada: uma vez por noite, ela manda você dormir.
+  {
+    float h = icons::clockNow();
+    bool mad = h >= 0 && feat::ehMadrugada((int)(h / 3600.0f));
+    if (mad && !madrugadaFalou && !silencio() && !eye.isSpeaking()) {
+      madrugadaFalou = true;
+      mostrarIcone("lua", "HORA DE DORMIR");
+      falar(GLADOS_DIZ(G_MADRUGADA));
+    }
+    if (h >= 0 && !mad) madrugadaFalou = false;
+  }
   // De vez em quando, sozinha, um ícone no lugar do olho (só se estiver quieta).
   if (AMBIENT_ICON_MIN_MS > 0 && agora >= proximoAmbiente) {
     proximoAmbiente = agora + random(AMBIENT_ICON_MIN_MS, AMBIENT_ICON_MAX_MS);
-    if (!eye.iconActive() && !eye.isSpeaking()) iconeAmbiente();
+    if (!silencio() && !eye.iconActive() && !eye.isSpeaking()) iconeAmbiente();
   }
 
   // Fala espontânea: quando o tédio chega, ela comenta; e de tempos em
   // tempos, enquanto continuar entediada. Só no modo GLaDOS.
-  if (modo == MODO_GLADOS && emotions.current() == Emotion::ENTEDIADA) {
+  if (modo == MODO_GLADOS && !silencio() && emotions.current() == Emotion::ENTEDIADA) {
     if (emocaoAnterior != Emotion::ENTEDIADA) {
       proximoIdle = agora + 2000;
     }
@@ -425,6 +607,7 @@ void loop() {
       proximoIdle = agora + random(90000, 180000);
     }
   }
+  if (emotions.current() != emocaoAnterior) gestoPorEmocao(emotions.current());
   emocaoAnterior = emotions.current();
 
   (void)acordada;

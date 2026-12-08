@@ -96,3 +96,13 @@
 #ifndef AMBIENT_ICON_MAX_MS
 #define AMBIENT_ICON_MAX_MS 900000
 #endif
+
+// ---------- Clima (Open-Meteo, sem chave) ----------
+// Padrão: Sobral, CE. Troque pelas suas coordenadas em secrets.h.
+#ifndef WEATHER_LAT
+#define WEATHER_LAT "-3.69"
+#endif
+#ifndef WEATHER_LON
+#define WEATHER_LON "-40.35"
+#endif
+// Botão: toque curto (<0,7 s) = tapinha; segurar 2 s = troca de modo.

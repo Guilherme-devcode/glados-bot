@@ -1,6 +1,6 @@
 # Ícones no lugar do olho
 
-De vez em quando o olho pisca, **some** e dá lugar a um ícone animado (agenda, troféu, PR…). Depois o olho reabre. São 35 ícones prontos e dá para criar quantos quiser.
+De vez em quando o olho pisca, **some** e dá lugar a um ícone animado (agenda, troféu, PR…). Depois o olho reabre. São 37 ícones prontos e dá para criar quantos quiser.
 
 ## Quando aparecem
 

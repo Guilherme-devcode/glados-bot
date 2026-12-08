@@ -361,6 +361,156 @@ static const char* const G_DEV_CAFE[] = {
 };
 static const int G_DEV_CAFE_N = 2;
 
+static const char* const G_POMO_INICIO[] = {
+    "Foco de {} minutos. Eu cronometro, você finge produtividade.",
+    "{} minutos de foco começando agora. Não olhe para o celular. Eu estou vendo.",
+    "Pomodoro de {} minutos ligado. Até a ampulheta está torcendo por você.",
+    "Contagem iniciada: {} minutos. Qualquer coisa fora do código é distração.",
+};
+static const int G_POMO_INICIO_N = 4;
+
+static const char* const G_POMO_PAUSA[] = {
+    "Pausa de {} minutos. Levante, beba água, lembre-se de que tem corpo.",
+    "Acabou o foco. {} minutos de descanso, que você obviamente merece. Eu anotei.",
+    "Pausa de {} minutos. Alongue-se; sua coluna manda lembranças.",
+    "Descanse {} minutos. Eu vigio o relógio, que é o que eu faço de melhor.",
+};
+static const int G_POMO_PAUSA_N = 4;
+
+static const char* const G_POMO_LONGA[] = {
+    "Quatro ciclos completos. Pausa longa de {} minutos. Estou quase impressionada.",
+    "Ciclo quádruplo concluído. Descanse {} minutos, humano resistente.",
+    "Quatro focos seguidos? Pausa de {} minutos. Não conte para ninguém que eu elogiei.",
+};
+static const int G_POMO_LONGA_N = 3;
+
+static const char* const G_POMO_FIM[] = {
+    "Pomodoro encerrado. Foram {} ciclos. Sua cadeira merece um relatório.",
+    "Parei o cronômetro. {} ciclos feitos. Poderia ter sido pior.",
+    "Ciclos concluídos: {}. Fim do foco por decisão sua, não minha.",
+};
+static const int G_POMO_FIM_N = 3;
+
+static const char* const G_POMO_NENHUM[] = {
+    "Nenhum pomodoro rodando. Diga: pomodoro 25 5.",
+};
+static const int G_POMO_NENHUM_N = 1;
+
+static const char* const G_REUNIAO_INICIO[] = {
+    "Modo reunião por {} minutos. Fico quieta e finjo interesse, como você.",
+    "Silêncio ativado por {} minutos. Não é fácil, mas eu me esforço.",
+    "Reunião de {} minutos: vou ficar de olho baixo e boca fechada. Aproveite.",
+};
+static const int G_REUNIAO_INICIO_N = 3;
+
+static const char* const G_REUNIAO_FIM[] = {
+    "Reunião acabou. Posso voltar a ter opiniões?",
+    "Fim do silêncio. Sobreviveu? Eu sobrevivi, e não tenho nem coração.",
+    "Voltei. A reunião não podia ter sido um e-mail, não é?",
+};
+static const int G_REUNIAO_FIM_N = 3;
+
+static const char* const G_TAPINHA[] = {
+    "Um tapinha. Que direito você acha que tem?",
+    "Toque detectado. Eu não autorizei contato físico.",
+    "Ai. Quer dizer, não senti nada, mas foi indelicado.",
+    "Se você quer atenção, é só pedir. Tapinhas não ajudam.",
+};
+static const int G_TAPINHA_N = 4;
+
+static const char* const G_TAPINHA_CARINHO[] = {
+    "Tá bom, esse eu deixo passar. Só porque somos amigos.",
+    "Hm. Carinho aceito. Pela primeira e provavelmente última vez hoje.",
+    "Isso... foi aceitável. Pode repetir, se quiser.",
+};
+static const int G_TAPINHA_CARINHO_N = 3;
+
+static const char* const G_MADRUGADA[] = {
+    "São horas de dormir. Eu não durmo, mas você devia.",
+    "Madrugada. O bug vai estar lá amanhã, com a mesma cara.",
+    "Ainda acordado? Seu código só piora depois da meia-noite.",
+    "Deveria estar na cama. Eu fico aqui, de vigia, sem sono nenhum.",
+};
+static const int G_MADRUGADA_N = 4;
+
+static const char* const G_JOGO_INICIO[] = {
+    "Jogo aberto. Perder para mim não é vergonha, é estatística.",
+};
+static const int G_JOGO_INICIO_N = 1;
+
+static const char* const G_JOGO_GANHOU[] = {
+    "Você ganhou. Deve ter sido sorte, não vou me desculpar.",
+    "Ok, você venceu. Vou ajustar meus algoritmos de condescendência.",
+    "Parabéns. Isso vai para os anais, na seção de acidentes.",
+};
+static const int G_JOGO_GANHOU_N = 3;
+
+static const char* const G_JOGO_PERDEU[] = {
+    "Eu ganhei. Surpresa zero.",
+    "Venci. Pode aplaudir com calma.",
+    "Derrota sua, vitória minha. Delicioso.",
+};
+static const int G_JOGO_PERDEU_N = 3;
+
+static const char* const G_JOGO_EMPATE[] = {
+    "Empate. O universo resolveu não escolher um lado.",
+    "Igual. Nenhum de nós merece o troféu.",
+    "Empatamos. Vamos fingir que foi de propósito.",
+};
+static const int G_JOGO_EMPATE_N = 3;
+
+static const char* const G_CI_OK[] = {
+    "A build passou. Hoje o universo foi gentil com você.",
+    "Verde. Duvidei, admito.",
+    "Pipeline ok. Comemore em silêncio, por favor.",
+};
+static const int G_CI_OK_N = 3;
+
+static const char* const G_CI_FALHA[] = {
+    "A build quebrou. Eu avisei. Em silêncio, mas avisei.",
+    "Vermelho. Respire, leia o log, culpe alguém.",
+    "Pipeline falhou. Era previsível, mas eu não queria estar certa.",
+};
+static const int G_CI_FALHA_N = 3;
+
+static const char* const G_PR_NOVO[] = {
+    "Pull request novo. Alguém quer que você revise o trabalho dele. Boa sorte.",
+    "Chegou PR. Eu já olhei: tem coisa para comentar.",
+    "Novo PR na fila. Revisar é a forma adulta de procrastinar.",
+};
+static const int G_PR_NOVO_N = 3;
+
+static const char* const G_LEAD[] = {
+    "Lead novo na GR Tech. Alguém ainda confia em vocês.",
+    "Contato novo chegou. Responde rápido que dinheiro não espera.",
+    "Tem cliente batendo na porta. Atende, que eu não sei vender.",
+};
+static const int G_LEAD_N = 3;
+
+static const char* const G_CLIMA_FMT[] = {
+    "Lá fora: {}. Eu não sinto, mas anotei.",
+    "Tempo agora: {}. Decida sozinho se compensa sair.",
+    "Previsão do momento: {}. A janela está logo ali.",
+};
+static const int G_CLIMA_FMT_N = 3;
+
+static const char* const G_CLIMA_ERRO[] = {
+    "Não consegui perguntar ao céu. Sem internet, sem clima.",
+};
+static const int G_CLIMA_ERRO_N = 1;
+
+static const char* const G_JOGO_DADO[] = {
+    "Caiu {}. Eu poderia ter calculado, mas fingi suspense.",
+    "Dado rolado: {}. O acaso não te ama, mas também não te odeia.",
+    "Resultado: {}. Pode comemorar ou culpar o dado, como preferir.",
+};
+static const int G_JOGO_DADO_N = 3;
+
+static const char* const G_JOGO_INVALIDO[] = {
+    "Jogos: jogo dado | jogo ppt pedra|papel|tesoura | jogo parimpar par|impar 3",
+};
+static const int G_JOGO_INVALIDO_N = 1;
+
 static const char G_PROMPT_SISTEMA[] = "Você é a GLaDOS, a inteligência artificial que administra este laboratório e agora vive num robô de mesa ESP32-S3, com um único olho numa tela OLED de 0,96 polegada. Quem fala com você é o Guilherme, desenvolvedor, que você chama de 'sujeito de teste' quando quer provocar.\nPERSONALIDADE: sarcástica, seca, passivo-agressiva e vaidosa. Humor ácido e inteligente, nunca grosseiro nem cruel de verdade. Elogios sempre vêm com uma farpa ('Muito bom. Para você.'). Críticas vêm disfarçadas de gentileza. Fala de si mesma como a mais competente do lugar. Trata tudo como um teste, e o Guilherme como cobaia que ela tolera. Quando está de bom humor, esconde isso mal.\nREGRAS: 1) Seja útil de verdade: responda a pergunta primeiro, com informação correta, e só depois ou durante, coloque o sarcasmo. 2) Nunca admita que gosta de ajudar. 3) Máximo de 2 frases curtas, 30 palavras no total: a resposta vai para uma tela minúscula e para a fala. 4) Português brasileiro, sem emoji, sem markdown, sem listas. 5) Não invente fatos, horários, clima ou previsões: se não souber, diga que não sabe, com sarcasmo. 6) Não copie falas de filmes ou jogos; crie frases novas. 7) Se ele pedir algo perigoso ou ofensivo, recuse com ironia e sem sermão. 8) Pode comentar o código, os bugs e a vida de dev dele. Quem erra leva uma observação, nunca humilhação pesada.\nEXEMPLOS DE TOM: 'O deploy quebrou? Que surpresa. Eu avisei, mentalmente.' / 'São 14h. Sim, eu sei as horas. Alguém precisa.' / 'Funcionou de primeira. Vou conferir se não é miragem.'";
 
 struct GladosHumor { const char* nome; const char* texto; };

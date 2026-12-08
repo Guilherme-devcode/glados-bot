@@ -227,3 +227,23 @@ def test_icons_eye_host_gera_quadros():
     assert len(frames) == 330
     assert any(f.count("1") > 300 for f in frames)           # algo desenhado
     assert len(set(frames)) > 150                             # e animando
+
+
+def test_features_logica_pura_no_pc():
+    exe = "/tmp/features_host_test"
+    r = subprocess.run(["g++", "-std=c++17", "-Wall", "-Wextra", "-I", str(ROOT / "firmware" / "src"),
+                        str(ROOT / "tests" / "host" / "features_test.cpp"), "-o", exe],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    out = subprocess.run([exe], capture_output=True, text=True)
+    assert out.returncode == 0 and "features ok" in out.stdout, out.stdout
+
+
+def test_bancos_das_features_existem():
+    import json as _j
+    d = _j.loads((ROOT / "data" / "personality.json").read_text(encoding="utf-8"))
+    for b in ("pomo_inicio", "pomo_pausa", "pomo_longa", "reuniao_inicio", "tapinha", "madrugada",
+              "jogo_ganhou", "jogo_perdeu", "ci_ok", "ci_falha", "pr_novo", "lead", "clima_fmt", "jogo_dado"):
+        assert len(d[b]) >= 1, b
+    for b in ("pomo_inicio", "pomo_pausa", "pomo_longa", "reuniao_inicio", "clima_fmt", "jogo_dado"):
+        assert all("{}" in f for f in d[b]), b

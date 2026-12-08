@@ -171,3 +171,7 @@ MIT — ver `LICENSE`.
 ## Ícones animados
 
 O olho dá lugar, de vez em quando, a ícones animados (agenda, troféu, PR, sino, foguete…): 35 prontos, extensíveis com um bloco em `data/icons.txt`. Veja [docs/ICONS.md](docs/ICONS.md).
+
+## Funções
+
+Pomodoro, modo reunião, tapinha, servos expressivos, jogos, clima e painel de dev: veja [docs/FEATURES.md](docs/FEATURES.md).
