@@ -13,6 +13,7 @@ struct Adafruit_SSD1306 {
   void display() {}
   void drawPixel(int x, int y, uint16_t c) { if (x>=0&&y>=0&&x<128&&y<64) fb[y*128+x]=c; }
   void drawFastVLine(int x, int y, int h, uint16_t c) { for (int i=0;i<h;i++) drawPixel(x,y+i,c); }
+  void drawFastHLine(int x, int y, int w, uint16_t c) { for (int i=0;i<w;i++) drawPixel(x+i,y,c); }
   void drawCircle(int x0,int y0,int r,uint16_t c){
     int f=1-r,ddx=1,ddy=-2*r,x=0,y=r;
     drawPixel(x0,y0+r,c);drawPixel(x0,y0-r,c);drawPixel(x0+r,y0,c);drawPixel(x0-r,y0,c);

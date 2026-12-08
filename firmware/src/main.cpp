@@ -16,6 +16,7 @@
 #include "llm_client.h"
 #include "offline_assistant.h"
 #include "memory.h"
+#include "notifier.h"
 #include "voice.h"
 
 enum Modo { MODO_PET, MODO_GLADOS };
@@ -28,12 +29,47 @@ static Gimbal gimbal;
 static LlmClient llm;
 static OfflineAssistant offline;
 static GladosMemory memory;
+static Notifier notifier;
+static unsigned long proximoAmbiente = 0;
+static int ultimoMarco = 0;
+static bool afinidadeAvisada = false;
 
 static unsigned long botaoInicio = 0;
 static bool botaoSegurando = false;
 static Emotion emocaoAnterior = Emotion::NEUTRA;
 static unsigned long proximoIdle = 0;
 static bool acordada = true;  // wake word: "ei glados" acorda; sem ela, escuta igual no Serial
+
+// ---------- ícones no lugar do olho ----------
+// No modo pet (dois olhinhos) os ícones ficam de fora.
+static bool mostrarIcone(const char* nome, const String& texto = "") {
+  if (modo != MODO_GLADOS) return false;
+  return eye.showIcon(nome, texto.length() ? texto.c_str() : nullptr);
+}
+
+// Ícone espontâneo: combina com a hora quando o relógio já sincronizou.
+static void iconeAmbiente() {
+  static const char* geral[] = {"lampada", "estrela", "musica", "coracao", "zzz", "raio"};
+  float h = icons::clockNow();
+  if (h >= 0) {
+    int hr = (int)(h / 3600.0f);
+    if (hr >= 5 && hr < 11) { if (random(3) == 0) { mostrarIcone("sol"); return; } }
+    else if (hr >= 12 && hr < 15) { if (random(3) == 0) { mostrarIcone("cafe"); return; } }
+    else if (hr >= 22 || hr < 5) { if (random(2) == 0) { mostrarIcone("lua"); return; } }
+  }
+  mostrarIcone(geral[random(6)]);
+}
+
+// Reação visual a palavras de dev (além da fala).
+static const char* iconeDev(const String& baixa) {
+  if (baixa.indexOf("bug") >= 0 || baixa.indexOf("erro") >= 0) return "bug";
+  if (baixa.indexOf("commit") >= 0) return "commit";
+  if (baixa.indexOf("pull request") >= 0 || baixa.indexOf(" pr ") >= 0 || baixa.endsWith(" pr")) return "pr";
+  if (baixa.indexOf("deploy") >= 0 || baixa.indexOf("producao") >= 0 || baixa.indexOf("produção") >= 0) return "foguete";
+  if (baixa.indexOf("build") >= 0 || baixa.indexOf("compil") >= 0) return "engrenagem";
+  if (baixa.indexOf("cafe") >= 0 || baixa.indexOf("café") >= 0) return "cafe";
+  return nullptr;
+}
 
 // ---------- fala ----------
 // Espera `ms` sem congelar o rosto: o olho e o gimbal continuam animando.
@@ -145,6 +181,10 @@ static void responder(const String& entradaOriginal) {
   if (offline.handle(entrada, resposta)) {
     emotions.trigger(EmotionTrigger::INTERACAO);
     memory.recordInteraction(true);
+    {
+      String in, it;
+      if (offline.takeIcon(in, it)) mostrarIcone(in.c_str(), it);
+    }
     falar(resposta);
     return;
   }
@@ -168,6 +208,8 @@ static void responder(const String& entradaOriginal) {
   emotions.trigger(EmotionTrigger::INTERACAO);
   memory.recordInteraction(true);
   const char* dev = gladosReacaoDev(baixa);
+  const char* icDev = iconeDev(baixa);
+  if (icDev) mostrarIcone(icDev);
   if (dev) falar(dev);
   else falar(GLADOS_DIZ(G_DESCONHECIDO));
 }
@@ -177,6 +219,7 @@ static void mostrarAjuda() {
   Serial.println(F("--- GLaDOS Assistant ---"));
   Serial.println(F("modo glados | modo pet | emocao | ajuda"));
   Serial.println(F("olhar esquerda|direita|cima|baixo|centro | piscar | falar"));
+  Serial.println(F("icones | icone <nome> [texto] | demo icones"));
   Serial.println(F("que horas sao | que dia e hoje | timer 5 minutos | lembrete <texto>"));
   Serial.println(F("lembre que <chave> é <valor> | o que voce sabe sobre mim"));
   Serial.println(F("meu nome e <nome> | me conta uma piada | quanto e 12 * 8 | clima"));
@@ -218,6 +261,23 @@ static bool processarControle(const String& cmdBaixa) {
   if (cmdBaixa == "olhar cima") { eye.setLook(0, -8); gimbal.look(0, -8); return true; }
   if (cmdBaixa == "olhar baixo") { eye.setLook(0, 8); gimbal.look(0, 8); return true; }
   if (cmdBaixa == "olhar centro") { eye.setLook(0, 0); gimbal.look(0, 0); return true; }
+  if (cmdBaixa == "icones") {
+    for (int i = 0; i < icons::count(); i++) { Serial.print(icons::name(i)); Serial.print(i + 1 < icons::count() ? ", " : "\n"); }
+    return true;
+  }
+  if (cmdBaixa == "demo icones") {
+    for (int i = 0; i < icons::count(); i++) eye.showIcon(icons::name(i), nullptr, 2200);
+    return true;
+  }
+  if (cmdBaixa.startsWith("icone ")) {
+    String resto = cmdBaixa.substring(6); resto.trim();
+    int sp = resto.indexOf(' ');
+    String nome = sp < 0 ? resto : resto.substring(0, sp);
+    String texto = sp < 0 ? "" : resto.substring(sp + 1);
+    if (icons::find(nome.c_str()) < 0) Serial.println(F("Icone desconhecido. Digite 'icones' para ver a lista."));
+    else mostrarIcone(nome.c_str(), texto);
+    return true;
+  }
   if (cmdBaixa == "piscar") { eye.blinkNow(); return true; }
   if (cmdBaixa == "falar") { falarAleatoria(); return true; }
   if (cmdBaixa.startsWith("falar ")) { responder(cmdBaixa.substring(6)); return true; }
@@ -268,6 +328,10 @@ void setup() {
     Serial.println("Sem Wi-Fi configurado. Modo offline.");
   }
 
+  notifier.begin();
+  proximoAmbiente = millis() + 120000;
+  ultimoMarco = memory.interactionCount() / 25;
+  afinidadeAvisada = memory.affinity() > 20;
   eye.setPetMode(modo == MODO_PET);
   mostrarAjuda();
   falar(gladosSaudacao());
@@ -323,6 +387,31 @@ void loop() {
   gimbal.look(lx + bx, ly + by);
   if (agora >= proximoGimbal) { gimbal.tick(); proximoGimbal = agora + 20; }
   offline.tick(agora);
+  notifier.tick(agora);
+
+  // Ícones pedidos fora de uma conversa: fim de timer, avisos de rede.
+  {
+    String in, it;
+    if (offline.takeIcon(in, it)) mostrarIcone(in.c_str(), it);
+    if (notifier.take(in, it)) {
+      if (!mostrarIcone(in.c_str(), it)) mostrarIcone("sino", it);
+      emotions.trigger(EmotionTrigger::NOVIDADE);
+    }
+  }
+  // Marcos: a cada 25 interações um troféu; a primeira vez que a afinidade passa de 20, um coração.
+  if (memory.interactionCount() / 25 > ultimoMarco) {
+    ultimoMarco = memory.interactionCount() / 25;
+    mostrarIcone("trofeu", String(memory.interactionCount()) + " conversas");
+  }
+  if (!afinidadeAvisada && memory.affinity() > 20) {
+    afinidadeAvisada = true;
+    mostrarIcone("coracao");
+  }
+  // De vez em quando, sozinha, um ícone no lugar do olho (só se estiver quieta).
+  if (AMBIENT_ICON_MIN_MS > 0 && agora >= proximoAmbiente) {
+    proximoAmbiente = agora + random(AMBIENT_ICON_MIN_MS, AMBIENT_ICON_MAX_MS);
+    if (!eye.iconActive() && !eye.isSpeaking()) iconeAmbiente();
+  }
 
   // Fala espontânea: quando o tédio chega, ela comenta; e de tempos em
   // tempos, enquanto continuar entediada. Só no modo GLaDOS.

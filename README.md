@@ -167,3 +167,7 @@ clima                    precisa de internet — ela avisa
 ## Licença
 
 MIT — ver `LICENSE`.
+
+## Ícones animados
+
+O olho dá lugar, de vez em quando, a ícones animados (agenda, troféu, PR, sino, foguete…): 35 prontos, extensíveis com um bloco em `data/icons.txt`. Veja [docs/ICONS.md](docs/ICONS.md).

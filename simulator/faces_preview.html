@@ -98,6 +98,16 @@ select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(-
   <p class="note">A piscada fecha o olho inteiro, anel e íris, e reabre mais devagar do que fecha.</p>
 </section>
 
+<section class="card" aria-label="Ícones">
+  <h2>Ícones no lugar do olho</h2>
+  <p class="nota">Toque em um ícone para ele aparecer no olho lá em cima (o olho pisca, o ícone entra, e depois o olho volta). Dá para colocar um texto ao lado.</p>
+  <div class="chips" id="iconBar" style="grid-template-columns:1fr auto auto">
+    <input id="iconTxt" type="text" maxlength="39" placeholder="texto opcional (ex.: PR #42 aprovado)" aria-label="Texto ao lado do ícone">
+    <button type="button" id="iconDemo">Demo de todos</button>
+    <button type="button" id="iconLimpa">Voltar ao olho</button>
+  </div>
+  <div class="grid" id="iconGrid" style="grid-template-columns:repeat(3,1fr);margin-top:12px"></div>
+</section>
 <section class="card" aria-label="Galeria">
   <h2>Todos os rostos</h2>
   <div class="grid" id="galeria"></div>
@@ -432,6 +442,704 @@ const rnd = Math.round;
 /* ===== Motor do olho: parâmetros contínuos + molas (espelhado em eye.cpp) ===== */
 /* lt/lb = pálpebra de cima/baixo (0..1), an = raiva, br = sobrancelha, pu = pupila (px),
    gl = brilho extra, rs = escala do olho, bx/by = desvio de olhar do humor */
+
+/* ===== Ícones: runtime do dialeto (espelho de firmware/src/icons.cpp) ===== */
+const sinf = Math.sin, cosf = Math.cos, sqrtf = Math.sqrt, fabsf = Math.abs, floorf = Math.floor,
+      fminf = Math.min, fmaxf = Math.max, expf = Math.exp, fmodf = (a, b) => a % b;
+const PIF = Math.PI;
+let CX = 64, CY = 32, SC = 1, ZOOM = 1, ROT = false, CA = 1, SA = 0, RPX = 0, RPY = 0, CLK = -1, DCOL = WHITE;
+const Pt = (x, y) => {
+  if (ROT) { const dx = x - RPX, dy = y - RPY; const rx = dx * CA - dy * SA + RPX, ry = dx * SA + dy * CA + RPY; x = rx; y = ry; }
+  return [Math.round(CX + x * SC * ZOOM), Math.round(CY + y * SC * ZOOM)];
+};
+function triPx(x0, y0, x1, y1, x2, y2, c) {
+  const minx = Math.max(0, Math.min(x0, x1, x2)), maxx = Math.min(127, Math.max(x0, x1, x2));
+  const miny = Math.max(0, Math.min(y0, y1, y2)), maxy = Math.min(63, Math.max(y0, y1, y2));
+  for (let y = miny; y <= maxy; y++) for (let x = minx; x <= maxx; x++) {
+    const w0 = (x1 - x0) * (y - y0) - (y1 - y0) * (x - x0), w1 = (x2 - x1) * (y - y1) - (y2 - y1) * (x - x1), w2 = (x0 - x2) * (y - y2) - (y0 - y2) * (x - x2);
+    if ((w0 >= 0 && w1 >= 0 && w2 >= 0) || (w0 <= 0 && w1 <= 0 && w2 <= 0)) px(x, y, c);
+  }
+}
+const fillRectPx = (x, y, w, h, c) => { for (let j = 0; j < h; j++) hline(x, y + j, w, c); };
+function hline(x, y, w, c) { for (let i = 0; i < w; i++) px(x + i, y, c); }
+function drawText(x, y, s, m, c, maxc) {
+  for (let i = 0; i < s.length && i < maxc; i++) {
+    let ch = s.charCodeAt(i); if (ch >= 97 && ch <= 122) ch -= 32; if (ch < 32 || ch > 90) ch = 32;
+    const g = FONT[ch - 32];
+    for (let r = 0; r < 5; r++) for (let q = 0; q < 3; q++) if ((g[r] >> (2 - q)) & 1) fillRectPx(x + (i * 4 + q) * m, y + r * m, m, m, c);
+  }
+}
+const fcc = (x, y, r, c) => { const [a, b] = Pt(x, y); fillCircle(a, b, Math.max(1, Math.round(r * SC * ZOOM)), c); };
+const fc = (x, y, r) => fcc(x, y, r, WHITE), kc = (x, y, r) => fcc(x, y, r, BLACK);
+const dc = (x, y, r) => { const [a, b] = Pt(x, y); drawCircle(a, b, Math.max(1, Math.round(r * SC * ZOOM)), WHITE); };
+function frc(x, y, w, h, c) {
+  if (!ROT) {
+    const x0 = Math.round(CX + x * SC * ZOOM), y0 = Math.round(CY + y * SC * ZOOM), x1 = Math.round(CX + (x + w) * SC * ZOOM), y1 = Math.round(CY + (y + h) * SC * ZOOM);
+    fillRectPx(x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0), c);
+  } else {
+    const A = Pt(x, y), B = Pt(x + w, y), C = Pt(x + w, y + h), D = Pt(x, y + h);
+    triPx(A[0], A[1], B[0], B[1], C[0], C[1], c); triPx(A[0], A[1], C[0], C[1], D[0], D[1], c);
+  }
+}
+const fr = (x, y, w, h) => frc(x, y, w, h, WHITE), kr = (x, y, w, h) => frc(x, y, w, h, BLACK);
+function lnc(x0, y0, x1, y1, c, thick) {
+  const [ax, ay] = Pt(x0, y0), [bx, by] = Pt(x1, y1);
+  drawLine(ax, ay, bx, by, c);
+  if (thick) { drawLine(ax + 1, ay, bx + 1, by, c); drawLine(ax, ay + 1, bx, by + 1, c); drawLine(ax + 1, ay + 1, bx + 1, by + 1, c); }
+}
+const ln = (a, b, c, d) => lnc(a, b, c, d, WHITE, false), kl = (a, b, c, d) => lnc(a, b, c, d, BLACK, false),
+      tl = (a, b, c, d) => lnc(a, b, c, d, WHITE, true), tk = (a, b, c, d) => lnc(a, b, c, d, BLACK, true);
+function dr(x, y, w, h) {
+  if (!ROT) {
+    const x0 = Math.round(CX + x * SC * ZOOM), y0 = Math.round(CY + y * SC * ZOOM), x1 = Math.round(CX + (x + w) * SC * ZOOM), y1 = Math.round(CY + (y + h) * SC * ZOOM);
+    const ww = Math.max(1, x1 - x0), hh = Math.max(1, y1 - y0);
+    hline(x0, y0, ww, WHITE); hline(x0, y0 + hh - 1, ww, WHITE); vline(x0, y0, hh, WHITE); vline(x0 + ww - 1, y0, hh, WHITE);
+  } else { ln(x, y, x + w, y); ln(x + w, y, x + w, y + h); ln(x + w, y + h, x, y + h); ln(x, y + h, x, y); }
+}
+function ftc(x0, y0, x1, y1, x2, y2, c) { const a = Pt(x0, y0), b = Pt(x1, y1), d = Pt(x2, y2); triPx(a[0], a[1], b[0], b[1], d[0], d[1], c); }
+const ft = (a, b, c, d, e, f) => ftc(a, b, c, d, e, f, WHITE), kt = (a, b, c, d, e, f) => ftc(a, b, c, d, e, f, BLACK);
+const dp = (x, y) => { const [a, b] = Pt(x, y); px(a, b, WHITE); };
+const txc = (x, y, s, sc, c) => { const [a, b] = Pt(x, y); drawText(a, b, s, Math.max(1, Math.round(sc * SC * ZOOM)), c, 1000); };
+const tx = (x, y, s, sc) => txc(x, y, s, sc, WHITE), kx = (x, y, s, sc) => txc(x, y, s, sc, BLACK);
+const rt = (ang, x, y) => { if (ang === 0) { ROT = false; return; } ROT = true; CA = Math.cos(ang); SA = Math.sin(ang); RPX = x; RPY = y; };
+const zm = f => { ZOOM = f; };
+const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x, lerp = (a, b, u) => a + (b - a) * u, ease = u => u * u * (3 - 2 * u);
+const ph = (t, a, b) => clamp01((t - a) / (b - a));
+const spring = u => u >= 1 ? 1 : 1 - Math.exp(-7 * u) * Math.cos(11 * u);
+const rnd01 = i => { let x = (Math.imul(i >>> 0, 1103515245) + 12345) >>> 0; x = (x >>> 16) & 0x7fff; return x / 32768; };
+const fract = x => x - Math.floor(x);
+const clk = () => CLK;
+let CLK_OVERRIDE = null;
+function clockNow() { if (CLK_OVERRIDE !== null) return CLK_OVERRIDE; const d = new Date(); return d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds(); }
+
+/*ICONS_JS_BEGIN*/
+const FONT = [[0,0,0,0,0],[2,2,2,0,2],[0,0,0,0,0],[5,7,5,7,5],[3,6,2,3,6],[5,1,2,4,5],[0,0,0,0,0],[2,2,0,0,0],[2,4,4,4,2],[2,1,1,1,2],[5,2,7,2,5],[0,2,7,2,0],[0,0,0,2,4],[0,0,7,0,0],[0,0,0,0,2],[1,1,2,4,4],[7,5,5,5,7],[2,6,2,2,7],[7,1,7,4,7],[7,1,7,1,7],[5,5,7,1,1],[7,4,7,1,7],[7,4,7,5,7],[7,1,2,2,2],[7,5,7,5,7],[7,5,7,1,7],[0,2,0,2,0],[0,2,0,2,4],[0,0,0,0,0],[0,7,0,7,0],[0,0,0,0,0],[7,1,3,0,2],[7,5,7,4,7],[2,5,7,5,5],[6,5,6,5,6],[3,4,4,4,3],[6,5,5,5,6],[7,4,6,4,7],[7,4,6,4,4],[3,4,5,5,3],[5,5,7,5,5],[7,2,2,2,7],[1,1,1,5,2],[5,5,6,5,5],[4,4,4,4,7],[5,7,7,5,5],[6,5,5,5,5],[2,5,5,5,2],[6,5,6,4,4],[2,5,5,6,3],[6,5,6,5,5],[3,4,2,1,6],[7,2,2,2,2],[5,5,5,5,7],[5,5,5,5,2],[5,5,7,7,5],[5,5,2,5,5],[5,5,2,2,2],[7,1,2,4,7]];
+function ic_trofeu(t) {
+  let b = fabsf(sinf(t * 4.0)) * 1.5;
+  let u = ph(t, 0.0, 1.1);
+  if (u < 1.0) {
+    for (let i = 0; i < 16; i++) {
+      let a = rnd01(i) * 6.2832;
+      let sp = 16.0 + rnd01(i + 20) * 18.0;
+      fr(cosf(a) * sp * u * 1.3, sinf(a) * sp * u * 0.9 + 18.0 * u * u - 6.0, 2.0, 2.0);
+    }
+  }
+  zm(0.85 + 0.15 * spring(ph(t, 0.0, 0.5)));
+  let y0 = -b;
+  dc(-14.0, -11.0 + y0, 5.0);
+  dc(14.0, -11.0 + y0, 5.0);
+  ft(-11.0, -18.0 + y0, 11.0, -18.0 + y0, 4.0, 4.0 + y0);
+  ft(-11.0, -18.0 + y0, -4.0, 4.0 + y0, 4.0, 4.0 + y0);
+  fr(-2.0, 4.0 + y0, 4.0, 8.0);
+  fr(-9.0, 12.0, 18.0, 4.0);
+  fr(-12.0, 16.0, 24.0, 3.0);
+  kc(-4.0, -12.0 + y0, 1.5);
+  zm(1.0);
+  for (let i = 0; i < 6; i++) {
+    let a = i * 1.05 + rnd01(i) * 0.5;
+    let rr = 21.0 + rnd01(i + 9) * 5.0;
+    let sx = cosf(a) * rr;
+    let sy = sinf(a) * rr * 0.9 - 4.0;
+    let z = sinf(PIF * fract(t * 1.2 + rnd01(i + 3))) * 3.0;
+    ln(sx - z, sy, sx + z, sy);
+    ln(sx, sy - z, sx, sy + z);
+  }
+}
+function ic_agenda(t) {
+  let pop = spring(ph(t, 0.0, 0.5));
+  zm(0.8 + 0.2 * pop);
+  dr(-20.0, -14.0, 40.0, 34.0);
+  fr(-20.0, -14.0, 40.0, 9.0);
+  fr(-12.0, -19.0, 3.0, 9.0);
+  fr(9.0, -19.0, 3.0, 9.0);
+  for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 5; c++) {
+      fr(-15.0 + c * 7.0, -1.0 + r * 7.0, 3.0, 3.0);
+    }
+  }
+  let hl = 0.5 + 0.5 * sinf(t * 7.0);
+  kr(5.0, 5.0, 9.0, 9.0);
+  fr(6.0, 6.0, 7.0, 7.0);
+  if (hl > 0.5) kr(8.0, 8.0, 3.0, 3.0);
+  let bd = 11.0 * spring(ph(t, 0.55, 0.95));
+  if (bd > 1.0) {
+    fc(13.0, 11.0, bd + 1.5);
+    kc(13.0, 11.0, bd - 0.5);
+    fc(13.0, 11.0, bd - 2.0);
+    let u = ph(t, 0.95, 1.5);
+    let p1 = clamp01(u * 2.0);
+    let p2 = clamp01(u * 2.0 - 1.0);
+    tk(8.0, 11.0, lerp(8.0, 11.5, p1), lerp(11.0, 14.5, p1));
+    if (p2 > 0.0) tk(11.5, 14.5, lerp(11.5, 18.0, p2), lerp(14.5, 7.5, p2));
+  }
+}
+function ic_pr(t) {
+  let a = spring(ph(t, 0.0, 0.5));
+  zm(0.8 + 0.2 * a);
+  tl(-14.0, -9.0, -14.0, 9.0);
+  tl(14.0, 9.0, 14.0, -12.0);
+  tl(14.0, -12.0, 3.0, -12.0);
+  ft(0.0, -12.0, 7.0, -18.0, 7.0, -6.0);
+  fc(-14.0, -14.0, 6.0);
+  kc(-14.0, -14.0, 3.0);
+  fc(-14.0, 14.0, 6.0);
+  kc(-14.0, 14.0, 3.0);
+  fc(14.0, 14.0, 6.0);
+  kc(14.0, 14.0, 3.0);
+  let u = fract(t * 0.8);
+  let px = 14.0;
+  let py = 14.0;
+  if (u < 0.5) {
+    py = lerp(14.0, -12.0, u * 2.0);
+  } else {
+    px = lerp(14.0, 0.0, (u - 0.5) * 2.0);
+    py = -12.0;
+  }
+  fc(px, py, 3.0);
+  let rr = 8.0 + 14.0 * fract(t * 1.1);
+  if (fract(t * 1.1) < 0.6) dc(-14.0, -14.0, rr);
+}
+function ic_merge(t) {
+  let a = spring(ph(t, 0.0, 0.5));
+  zm(0.8 + 0.2 * a);
+  tl(-16.0, -14.0, 8.0, -2.0);
+  tl(-16.0, 14.0, 8.0, 2.0);
+  fc(-16.0, -14.0, 5.0);
+  fc(-16.0, 14.0, 5.0);
+  let u = fract(t * 0.9);
+  let m = ph(t, 1.1, 1.5);
+  fc(lerp(-16.0, 12.0, u), lerp(-14.0, 0.0, u), 3.0);
+  fc(lerp(-16.0, 12.0, u), lerp(14.0, 0.0, u), 3.0);
+  fc(14.0, 0.0, 7.0 + 2.0 * sinf(t * 8.0) * m);
+  kc(14.0, 0.0, 3.0 * (1.0 - m));
+  if (m > 0.0) {
+    let rr = 9.0 + 14.0 * fract(t * 1.2);
+    dc(14.0, 0.0, rr);
+  }
+}
+function ic_sino(t) {
+  let decay = 1.0 - 0.5 * clamp01((t - 1.0) / 2.5);
+  let ang = 0.4 * sinf(t * 10.0) * decay;
+  rt(ang, 0.0, -22.0);
+  fc(0.0, -20.0, 2.5);
+  fc(0.0, -7.0, 11.0);
+  fr(-11.0, -7.0, 22.0, 13.0);
+  fr(-15.0, 6.0, 30.0, 4.0);
+  fc(0.0, 13.0 + 2.0 * sinf(t * 10.0 + 1.0), 3.5);
+  rt(0.0, 0.0, 0.0);
+  let k = fract(t * 1.4);
+  if (k < 0.7) {
+    dc(-22.0, -4.0, 4.0 + 8.0 * k);
+    dc(22.0, -4.0, 4.0 + 8.0 * k);
+  }
+}
+function ic_email(t) {
+  let pop = spring(ph(t, 0.0, 0.5));
+  zm(0.8 + 0.2 * pop);
+  let o = ease(ph(t, 0.4, 0.9));
+  dr(-14.0, -22.0 - 6.0 * o, 28.0, 20.0);
+  tl(-10.0, -16.0 - 6.0 * o, 6.0, -16.0 - 6.0 * o);
+  fr(-22.0, -10.0, 44.0, 28.0);
+  let ay = lerp(2.0, -22.0, o);
+  tk(-22.0, -10.0, 0.0, ay);
+  tk(22.0, -10.0, 0.0, ay);
+  let bd = 7.0 * spring(ph(t, 0.9, 1.3));
+  if (bd > 1.0) {
+    fc(20.0, -12.0, bd + 1.5);
+    kc(20.0, -12.0, bd);
+    fc(20.0, -12.0, bd - 1.5);
+    kx(19.0, -14.0, "1", 1.0);
+  }
+}
+function ic_ok(t) {
+  let p = spring(ph(t, 0.0, 0.45));
+  fc(0.0, 0.0, 22.0 * p);
+  let u = ph(t, 0.35, 0.85);
+  let p1 = clamp01(u * 2.0);
+  let p2 = clamp01(u * 2.0 - 1.0);
+  tk(-10.0, 1.0, lerp(-10.0, -3.0, p1), lerp(1.0, 8.0, p1));
+  if (p2 > 0.0) tk(-3.0, 8.0, lerp(-3.0, 11.0, p2), lerp(8.0, -7.0, p2));
+  let rr = 22.0 + 14.0 * ph(t, 0.3, 1.1);
+  if (rr < 36.0) dc(0.0, 0.0, rr);
+}
+function ic_erro(t) {
+  let sh = 3.0 * sinf(t * 45.0) * (1.0 - ph(t, 0.0, 0.7));
+  let p = spring(ph(t, 0.0, 0.4));
+  fc(sh, 0.0, 22.0 * p);
+  if (p > 0.6) {
+    tk(-9.0 + sh, -9.0, 9.0 + sh, 9.0);
+    tk(9.0 + sh, -9.0, -9.0 + sh, 9.0);
+  }
+}
+function ic_alerta(t) {
+  let k = 1.0 + 0.07 * sinf(t * 9.0);
+  zm(k);
+  ft(0.0, -23.0, -25.0, 20.0, 25.0, 20.0);
+  tk(0.0, -7.0, 0.0, 5.0);
+  kc(0.0, 12.0, 2.2);
+  zm(1.0);
+  let rr = 24.0 + 6.0 * fract(t * 1.3);
+  if (fract(t * 1.3) < 0.5) {
+    ln(0.0, -rr, -rr * 1.1, rr * 0.8);
+  }
+}
+function ic_timer(t) {
+  let u = fract(t / 2.4);
+  let f = ph(u, 0.0, 0.9);
+  let flip = ph(u, 0.9, 1.0);
+  rt(PIF * flip, 0.0, 0.0);
+  fr(-14.0, -25.0, 28.0, 3.0);
+  fr(-14.0, 22.0, 28.0, 3.0);
+  ln(-12.0, -22.0, 0.0, 0.0);
+  ln(12.0, -22.0, 0.0, 0.0);
+  ln(-12.0, 22.0, 0.0, 0.0);
+  ln(12.0, 22.0, 0.0, 0.0);
+  let tp = 1.0 - f;
+  ft(-12.0 * tp, -22.0 * tp, 12.0 * tp, -22.0 * tp, 0.0, 0.0);
+  ft(-12.0 * f, 22.0, 12.0 * f, 22.0, 0.0, 22.0 - 22.0 * f);
+  if (f < 1.0 && flip < 0.01) {
+    for (let i = 0; i < 8; i++) {
+      let yy = fract(t * 3.0 + i * 0.125) * 22.0;
+      dp(0.0, yy);
+    }
+  }
+  rt(0.0, 0.0, 0.0);
+}
+function ic_relogio(t) {
+  let cs = clk();
+  let hh = cs >= 0.0 ? cs / 3600.0 : t * 0.7;
+  let mm = cs >= 0.0 ? cs / 60.0 : t * 8.0;
+  let k = ease(ph(t, 0.2, 1.3));
+  let pop = spring(ph(t, 0.0, 0.4));
+  zm(0.8 + 0.2 * pop);
+  dc(0.0, 0.0, 23.0);
+  dc(0.0, 0.0, 22.0);
+  for (let i = 0; i < 12; i++) {
+    let a = i * PIF / 6.0;
+    let r0 = (i % 3 == 0) ? 16.0 : 19.0;
+    ln(sinf(a) * r0, -cosf(a) * r0, sinf(a) * 21.0, -cosf(a) * 21.0);
+  }
+  let am = mm * PIF / 30.0 * k;
+  let ah = hh * PIF / 6.0 * k;
+  tk(0.0, 0.0, sinf(ah) * 11.0, -cosf(ah) * 11.0);
+  tl(0.0, 0.0, sinf(am) * 17.0, -cosf(am) * 17.0);
+  fc(0.0, 0.0, 2.5);
+}
+function ic_coracao(t) {
+  let b = fmaxf(0.0, sinf(t * 7.0));
+  zm(0.9 + 0.12 * b * b + 0.1 * spring(ph(t, 0.0, 0.4)));
+  fc(-9.0, -8.0, 10.0);
+  fc(9.0, -8.0, 10.0);
+  ft(-18.5, -4.0, 18.5, -4.0, 0.0, 21.0);
+  kc(-12.0, -12.0, 2.0);
+  zm(1.0);
+  for (let i = 0; i < 3; i++) {
+    let u = fract(t * 0.7 + i * 0.33);
+    let x = -16.0 + i * 16.0 + 3.0 * sinf(t * 3.0 + i);
+    let y = 20.0 - u * 46.0;
+    if (u < 0.8) {
+      ln(x - 1.0, y, x + 1.0, y);
+      ln(x, y - 1.0, x, y + 1.0);
+    }
+  }
+}
+function ic_raio(t) {
+  let on = fract(t * 3.0) > 0.12 ? 1.0 : 0.0;
+  zm(0.85 + 0.15 * spring(ph(t, 0.0, 0.3)));
+  if (on > 0.5) {
+    ft(6.0, -26.0, -10.0, 3.0, -1.0, 3.0);
+    ft(6.0, -26.0, -1.0, 3.0, 2.0, -6.0);
+    ft(2.0, -6.0, -1.0, 3.0, 11.0, -6.0);
+    ft(-1.0, 3.0, -6.0, 26.0, 11.0, -6.0);
+  }
+  zm(1.0);
+  for (let i = 0; i < 6; i++) {
+    let a = i * 1.0472 + 0.3;
+    let r0 = 21.0 + 3.0 * fract(t * 2.0 + i * 0.2);
+    let r1 = r0 + 4.0;
+    if (fract(t * 3.0 + i * 0.17) > 0.5) ln(cosf(a) * r0, sinf(a) * r0, cosf(a) * r1, sinf(a) * r1);
+  }
+}
+function ic_foguete(t) {
+  let go = ph(t, 0.6, 3.0);
+  let sx = (1.0 - ph(t, 0.0, 0.6)) * sinf(t * 60.0) * 1.2;
+  let up = go * go * 20.0;
+  rt(0.0, 0.0, 0.0);
+  for (let i = 0; i < 6; i++) {
+    let yy = fract(t * 2.5 + i * 0.17) * 56.0 - 28.0;
+    ln(-20.0 + (i % 2) * 40.0, yy, -20.0 + (i % 2) * 40.0, yy + 6.0);
+  }
+  let yo = -up * 0.5;
+  ft(sx, -26.0 + yo, sx - 8.0, -10.0 + yo, sx + 8.0, -10.0 + yo);
+  fr(sx - 8.0, -10.0 + yo, 16.0, 22.0);
+  kc(sx, -2.0 + yo, 4.5);
+  dc(sx, -2.0 + yo, 4.0);
+  ft(sx - 8.0, 4.0 + yo, sx - 16.0, 16.0 + yo, sx - 8.0, 12.0 + yo);
+  ft(sx + 8.0, 4.0 + yo, sx + 16.0, 16.0 + yo, sx + 8.0, 12.0 + yo);
+  let fl = 8.0 + 8.0 * fabsf(sinf(t * 30.0)) + go * 6.0;
+  ft(sx - 5.0, 12.0 + yo, sx + 5.0, 12.0 + yo, sx, 12.0 + yo + fl);
+}
+function ic_estrela(t) {
+  let rot = t * 0.9;
+  zm(0.85 + 0.15 * spring(ph(t, 0.0, 0.4)) + 0.05 * sinf(t * 6.0));
+  for (let i = 0; i < 5; i++) {
+    let a0 = -PIF / 2.0 + i * 1.2566 + rot * 0.0;
+    let ox = cosf(a0) * 25.0;
+    let oy = sinf(a0) * 25.0;
+    let lx = cosf(a0 - 0.6283) * 10.0;
+    let ly = sinf(a0 - 0.6283) * 10.0;
+    let rx = cosf(a0 + 0.6283) * 10.0;
+    let ry = sinf(a0 + 0.6283) * 10.0;
+    ft(0.0, 0.0, ox, oy, lx, ly);
+    ft(0.0, 0.0, ox, oy, rx, ry);
+  }
+  zm(1.0);
+  for (let i = 0; i < 4; i++) {
+    let z = sinf(PIF * fract(t * 1.1 + i * 0.25)) * 3.0;
+    let sx = (i < 2 ? -1.0 : 1.0) * (22.0 + (i % 2) * 3.0);
+    let sy = (i % 2 == 0 ? -1.0 : 1.0) * 16.0;
+    ln(sx - z, sy, sx + z, sy);
+    ln(sx, sy - z, sx, sy + z);
+  }
+}
+function ic_cafe(t) {
+  zm(0.85 + 0.15 * spring(ph(t, 0.0, 0.4)));
+  dc(15.0, 3.0, 7.0);
+  dc(15.0, 3.0, 6.0);
+  fr(-14.0, -6.0, 26.0, 22.0);
+  kr(-12.0, -4.0, 22.0, 3.0);
+  fr(-19.0, 17.0, 36.0, 3.0);
+  for (let k = 0; k < 3; k++) {
+    for (let j = 0; j < 9; j++) {
+      let x = -8.0 + k * 8.0 + 3.0 * sinf(t * 3.0 + j * 0.6 + k * 2.0);
+      let y = -9.0 - j * 1.8;
+      dp(x, y);
+      dp(x + 1.0, y);
+    }
+  }
+}
+function ic_bug(t) {
+  let cx = 3.0 * sinf(t * 2.0);
+  zm(0.85 + 0.15 * spring(ph(t, 0.0, 0.4)));
+  for (let i = 0; i < 3; i++) {
+    let y = -1.0 + i * 7.0;
+    let w = 3.0 * sinf(t * 14.0 + i * 2.0);
+    tl(cx - 8.0, y, cx - 17.0, y + w);
+    tl(cx + 8.0, y, cx + 17.0, y - w);
+  }
+  ln(cx - 3.0, -12.0, cx - 8.0, -21.0 + 2.0 * sinf(t * 8.0));
+  ln(cx + 3.0, -12.0, cx + 8.0, -21.0 - 2.0 * sinf(t * 8.0));
+  fc(cx, -9.0, 6.0);
+  fc(cx, 6.0, 11.0);
+  kl(cx, -2.0, cx, 17.0);
+  kc(cx - 5.0, 4.0, 2.0);
+  kc(cx + 5.0, 8.0, 2.0);
+  kc(cx - 3.0, -10.0, 1.2);
+  kc(cx + 3.0, -10.0, 1.2);
+}
+function ic_lampada(t) {
+  let on = ph(t, 0.35, 0.5);
+  zm(0.85 + 0.15 * spring(ph(t, 0.0, 0.4)));
+  if (on > 0.5) fc(0.0, -8.0, 13.0); else dc(0.0, -8.0, 13.0);
+  if (on > 0.5) {
+    fr(-6.0, 2.0, 12.0, 8.0);
+  } else {
+    ln(-6.0, 2.0, -6.0, 10.0);
+    ln(6.0, 2.0, 6.0, 10.0);
+  }
+  fr(-6.0, 11.0, 12.0, 3.0);
+  fr(-4.0, 15.0, 8.0, 2.0);
+  if (on > 0.5) {
+    kl(-4.0, -3.0, -2.0, -9.0);
+    kl(-2.0, -9.0, 0.0, -4.0);
+    kl(0.0, -4.0, 2.0, -9.0);
+    kl(2.0, -9.0, 4.0, -3.0);
+    for (let i = 0; i < 8; i++) {
+      let a = i * 0.7854 + 0.39;
+      let r1 = 19.0 + 4.0 * sinf(t * 8.0 + i);
+      ln(cosf(a) * 18.0, sinf(a) * 18.0 - 8.0, cosf(a) * r1 + cosf(a) * 4.0, sinf(a) * r1 + sinf(a) * 4.0 - 8.0);
+    }
+  }
+}
+function ic_musica(t) {
+  let bo = 2.0 * sinf(t * 6.0);
+  zm(0.85 + 0.15 * spring(ph(t, 0.0, 0.4)));
+  fc(-10.0, 14.0 + bo, 6.0);
+  fc(10.0, 10.0 - bo, 6.0);
+  fr(-6.0, -14.0 + bo, 3.0, 28.0);
+  fr(14.0, -18.0 - bo, 3.0, 28.0);
+  tl(-6.0, -14.0 + bo, 16.0, -18.0 - bo);
+  tl(-6.0, -10.0 + bo, 16.0, -14.0 - bo);
+}
+function ic_wifi(t) {
+  let lv = fract(t * 1.0) * 4.0;
+  let cnt = floorf(lv);
+  fc(0.0, 17.0, 3.0);
+  for (let k = 1; k < 4; k++) {
+    if (k <= cnt || t > 2.5) {
+      let rr = 9.0 * k + 2.0;
+      for (let i = 0; i <= 28; i++) {
+        let a = -2.356 + i * 0.0589;
+        dp(cosf(a) * rr, 17.0 + sinf(a) * rr);
+        dp(cosf(a) * (rr - 1.0), 17.0 + sinf(a) * (rr - 1.0));
+      }
+    }
+  }
+}
+function ic_bateria(t) {
+  let lv = fract(t * 0.5);
+  zm(0.85 + 0.15 * spring(ph(t, 0.0, 0.4)));
+  dr(-22.0, -11.0, 40.0, 22.0);
+  dr(-21.0, -10.0, 38.0, 20.0);
+  fr(18.0, -4.0, 4.0, 8.0);
+  fr(-19.0, -8.0, 34.0 * lv, 16.0);
+  tk(-3.0, -8.0, -7.0, 1.0);
+  tk(-7.0, 1.0, 1.0, 1.0);
+  tk(1.0, 1.0, -3.0, 8.0);
+}
+function ic_nuvem(t) {
+  zm(0.85 + 0.15 * spring(ph(t, 0.0, 0.4)));
+  let by = 3.0 * sinf(t * 6.0);
+  fc(-12.0, 6.0, 9.0);
+  fc(2.0, -2.0, 13.0);
+  fc(15.0, 6.0, 10.0);
+  fr(-12.0, 6.0, 27.0, 10.0);
+  kt(2.0, -9.0 + by, -5.0, -1.0 + by, 9.0, -1.0 + by);
+  tk(2.0, -2.0 + by, 2.0, 11.0 + by);
+}
+function ic_cadeado(t) {
+  let cl = ease(ph(t, 0.3, 0.8));
+  zm(0.85 + 0.15 * spring(ph(t, 0.0, 0.4)));
+  let sy = -9.0 - 8.0 * (1.0 - cl);
+  dc(0.0, sy, 9.0);
+  dc(0.0, sy, 8.0);
+  fr(-15.0, -2.0, 30.0, 24.0);
+  kc(0.0, 8.0, 3.5);
+  kr(-1.0, 8.0, 2.0, 8.0);
+}
+function ic_chat(t) {
+  zm(0.85 + 0.15 * spring(ph(t, 0.0, 0.4)));
+  fr(-24.0, -18.0, 48.0, 28.0);
+  ft(-14.0, 10.0, -4.0, 10.0, -16.0, 21.0);
+  for (let i = 0; i < 3; i++) {
+    kc(-10.0 + i * 10.0, -4.0 - 4.0 * fmaxf(0.0, sinf(t * 7.0 - i * 1.0)), 3.0);
+  }
+}
+function ic_sol(t) {
+  zm(0.85 + 0.15 * spring(ph(t, 0.0, 0.4)));
+  fc(0.0, 0.0, 10.0);
+  rt(t * 0.8, 0.0, 0.0);
+  for (let i = 0; i < 12; i++) {
+    let a = i * 0.5236;
+    let r1 = (i % 2 == 0) ? 26.0 : 21.0;
+    tl(cosf(a) * 15.0, sinf(a) * 15.0, cosf(a) * r1, sinf(a) * r1);
+  }
+  rt(0.0, 0.0, 0.0);
+}
+function ic_lua(t) {
+  zm(0.85 + 0.15 * spring(ph(t, 0.0, 0.4)));
+  fc(-3.0, 0.0, 18.0);
+  kc(6.0, -6.0, 15.0);
+  for (let i = 0; i < 3; i++) {
+    let z = sinf(PIF * fract(t * 0.9 + i * 0.33)) * 3.0;
+    let sx = 12.0 + i * 7.0;
+    let sy = -16.0 + i * 14.0;
+    ln(sx - z, sy, sx + z, sy);
+    ln(sx, sy - z, sx, sy + z);
+  }
+}
+function ic_engrenagem(t) {
+  zm(0.85 + 0.15 * spring(ph(t, 0.0, 0.4)));
+  for (let i = 0; i < 8; i++) {
+    rt(t * 1.1 + i * 0.7854, 0.0, 0.0);
+    fr(-3.0, -25.0, 6.0, 9.0);
+  }
+  rt(0.0, 0.0, 0.0);
+  fc(0.0, 0.0, 18.0);
+  kc(0.0, 0.0, 7.0);
+}
+function ic_alvo(t) {
+  let u = ease(ph(t, 0.2, 0.7));
+  zm(0.85 + 0.15 * spring(ph(t, 0.0, 0.4)));
+  dc(0.0, 0.0, 23.0);
+  dc(0.0, 0.0, 22.0);
+  dc(0.0, 0.0, 14.0);
+  fc(0.0, 0.0, 6.0);
+  let dx = (1.0 - u) * 26.0;
+  let wob = (u >= 1.0) ? 1.5 * sinf(t * 30.0) * (1.0 - ph(t, 0.7, 1.4)) : 0.0;
+  tk(dx + 0.0, -dx + wob, dx + 9.0, -dx - 9.0 + wob);
+  tk(dx + 9.0, -dx - 9.0 + wob, dx + 6.0, -dx - 9.0 + wob);
+  if (u >= 1.0) {
+    kc(0.0, 0.0, 2.0);
+  }
+}
+function ic_fogo(t) {
+  zm(0.85 + 0.15 * spring(ph(t, 0.0, 0.4)));
+  let sw = 3.0 * sinf(t * 9.0);
+  let h = 3.0 * sinf(t * 13.0);
+  fc(0.0, 8.0, 14.0);
+  ft(-13.0, 6.0, 13.0, 6.0, sw, -26.0 + h);
+  ft(-13.0, 6.0, -4.0, -10.0, 0.0, 0.0);
+  ft(13.0, 6.0, 6.0, -6.0, 2.0, 0.0);
+  kc(0.0, 12.0, 8.0);
+  kt(-8.0, 11.0, 8.0, 11.0, sw * 0.5, -7.0);
+  fc(0.0, 15.0, 4.0);
+  ft(-4.0, 14.0, 4.0, 14.0, sw * 0.3, 6.0);
+}
+function ic_festa(t) {
+  let u = ph(t, 0.1, 1.8);
+  ft(-27.0, 26.0, -19.0, 9.0, -10.0, 24.0);
+  tl(-19.0, 9.0, -10.0, 24.0);
+  for (let i = 0; i < 30; i++) {
+    let a = -1.2 + (rnd01(i * 7919 + 13) - 0.5) * 2.4;
+    let sp = 16.0 + rnd01(i * 104729 + 977) * 40.0;
+    let x = -14.0 + cosf(a) * sp * u * 1.5;
+    let y = 8.0 + sinf(a) * sp * u * 1.1 + 14.0 * u * u;
+    let k = i % 3;
+    if (u > 0.0) {
+      if (k == 0) fr(x, y, 3.0, 2.0);
+      if (k == 1) fc(x, y, 1.5);
+      if (k == 2) ln(x, y, x + 3.0, y + 2.0);
+    }
+  }
+}
+function ic_subiu(t) {
+  zm(0.85 + 0.15 * spring(ph(t, 0.0, 0.4)));
+  let fl = fract(t * 1.5);
+  ft(0.0, -26.0, -15.0, -6.0, 15.0, -6.0);
+  fr(-6.0, -6.0, 12.0, 16.0);
+  for (let i = 0; i < 3; i++) {
+    let y = 16.0 + 6.0 * i - fl * 6.0;
+    if (y < 26.0) fr(-6.0 + i * 0.0, y, 12.0, 3.0);
+  }
+  let z = sinf(PIF * fract(t * 1.1)) * 3.0;
+  ln(20.0 - z, -18.0, 20.0 + z, -18.0);
+  ln(20.0, -18.0 - z, 20.0, -18.0 + z);
+}
+function ic_moeda(t) {
+  let w = cosf(t * 4.0);
+  let aw = fabsf(w) * 20.0 + 1.0;
+  zm(0.85 + 0.15 * spring(ph(t, 0.0, 0.4)));
+  for (let i = -20; i <= 20; i++) {
+    let u = i / 20.0;
+    let hh = sqrtf(fmaxf(0.0, 1.0 - u * u)) * 21.0;
+    fr(u * aw, -hh, 1.2, hh * 2.0);
+  }
+  if (fabsf(w) > 0.55) kx(-3.0, -5.0, "$", 2.0);
+}
+function ic_commit(t) {
+  zm(0.85 + 0.15 * spring(ph(t, 0.0, 0.4)));
+  tl(-28.0, 0.0, -9.0, 0.0);
+  tl(9.0, 0.0, 28.0, 0.0);
+  dc(0.0, 0.0, 9.0);
+  dc(0.0, 0.0, 8.0);
+  fc(0.0, 0.0, 3.0 + 2.0 * sinf(t * 8.0));
+  let u = fract(t * 1.2);
+  fc(-28.0 + u * 56.0, 0.0, 1.5);
+}
+function ic_zzz(t) {
+  for (let i = 0; i < 3; i++) {
+    let u = fract(t * 0.5 + i * 0.33);
+    let sz = 1.0 + i * 0.0;
+    let x = -14.0 + u * 22.0 + i * 4.0;
+    let y = 14.0 - u * 34.0;
+    let k = 1.0 + 2.0 * u;
+    if (u < 0.9) tx(x, y, "Z", k);
+  }
+}
+function ic_dado(t) {
+  let roll = ph(t, 0.0, 1.4);
+  let v = 1.0 + floorf(fmodf(t * 12.0, 6.0));
+  if (roll >= 1.0) v = 5.0;
+  let sh = (1.0 - roll) * 2.0 * sinf(t * 40.0);
+  rt((1.0 - roll) * 0.4 * sinf(t * 18.0), 0.0, 0.0);
+  dr(-17.0 + sh, -17.0, 34.0, 34.0);
+  dr(-16.0 + sh, -16.0, 32.0, 32.0);
+  if (v == 1.0 || v == 3.0 || v == 5.0) fc(sh, 0.0, 3.0);
+  if (v >= 2.0) { fc(-9.0 + sh, -9.0, 3.0); fc(9.0 + sh, 9.0, 3.0); }
+  if (v >= 4.0) { fc(9.0 + sh, -9.0, 3.0); fc(-9.0 + sh, 9.0, 3.0); }
+  if (v == 6.0) { fc(-9.0 + sh, 0.0, 3.0); fc(9.0 + sh, 0.0, 3.0); }
+  rt(0.0, 0.0, 0.0);
+}
+const ICONS = [
+  { nome: "trofeu", apelidos: "trofeu,trophy,conquista,achievement,vitoria", ms: 4200, fn: ic_trofeu },
+  { nome: "agenda", apelidos: "agenda,calendario,calendar,reuniao,evento,lembrete", ms: 4200, fn: ic_agenda },
+  { nome: "pr", apelidos: "pr,pullrequest,pull,revisao,review", ms: 4000, fn: ic_pr },
+  { nome: "merge", apelidos: "merge,mesclar,aprovado,approved", ms: 4000, fn: ic_merge },
+  { nome: "sino", apelidos: "sino,bell,notificacao,notification,alerta_sino,aviso", ms: 3800, fn: ic_sino },
+  { nome: "email", apelidos: "email,mail,carta,mensagem_email,correio", ms: 4000, fn: ic_email },
+  { nome: "ok", apelidos: "ok,check,feito,sucesso,done,pronto", ms: 3000, fn: ic_ok },
+  { nome: "erro", apelidos: "erro,error,falha,fail,x,cancelado", ms: 3000, fn: ic_erro },
+  { nome: "alerta", apelidos: "alerta,warning,atencao,cuidado,perigo", ms: 3600, fn: ic_alerta },
+  { nome: "timer", apelidos: "timer,ampulheta,hourglass,cronometro,tempo", ms: 4600, fn: ic_timer },
+  { nome: "relogio", apelidos: "relogio,clock,horas,hora", ms: 3800, fn: ic_relogio },
+  { nome: "coracao", apelidos: "coracao,heart,amor,carinho,love", ms: 3600, fn: ic_coracao },
+  { nome: "raio", apelidos: "raio,energia,lightning,zap,bolt,rapido", ms: 3000, fn: ic_raio },
+  { nome: "foguete", apelidos: "foguete,rocket,deploy_ok,lancamento,launch", ms: 4000, fn: ic_foguete },
+  { nome: "estrela", apelidos: "estrela,star,destaque,favorito,favorite", ms: 3600, fn: ic_estrela },
+  { nome: "cafe", apelidos: "cafe,coffee,pausa,break", ms: 4200, fn: ic_cafe },
+  { nome: "bug", apelidos: "bug,inseto,erro_codigo,defeito", ms: 4000, fn: ic_bug },
+  { nome: "lampada", apelidos: "lampada,ideia,idea,bulb,insight,dica", ms: 4000, fn: ic_lampada },
+  { nome: "musica", apelidos: "musica,music,nota,som,playlist", ms: 4000, fn: ic_musica },
+  { nome: "wifi", apelidos: "wifi,internet,conectado,rede,online", ms: 3600, fn: ic_wifi },
+  { nome: "bateria", apelidos: "bateria,battery,carregando,charging,energia_bateria", ms: 4000, fn: ic_bateria },
+  { nome: "nuvem", apelidos: "nuvem,cloud,deploy,upload,nuvem_deploy,publicado", ms: 4200, fn: ic_nuvem },
+  { nome: "cadeado", apelidos: "cadeado,lock,seguro,seguranca,protegido", ms: 3600, fn: ic_cadeado },
+  { nome: "chat", apelidos: "chat,mensagem,message,conversa,comentario,comment", ms: 4000, fn: ic_chat },
+  { nome: "sol", apelidos: "sol,sun,bomdia,dia,manha", ms: 4000, fn: ic_sol },
+  { nome: "lua", apelidos: "lua,moon,boanoite,noite,dormir", ms: 4200, fn: ic_lua },
+  { nome: "engrenagem", apelidos: "engrenagem,gear,build,config,configuracao,ajuste", ms: 4000, fn: ic_engrenagem },
+  { nome: "alvo", apelidos: "alvo,target,meta,objetivo,goal", ms: 4000, fn: ic_alvo },
+  { nome: "fogo", apelidos: "fogo,fire,streak,sequencia,quente,hot", ms: 3600, fn: ic_fogo },
+  { nome: "festa", apelidos: "festa,confete,party,celebracao,celebrar,parabens", ms: 4200, fn: ic_festa },
+  { nome: "subiu", apelidos: "subiu,levelup,nivel,upgrade,evoluiu,xp", ms: 3800, fn: ic_subiu },
+  { nome: "moeda", apelidos: "moeda,coin,dinheiro,pagamento,cifrao,venda", ms: 4000, fn: ic_moeda },
+  { nome: "commit", apelidos: "commit,git,salvo,push,versao", ms: 3600, fn: ic_commit },
+  { nome: "zzz", apelidos: "zzz,sono,sleep,cansada,sonolenta", ms: 4200, fn: ic_zzz },
+  { nome: "dado", apelidos: "dado,dice,sorte,aleatorio,sortear,random", ms: 3800, fn: ic_dado },
+];
+/*ICONS_JS_END*/
+
+function iconFind(q) {
+  q = String(q || '').toLowerCase();
+  for (let i = 0; i < ICONS.length; i++) if (ICONS[i].nome === q || ICONS[i].apelidos.split(',').includes(q)) return i;
+  return -1;
+}
+function iconDraw(id, t, cx, cy, s) { CX = cx; CY = cy; SC = s; ZOOM = 1; ROT = false; CLK = clockNow(); ICONS[id].fn(t); ROT = false; ZOOM = 1; }
+function iconSanitize(inp) {
+  let o = '';
+  const n = inp.normalize('NFD').replace(/[̀-ͯ]/g, '');
+  for (let ch of n) {
+    let c = ch.charCodeAt(0);
+    if (c >= 97 && c <= 122) c -= 32;
+    if (ch === '\n' || ch === '\t') c = 32;
+    if (c < 32 || c > 90) continue;
+    if (c === 32 && (o.length === 0 || o.endsWith(' '))) continue;
+    o += String.fromCharCode(c);
+    if (o.length >= 39) break;
+  }
+  return o.replace(/ +$/, '');
+}
+function iconLabel(text, nchars, x0, x1, yc) {
+  const len = text.length, w = x1 - x0;
+  if (len <= 7) { drawText(x0 + Math.trunc((w - (len * 8 - 2)) / 2), yc - 5, text, 2, WHITE, nchars); return; }
+  const maxc = Math.trunc(w / 4); const lines = ['']; let i = 0;
+  while (i < len && lines.length <= 5) {
+    let ws = i; while (i < len && text[i] !== ' ') i++;
+    let word = text.slice(ws, i);
+    while (word.length > 0) {
+      const take = Math.min(word.length, maxc); let ll = lines[lines.length - 1];
+      if (ll.length > 0 && ll.length + 1 + take > maxc) { if (lines.length >= 5) break; lines.push(''); ll = ''; }
+      lines[lines.length - 1] = ll + (ll.length > 0 ? ' ' : '') + word.slice(0, take);
+      word = word.slice(take);
+      if (word.length > 0) { if (lines.length >= 5) break; lines.push(''); }
+    }
+    while (text[i] === ' ') i++;
+  }
+  const total = Math.min(lines.length, 5), h = total * 7 - 2, y = yc - Math.trunc(h / 2); let left = nchars;
+  for (let k = 0; k < total && left > 0; k++) { drawText(x0, y + k * 7, lines[k], 1, WHITE, left); left -= lines[k].length + 1; }
+}
+
 const EXPR = {
   NORMAL:    { lt: 0,    lb: 0,    an: 0, br: 0, pu: 7,   gl: 0, rs: 1,    bx: 0,  by: 0 },
   FELIZ:     { lt: 0.06, lb: 0.55, an: 0, br: 0, pu: 9,   gl: 0, rs: 1,    bx: 0,  by: 0 },
@@ -454,6 +1162,7 @@ class Eye {
     this.speaking = false; this.speakAmt = 0; this.speakV = 0; this.speakT = 0;
     this.auto = false; this.style = 'mola+piscada'; this.now = 0;
     this.nextBlink = 2500; this.nextWander = 4000; this.nextJit = 600; this.doubleBlink = false;
+    this.icon = -1; this.pendingIcon = -1; this.iconT0 = 0; this.iconQ = []; this.cur = null;
     KEYS.forEach(k => { this.p[k] = 0; this.v[k] = 0; });
     this.applyTargets(); KEYS.forEach(k => { this.p[k] = this.t[k]; });
   }
@@ -474,6 +1183,15 @@ class Eye {
     if (on === this.pet || on === this.pendingPet) return;
     this.pendingPet = on; this.blinkNow(1, 110, 70, 200);
   }
+  showIcon(nome, texto, ms) {
+    const id = iconFind(nome); if (id < 0) return false;
+    const r = { id, text: texto ? iconSanitize(texto) : '', ms: ms || ICONS[id].ms };
+    if (!ms && r.text && 1500 + 110 * r.text.length > r.ms) r.ms = 1500 + 110 * r.text.length;
+    if (this.icon >= 0 || this.pendingIcon >= 0) { if (this.iconQ.length >= 4) return false; this.iconQ.push(r); return true; }
+    this.cur = r; this.pendingIcon = id; this.bl = { t0: this.now, peak: 1, close: 100, hold: 50, open: 200 }; return true;
+  }
+  iconActive() { return this.icon >= 0 || this.pendingIcon >= 0; }
+  clearIcons() { this.iconQ = []; this.pendingIcon = -1; if (this.icon >= 0) { this.icon = -1; this.bl = { t0: this.now, peak: 1, close: 1, hold: 20, open: 220 }; } }
   setSpeaking(on) { this.speaking = on; }
   blinkNow(peak = 1, close = 85, hold = 25, open = 150) {
     this.bl = { t0: this.now, peak, close, hold, open };
@@ -488,6 +1206,7 @@ class Eye {
       else if (e < b.close + b.hold) {
         this.blink = b.peak;
         if (this.pendingPet !== null) { this.pet = this.pendingPet; this.pendingPet = null; }
+        if (this.pendingIcon >= 0) { this.icon = this.pendingIcon; this.pendingIcon = -1; this.iconT0 = this.now; }
       } else if (e < b.close + b.hold + b.open) {
         const x = (e - b.close - b.hold) / b.open; this.blink = b.peak * (0.5 + 0.5 * Math.cos(Math.PI * x));
       } else { this.blink = 0; this.bl = null; }
@@ -503,9 +1222,21 @@ class Eye {
       const sa = (this.speaking ? 1 : 0) - this.speakAmt; this.speakV += (120 * sa - 22 * this.speakV) * s; this.speakAmt += this.speakV * s;
     }
     if (this.speaking) this.speakT += dtMs / 1000;
+    if (this.icon >= 0 && this.now - this.iconT0 >= this.cur.ms) {
+      if (this.iconQ.length) { this.cur = this.iconQ.shift(); this.icon = this.cur.id; this.iconT0 = this.now; }
+      else { this.icon = -1; this.bl = { t0: this.now, peak: 1, close: 1, hold: 20, open: 220 }; }
+    }
+  }
+  renderIcon() {
+    const t = (this.now - this.iconT0) / 1000, dur = this.cur.ms / 1000;
+    const inn = t <= 0 ? 0 : t >= 0.4 ? 1 : spring(t / 0.4);
+    const u = clamp01((t - (dur - 0.2)) / 0.2), out = 1 - ease(u);
+    const lab = !!this.cur.text, s = (lab ? 0.7 : 1) * inn * out, cx = lab ? 27 : 64;
+    if (s > 0.02) iconDraw(this.icon, t, cx, 32, s);
+    if (lab && out > 0.99) { const n = Math.floor((t - 0.35) * 16); if (n > 0) iconLabel(this.cur.text, n, 56, 126, 32); }
   }
   autoBehave() {
-    if (this.now > this.nextBlink && !this.bl) {
+    if (this.now > this.nextBlink && !this.bl && !this.iconActive()) {
       this.blinkNow();
       if (this.doubleBlink) { this.doubleBlink = false; this.nextBlink = this.now + 2000 + Math.random() * 3000; }
       else if (Math.random() < 0.15) { this.doubleBlink = true; this.nextBlink = this.now + 260; }
@@ -523,6 +1254,7 @@ class Eye {
   pulse() { return this.speakAmt * (1.0 + 1.3 * Math.sin(this.speakT * 2 * Math.PI * 3.1)); }
   render() {
     fb.fill(0);
+    if (this.icon >= 0) return this.renderIcon();
     if (this.pet) return this.renderPet();
     const p = this.p, blink = this.blink;
     const cx = 64 + rnd(p.lx), cy = 32 + rnd(p.ly);
@@ -694,7 +1426,25 @@ addCell($('galeria'), 'Olhando de lado', 'Olhar X = 10', () => { const e = new E
   const s = document.createElement('small'); s.textContent = Math.round(b * 100) + '%'; d.append(c, s); $('strip').appendChild(d);
   cells.push([c, () => { const e = new Eye(); e.blink = b; return e; }, 1]);
 });
-function renderStatic() { cells.forEach(([c, mk, cell]) => { const e = mk(); e.render(); paint(c, cell, ui.cor); }); renderTransition(); }
+function renderStatic() { if (typeof thumbs !== 'undefined') thumbs.forEach(f => f()); cells.forEach(([c, mk, cell]) => { const e = mk(); e.render(); paint(c, cell, ui.cor); }); renderTransition(); }
+
+/* Ícones: miniaturas (animadas ao passar o mouse) e controles */
+const thumbs = [];
+ICONS.forEach((ic, i) => {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'cell'; b.style.cssText = 'padding:6px;cursor:pointer;text-align:center';
+  const c = document.createElement('canvas'); c.width = W; c.height = H; c.style.width = '100%';
+  const l = document.createElement('small'); l.textContent = ic.nome;
+  b.append(c, l); $('iconGrid').appendChild(b);
+  const draw = t => { fb.fill(0); iconDraw(i, t, 64, 32, 1); paint(c, 1, ui.cor); };
+  let raf = 0, t0 = 0;
+  const anim = ts => { if (!t0) t0 = ts; draw((ts - t0) / 1000 % (ic.ms / 1000)); raf = requestAnimationFrame(anim); };
+  b.onmouseenter = () => { t0 = 0; raf = requestAnimationFrame(anim); };
+  b.onmouseleave = () => { cancelAnimationFrame(raf); draw(1.2); };
+  b.onclick = () => { eye.showIcon(ic.nome, $('iconTxt').value); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  thumbs.push(() => draw(1.2)); draw(1.2);
+});
+$('iconDemo').onclick = () => { ICONS.forEach(ic => eye.showIcon(ic.nome, '', 2200)); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+$('iconLimpa').onclick = () => eye.clearIcons();
 
 setEmo('neutra'); renderStatic(); requestAnimationFrame(loop);
 </script>

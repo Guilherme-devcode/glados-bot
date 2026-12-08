@@ -120,6 +120,7 @@ def test_offline_sem_llm():
 
 # ---------- personalidade ----------
 import json  # noqa: E402
+import re  # noqa: E402
 import subprocess  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -186,3 +187,43 @@ def test_motor_do_olho_compila_e_anima():
     # o olho muda de rosto e o último quadro (modo normal, depois do pet) tem pixels acesos
     assert len(set(quadros)) > 100
     assert "1" in quadros[-1]
+
+
+# ---------- ícones no lugar do olho ----------
+def test_icons_em_sincronia():
+    r = subprocess.run([sys.executable, str(ROOT / "tools" / "gen_icons.py"), "--check"],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_icons_dialeto_valido_e_variado():
+    txt = (ROOT / "data" / "icons.txt").read_text(encoding="utf-8")
+    nomes = re.findall(r"^@icon\s+(\w+)", txt, re.M)
+    assert len(nomes) == len(set(nomes)) >= 30
+    for obrigatorio in ("agenda", "trofeu", "pr", "sino", "relogio", "timer"):
+        assert obrigatorio in nomes
+
+
+def test_icons_host_compila_e_preenche_pixels():
+    exe = "/tmp/icons_host_test"
+    src = ROOT / "tests" / "host" / "icons_compile_test.cpp"
+    r = subprocess.run(["g++", "-std=c++17", "-O1", "-I", str(ROOT / "tests" / "host"),
+                        "-I", str(ROOT / "firmware" / "src"), str(src), "-o", exe],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    out = subprocess.run([exe], capture_output=True, text=True).stdout
+    assert "icones ok" in out
+    assert "PULL REQUEST #42 APROVADO!" in out
+
+
+def test_icons_eye_host_gera_quadros():
+    exe = "/tmp/eye_host_icons"
+    r = subprocess.run(["g++", "-std=c++17", "-O1", "-I", str(ROOT / "tests" / "host"),
+                        "-I", str(ROOT / "firmware" / "src"),
+                        str(ROOT / "tests" / "host" / "eye_host_test.cpp"), "-o", exe],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    frames = subprocess.run([exe, "icons"], capture_output=True, text=True).stdout.split()
+    assert len(frames) == 330
+    assert any(f.count("1") > 300 for f in frames)           # algo desenhado
+    assert len(set(frames)) > 150                             # e animando

@@ -72,3 +72,27 @@
 #ifndef LLM_MAX_TOKENS
 #define LLM_MAX_TOKENS 220
 #endif
+
+// ---------- Notificações (ícones no lugar do olho) ----------
+// NOTIFY_TOKEN: senha do endpoint HTTP /notify (vazio = endpoint desligado).
+// GITHUB_REPO ("dono/repo"): avisa com o ícone de PR quando abrir um PR novo.
+// GITHUB_TOKEN é opcional (repo privado / limite maior de requisições).
+#ifndef NOTIFY_TOKEN
+#define NOTIFY_TOKEN ""
+#endif
+#ifndef GITHUB_REPO
+#define GITHUB_REPO ""
+#endif
+#ifndef GITHUB_TOKEN
+#define GITHUB_TOKEN ""
+#endif
+#ifndef GITHUB_POLL_MS
+#define GITHUB_POLL_MS 120000
+#endif
+// Ícones espontâneos (de vez em quando, sozinha): intervalo em ms; 0 = desliga.
+#ifndef AMBIENT_ICON_MIN_MS
+#define AMBIENT_ICON_MIN_MS 300000
+#endif
+#ifndef AMBIENT_ICON_MAX_MS
+#define AMBIENT_ICON_MAX_MS 900000
+#endif

@@ -103,7 +103,14 @@ void OfflineAssistant::tick(unsigned long now) {
     timerFired_ = true;
     timerEnd_ = 0;
     Serial.println(GLADOS_DIZ(G_TIMER_FIM));
+    pedirIcone("sino", timerLabel_.length() ? timerLabel_ : String("TIMER"));
   }
+}
+
+bool OfflineAssistant::takeIcon(String& nome, String& texto) {
+  if (!iconPend_) return false;
+  nome = iconNome_; texto = iconTexto_; iconPend_ = false;
+  return true;
 }
 
 bool OfflineAssistant::handle(const String& input, String& reply) {
@@ -113,6 +120,7 @@ bool OfflineAssistant::handle(const String& input, String& reply) {
 
   if (s.indexOf("que horas") >= 0 || s == "hora" || s.indexOf("horas sao") >= 0) {
     reply = gladosFmt(GLADOS_DIZ(G_HORA), horaAgora());
+    pedirIcone("relogio", "");
     return true;
   }
   if (s.indexOf("que dia") >= 0 || s.indexOf("data de hoje") >= 0) {
@@ -126,6 +134,7 @@ bool OfflineAssistant::handle(const String& input, String& reply) {
       timerEnd_ = millis() + ms;
       timerFired_ = false;
       timerLabel_ = label;
+      pedirIcone("timer", label);
       reply = GLADOS_DIZ(G_TIMER_SET);
       return true;
     }
@@ -138,11 +147,13 @@ bool OfflineAssistant::handle(const String& input, String& reply) {
   }
   if (s.startsWith("lembrete ")) {
     addReminder(input.substring(9));
+    pedirIcone("agenda", input.substring(9));
     reply = GLADOS_DIZ(G_LEMBRETE);
     return true;
   }
   if (s == "lembretes" || s.indexOf("meus lembretes") >= 0) {
     reply = reminders();
+    pedirIcone("agenda", "");
     return true;
   }
   if (s.indexOf("quem e voce") >= 0 || s.indexOf("quem é você") >= 0 ||

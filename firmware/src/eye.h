@@ -12,6 +12,7 @@
 // mudar constantes aqui, mude lá também.
 #include <Adafruit_SSD1306.h>
 #include "config.h"
+#include "icons.h"
 
 enum class EyeExpression {
   NORMAL,
@@ -42,6 +43,14 @@ class GladosEye {
   void setPetMode(bool pet);  // dois olhinhos; a troca é mascarada por uma piscada
   bool petMode() const { return petMode_; }
 
+  // Ícones no lugar do olho (agenda, troféu, PR...). Veja data/icons.txt.
+  // `nome` aceita apelidos (ex.: "pr", "conquista"). `texto` opcional aparece
+  // ao lado. ms=0 usa a duração do ícone. Se já houver um ícone na tela,
+  // entra numa fila de até 4. false se o nome não existir ou a fila encheu.
+  bool showIcon(const char* nome, const char* texto = nullptr, unsigned ms = 0);
+  bool iconActive() const { return icon_ >= 0 || pendingIcon_ >= 0; }
+  void clearIcons();  // limpa fila e devolve o olho
+
  private:
   enum { LT, LB, AN, BR, PU, GL, RS, LX, LY, NPARAM };
   struct Blink {
@@ -66,6 +75,18 @@ class GladosEye {
   unsigned long nextBlink_ = 0, nextWander_ = 0, nextJit_ = 0;
   bool doubleBlink_ = false;
   long lastSig_ = -1;
+
+  struct IconReq { int id; unsigned ms; char text[40]; };
+  static const int kIconQ = 4;
+  IconReq q_[kIconQ];
+  int qn_ = 0;
+  IconReq cur_;
+  int icon_ = -1;                  // ícone visível (-1 = olho)
+  int pendingIcon_ = -1;           // aguardando a piscada fechar o olho
+  unsigned long iconT0_ = 0;
+  bool startIcon(const IconReq& r, bool viaBlink);
+  void nextIcon(unsigned long now);
+  void renderIcon();
 
   void applyTargets();
   void startBlink(float peak, unsigned short close, unsigned short hold,

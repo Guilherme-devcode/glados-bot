@@ -2,6 +2,7 @@
 #include "eye.h"
 #include <Wire.h>
 #include <math.h>
+#include <string.h>
 
 namespace {
 
@@ -89,6 +90,52 @@ void GladosEye::setPetMode(bool pet) {
   startBlink(1.0f, 110, 70, 200, millis());
 }
 
+bool GladosEye::showIcon(const char* nome, const char* texto, unsigned ms) {
+  int id = icons::find(nome);
+  if (id < 0) return false;
+  IconReq r; r.id = id; r.text[0] = 0;
+  if (texto) icons::sanitize(texto, r.text, (int)sizeof(r.text));
+  r.ms = ms ? ms : icons::defaultMs(id);
+  if (!ms && r.text[0]) {
+    unsigned need = 1500 + 110u * (unsigned)strlen(r.text);
+    if (need > r.ms) r.ms = need;
+  }
+  if (iconActive()) {
+    if (qn_ >= kIconQ) return false;
+    q_[qn_++] = r;
+    return true;
+  }
+  return startIcon(r, true);
+}
+
+bool GladosEye::startIcon(const IconReq& r, bool viaBlink) {
+  cur_ = r;
+  if (viaBlink) {
+    pendingIcon_ = r.id;
+    startBlink(1.0f, 100, 50, 200, millis());
+  } else {
+    icon_ = r.id; iconT0_ = lastMs_;
+  }
+  return true;
+}
+
+void GladosEye::nextIcon(unsigned long now) {
+  if (qn_ > 0) {
+    IconReq r = q_[0];
+    for (int i = 1; i < qn_; i++) q_[i - 1] = q_[i];
+    qn_--;
+    cur_ = r; icon_ = r.id; iconT0_ = now;
+  } else {
+    icon_ = -1;
+    startBlink(1.0f, 1, 20, 220, now);  // o olho reabre
+  }
+}
+
+void GladosEye::clearIcons() {
+  qn_ = 0; pendingIcon_ = -1;
+  if (icon_ >= 0) { icon_ = -1; startBlink(1.0f, 1, 20, 220, millis()); }
+}
+
 void GladosEye::startBlink(float peak, unsigned short close, unsigned short hold,
                            unsigned short open, unsigned long now) {
   bl_.active = true; bl_.t0 = now; bl_.peak = peak;
@@ -110,6 +157,7 @@ void GladosEye::step(float dt, unsigned long now) {
     } else if (e < bl_.close + bl_.hold) {
       blink_ = bl_.peak;
       if (pendingPet_ >= 0) { petMode_ = pendingPet_ == 1; pendingPet_ = -1; }
+      if (pendingIcon_ >= 0) { icon_ = pendingIcon_; pendingIcon_ = -1; iconT0_ = now; }
     } else if (e < bl_.close + bl_.hold + bl_.open) {
       float x = (e - bl_.close - bl_.hold) / bl_.open;
       blink_ = bl_.peak * (0.5f + 0.5f * cosf(3.14159f * x));
@@ -137,7 +185,7 @@ void GladosEye::step(float dt, unsigned long now) {
 
 void GladosEye::tick(unsigned long now) {
   // Comportamento automático: piscada (às vezes dupla), olhar vago, microssacadas.
-  if (now > nextBlink_ && !bl_.active) {
+  if (now > nextBlink_ && !bl_.active && !iconActive()) {
     blinkNow();
     if (doubleBlink_) { doubleBlink_ = false; nextBlink_ = now + random(2000, 5000); }
     else if (random(100) < 15) { doubleBlink_ = true; nextBlink_ = now + 260; }
@@ -161,11 +209,19 @@ void GladosEye::tick(unsigned long now) {
   if (dt > 0.05f) dt = 0.05f;
   lastMs_ = now;
   step(dt, now);
+  if (icon_ >= 0 && now - iconT0_ >= cur_.ms) nextIcon(now);
   draw();
 }
 
 void GladosEye::draw() {
   // Só manda para o OLED se o quadro mudou (poupa o barramento I2C).
+  if (icon_ >= 0) {
+    display_->clearDisplay();
+    renderIcon();
+    display_->display();
+    lastSig_ = -1;
+    return;
+  }
   long sig = petMode_ ? 1 : 0;
   for (int i = 0; i < NPARAM; i++) sig = sig * 31 + rnd(p_[i] * 20.0f);
   sig = sig * 31 + rnd(blink_ * 60.0f);
@@ -175,6 +231,23 @@ void GladosEye::draw() {
   display_->clearDisplay();
   if (petMode_) renderPet(); else render();
   display_->display();
+}
+
+void GladosEye::renderIcon() {
+  float t = (float)(lastMs_ - iconT0_) / 1000.0f;
+  float dur = cur_.ms / 1000.0f;
+  float in = t >= 0.4f ? 1.0f : 1.0f - expf(-7.0f * (t / 0.4f)) * cosf(11.0f * (t / 0.4f));
+  if (t <= 0) in = 0;
+  float u = (t - (dur - 0.2f)) / 0.2f; u = u < 0 ? 0 : (u > 1 ? 1 : u);
+  float out = 1.0f - u * u * (3.0f - 2.0f * u);
+  bool lab = cur_.text[0] != 0;
+  float s = (lab ? 0.7f : 1.0f) * in * out;
+  float cx = lab ? 27.0f : 64.0f;
+  if (s > 0.02f) icons::draw(display_, icon_, t, cx, 32.0f, s);
+  if (lab && out > 0.99f) {
+    int n = (int)floorf((t - 0.35f) * 16.0f);
+    if (n > 0) icons::drawLabel(display_, cur_.text, n, lab ? 56 : 0, 126, 32);
+  }
 }
 
 void GladosEye::render() {

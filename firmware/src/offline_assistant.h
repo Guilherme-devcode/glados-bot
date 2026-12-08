@@ -17,11 +17,16 @@ class OfflineAssistant {
   String timerStatus() const;
   void addReminder(const String& text);
   String reminders() const;
+  // Ícone que a última intenção pede (ex.: lembrete -> agenda). true uma vez só.
+  bool takeIcon(String& nome, String& texto);
 
  private:
   unsigned long timerEnd_ = 0;
   String timerLabel_ = "";
   bool timerFired_ = false;
+  String iconNome_, iconTexto_;
+  bool iconPend_ = false;
+  void pedirIcone(const char* nome, const String& texto) { iconNome_ = nome; iconTexto_ = texto; iconPend_ = true; }
   String reminders_[5];
   int reminderCount_ = 0;
   bool parseCalc(const String& s, double& out);

@@ -11,3 +11,8 @@
 #define LLM_ENDPOINT "https://api.openai.com/v1/chat/completions"
 #define LLM_TIMEOUT_MS 15000
 #define LLM_MAX_TOKENS 220
+
+// Notificações: ícones animados no lugar do olho.
+#define NOTIFY_TOKEN ""  // ex.: "troque-esta-senha"; habilita http://<ip>/notify
+#define GITHUB_REPO ""   // ex.: "Guilherme-devcode/glados-bot"
+#define GITHUB_TOKEN ""  // opcional
