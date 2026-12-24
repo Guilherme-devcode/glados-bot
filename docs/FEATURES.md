@@ -12,8 +12,8 @@ Além do olho, dos ícones e da personalidade, o robô faz isto. Tudo funciona o
 | **Jogos** | `jogo dado` · `jogo ppt pedra` · `jogo parimpar par 3` | Ícone com o resultado e zombaria |
 | **Clima** (Wi-Fi) | `clima` | Sol, nublado, chuva ou raio + temperatura (Open-Meteo, sem chave) |
 | **Painel de dev** (Wi-Fi) | `GITHUB_REPO` em `secrets.h` | PR novo → ícone `pr`; build verde → `ok`; build quebrada → `erro` (ela comenta) |
-| **Alertas** (Wi-Fi) | `/notify?...&say=1` | Qualquer ícone, com fala se `say=1` (`chat`, `moeda` e `email` viram "lead novo") |
-| **Reunião por HTTP** (Wi-Fi) | `/notify?token=..&icon=agenda&meeting=30` | Liga o modo reunião de fora (um atalho do celular, por exemplo) |
+| **Alertas** (Wi-Fi) | `tools/notificar.py <ip> --icone chat --falar` | Qualquer ícone, com fala se `--falar` (`chat`, `moeda` e `email` viram "lead novo") |
+| **Reunião por HTTP** (Wi-Fi) | `tools/notificar.py <ip> --icone agenda --reuniao 30` | Liga o modo reunião de fora |
 
 Coordenadas do clima: `WEATHER_LAT` e `WEATHER_LON` em `secrets.h` (padrão: Sobral, CE).
 
@@ -22,7 +22,7 @@ Coordenadas do clima: `WEATHER_LAT` e `WEATHER_LON` em `secrets.h` (padrão: Sob
 O robô precisa ser alcançado pela sua rede. O mais simples é um script no seu PC ou servidor local que recebe o webhook do formulário e chama o robô:
 
 ```bash
-curl "http://<ip-do-robo>/notify?token=SENHA&icon=chat&text=LEAD NOVO&say=1"
+python3 tools/notificar.py <ip-do-robo> --icone chat --texto "LEAD NOVO" --falar
 ```
 
 O GitHub Actions roda na nuvem e **não alcança** o IP da sua casa; por isso o painel de dev usa a consulta do próprio robô à API do GitHub.
@@ -33,7 +33,7 @@ Microfone e alto-falante não vêm no kit. Para "ei glados" falado e resposta em
 
 ## Música
 
-O ícone `musica` já existe (`icone musica NOME DA FAIXA` ou `/notify?icon=musica&text=...`). Ele pulsa por animação, não pelo som: o robô não tem microfone para ouvir o ritmo.
+O ícone `musica` já existe (`icone musica NOME DA FAIXA` ou `tools/notificar.py <ip> --icone musica --texto ...`). Ele pulsa por animação, não pelo som: o robô não tem microfone para ouvir o ritmo.
 
 ## O que foi testado
 

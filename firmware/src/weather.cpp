@@ -1,41 +1,60 @@
-// weather.cpp — não testado em hardware.
+// weather.cpp — ver weather.h.
 #include "weather.h"
-#include <WiFi.h>
-#include <WiFiClientSecure.h>
-#include <HTTPClient.h>
-#include "config.h"
+#include "http_tarefa.h"
+#include "rede.h"
 
-static bool numeroApos(const String& corpo, const char* chave, float& out) {
-  int i = corpo.indexOf(chave);
-  if (i < 0) return false;
-  i += strlen(chave);
-  int j = i;
-  while (j < (int)corpo.length() && (isdigit(corpo[j]) || corpo[j] == '.' || corpo[j] == '-')) j++;
-  if (j == i) return false;
-  out = corpo.substring(i, j).toFloat();
-  return true;
+static const unsigned long VALE_MS = 3600000UL;     // mais velho que isso não é "agora"
+static const unsigned long RENOVA_MS = 900000UL;    // a Open-Meteo atualiza a cada 15 min
+static const unsigned long REPETE_MS = 60000UL;     // depois de uma falha
+static const unsigned long ESPERA_MS = 25000UL;     // quem perguntou não espera mais que isso
+
+static Clima ultimo;
+static unsigned long lidoEm = 0;
+static unsigned long pedidoEm = 0;
+static bool jaPediu = false;
+static bool perguntaram = false;
+static bool chegou = false;
+static unsigned long perguntaEm = 0;
+
+static bool fresco(unsigned long limite) { return ultimo.ok && millis() - lidoEm < limite; }
+
+static void pedirClima() {
+  if (httpPedir(HttpTipo::CLIMA)) { pedidoEm = millis(); jaPediu = true; }
 }
 
 Clima weatherFetch() {
-  Clima c;
-  if (WiFi.status() != WL_CONNECTED) return c;
-  WiFiClientSecure client;
-  client.setInsecure();
-  HTTPClient http;
-  String url = String("https://api.open-meteo.com/v1/forecast?latitude=") + WEATHER_LAT +
-               "&longitude=" + WEATHER_LON + "&current=temperature_2m,weather_code&timezone=auto";
-  if (!http.begin(client, url)) return c;
-  http.setTimeout(4000);
-  if (http.GET() == 200) {
-    String corpo = http.getString();
-    // A seção "current" vem depois de "current_units"; procura a partir dela.
-    int k = corpo.lastIndexOf("\"current\":");
-    String cur = k >= 0 ? corpo.substring(k) : corpo;
-    float t, w;
-    if (numeroApos(cur, "\"temperature_2m\":", t) && numeroApos(cur, "\"weather_code\":", w)) {
-      c.ok = true; c.temp = t; c.codigo = (int)w;
-    }
+  if (fresco(VALE_MS)) return ultimo;
+  if (redeConectada()) {
+    pedirClima();  // sem efeito se já houver um andando
+    perguntaram = true;
+    chegou = false;
+    perguntaEm = millis();
   }
-  http.end();
-  return c;
+  return Clima();
+}
+
+bool weatherBuscando() { return perguntaram && !chegou; }
+
+bool weatherTake(Clima& c) {
+  if (!perguntaram) return false;
+  if (!chegou && millis() - perguntaEm < ESPERA_MS) return false;
+  c = chegou && fresco(VALE_MS) ? ultimo : Clima();
+  perguntaram = chegou = false;
+  return true;
+}
+
+void weatherResposta(const HttpResposta& r) {
+  if (r.ok) {
+    ultimo.ok = true;
+    ultimo.temp = r.temp;
+    ultimo.codigo = r.codigo;
+    lidoEm = millis();
+  }
+  if (perguntaram) chegou = true;
+}
+
+void weatherTick(unsigned long agora) {
+  if (!redeConectada() || redeRelogioUtc() == 0 || fresco(RENOVA_MS)) return;
+  if (jaPediu && agora - pedidoEm < REPETE_MS) return;
+  pedirClima();
 }

@@ -80,10 +80,13 @@ pio device monitor -b 115200
 Placa: ESP32S3 Dev Module. Bibliotecas: Adafruit SSD1306/GFX,
 ESP32Servo, ArduinoJson (já no `platformio.ini`).
 
-### 4. Gravar — Arduino IDE
+### 4. Gravar — Arduino IDE (legado)
 
-Use a versão de um só arquivo em
-`firmware/arduino-ide/glados_assistant.ino`, ou a versão anterior
+> **Legado**: o `.ino` ficou parado no tempo. A ponte com o Claude Code, a voz e as
+> melhorias de rede **não** vão para ele. Use o PlatformIO.
+
+A versão de um só arquivo está em
+`firmware/arduino-ide/glados_assistant.ino`, e a anterior
 em `../glados-esp32-firmware/`. Placa ESP32S3 Dev Module,
 bibliotecas Adafruit SSD1306, Adafruit GFX e ESP32Servo.
 
@@ -139,7 +142,15 @@ clima                    precisa de internet — ela avisa
 ├── config.example.json
 ├── firmware/
 │   ├── src/
-│   │   ├── main.cpp           loop que amarra tudo
+│   │   ├── main.cpp           setup()/loop(): só chama os módulos
+│   │   ├── app.h              estado e funções compartilhados
+│   │   ├── comandos.cpp       Serial, controle, NLU e responder()
+│   │   ├── botao.cpp          BOOT e gesto
+│   │   ├── fala.cpp           falar() e animação durante a fala
+│   │   ├── rotinas.cpp        ícones, pomodoro, reunião, madrugada
+│   │   ├── ponte_ui.cpp       eventos da ponte viram rosto e fala
+│   │   ├── rede.h/.cpp        Wi-Fi e NTP
+│   │   ├── audio.h/.cpp, voz_cliente.h/.cpp  ganchos da voz
 │   │   ├── config.h           TODOS os pinos e configurações
 │   │   ├── secrets.example.h  modelo de segredos (copie para secrets.h)
 │   │   ├── eye.h/.cpp         olho da GLaDOS no OLED

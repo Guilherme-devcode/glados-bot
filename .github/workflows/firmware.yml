@@ -20,6 +20,8 @@ jobs:
         run: pip install platformio pytest
       - name: Compilar para o ESP32-S3
         run: pio run
+      - name: Instalar o mbedtls 2.28 (teste da cadeia TLS no PC)
+        run: sudo apt-get update -q && sudo apt-get install -y -q libmbedtls-dev
       - name: Testes de PC do firmware (olho, ícones, NLU, protocolo da ponte)
         run: bash tests/host/run_all.sh
       - name: Testes do simulador e da personalidade

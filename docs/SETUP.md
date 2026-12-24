@@ -30,9 +30,45 @@ cp config.example.json config.json
 cp firmware/src/secrets.example.h firmware/src/secrets.h
 ```
 
-Preencha Wi-Fi e, se quiser LLM, a chave. **Nunca commite**
-`secrets.h` nem `config.json` — estão no `.gitignore`. Sem eles,
-tudo funciona offline.
+Preencha o Wi-Fi. **Nunca commite** `secrets.h` nem `config.json` —
+estão no `.gitignore`. Sem eles, tudo funciona offline. Não há chave
+de API: a conversa vai pela ponte com o PC (`docs/PONTE.md`).
+
+### Wi-Fi
+
+O robô liga sem esperar a rede. Se ela não vier em 15 s, ou cair
+depois, ele tenta de novo após 1, 2, 4... até 60 s, sozinho, e acerta
+o relógio (NTP) a cada volta. O IP aparece no Serial.
+
+Clima e GitHub usam HTTPS com as raízes da Mozilla embutidas em
+`data/cert/x509_crt_bundle`, e só depois que o relógio acertou. Para
+atualizar as raízes, veja `tools/gen_cert_bundle.py`.
+
+### Avisos de fora (`POST /notify`)
+
+Usa a mesma chave da ponte (`npm run parear` no PC e
+`ponte chave <hex>` no Serial). Sem chave, a porta nem abre. Do PC:
+
+```bash
+python3 tools/notificar.py <ip-do-robo> --icone foguete --texto "deploy ok" --falar
+```
+
+| Resposta | Motivo |
+|---|---|
+| 401 | assinatura errada, ou relógio do PC a mais de 30 s do robô |
+| 405 | só POST; nada vale pela URL |
+| 409 | aviso repetido (cada um tem nonce único) |
+| 429 | mais de 48 avisos na janela de 30 s |
+| 503 | robô sem relógio, sem chave, ou ligado há menos de 30 s |
+
+O conteúdo é assinado, não cifrado: quem está na sua rede consegue ler
+o texto do aviso, mas não consegue forjar nem repetir.
+
+### Watchdog
+
+Se o `loop()` ou a tarefa de rede travar por 10 s, a placa reinicia.
+Código novo que espere mais que isso de propósito deve chamar
+`redeAlimentar()` (`rede.h`).
 
 ## 3. PlatformIO (recomendado)
 
@@ -57,8 +93,6 @@ Monitor Serial em 115200, digite `ajuda`.
 ```bash
 cd simulator
 python3 glados_sim.py
-# com LLM:
-OPENAI_API_KEY=sua_chave python3 glados_sim.py
 ```
 
 ## 6. Testes
@@ -67,4 +101,7 @@ OPENAI_API_KEY=sua_chave python3 glados_sim.py
 python3 -m pytest tests/ -v
 # ou, sem pytest:
 python3 tests/test_offline.py
+
+# firmware no PC (Debian/Ubuntu: apt install g++ openssl libssl-dev libmbedtls-dev)
+bash tests/host/run_all.sh
 ```
