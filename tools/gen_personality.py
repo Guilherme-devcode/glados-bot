@@ -48,15 +48,6 @@ def render_header(data: dict) -> str:
         out.append("};")
         out.append(f"static const int {name}_N = {len(lines)};")
         out.append("")
-    out.append("static const char G_PROMPT_SISTEMA[] = " + c_str(data["prompt_sistema"]) + ";")
-    out.append("")
-    out.append("struct GladosHumor { const char* nome; const char* texto; };")
-    out.append("static const GladosHumor G_HUMOR[] = {")
-    for k, v in data["orientacao_humor"].items():
-        out.append(f"    {{{c_str(k)}, {c_str(v)}}},")
-    out.append("};")
-    out.append(f"static const int G_HUMOR_N = {len(data['orientacao_humor'])};")
-    out.append("")
     out.append("struct GladosBanco { const char* nome; const char* const* linhas; int n; };")
     out.append("static const GladosBanco G_EMOCOES[] = {")
     for e in EMOCOES:

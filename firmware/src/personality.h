@@ -13,25 +13,6 @@
 #include <string.h>
 #include "personality_data.h"
 
-// ---------- prompt de sistema (reserva; a ponte usa a persona dela) ----------
-// O texto do prompt e a orientação por humor vivem em data/personality.json.
-#define GLADOS_SYSTEM_PROMPT G_PROMPT_SISTEMA
-
-static const char* gladosOrientacaoHumor(const char* chave) {
-  for (int i = 0; i < G_HUMOR_N; i++)
-    if (!strcmp(G_HUMOR[i].nome, chave)) return G_HUMOR[i].texto;
-  return G_HUMOR[0].texto;  // neutra
-}
-
-static String gladosBuildPrompt(const char* emocao, int afinidade) {
-  String p(GLADOS_SYSTEM_PROMPT);
-  p += "\n";
-  p += gladosOrientacaoHumor(emocao);
-  if (afinidade > 40) p += String(" ") + gladosOrientacaoHumor("afinidade_alta");
-  else if (afinidade < -10) p += String(" ") + gladosOrientacaoHumor("afinidade_baixa");
-  return p;
-}
-
 // ---------- seleção de frases ----------
 // Sorteia uma frase do banco, sem repetir a anterior (qualquer banco).
 // inline: a "última frase" é uma só para todos os .cpp.

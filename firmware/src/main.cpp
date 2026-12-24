@@ -40,11 +40,25 @@ void setup() {
   falar(gladosSaudacao());
 }
 
+// Microfone manda no rosto; depois, qualquer espera pelo PC. A fala cobre as duas sozinha.
+static EyeActivity atividade() {
+  switch (vozEstado()) {
+    case VozEstado::OUVINDO:
+    case VozEstado::ENVIANDO: return EyeActivity::OUVINDO;
+    case VozEstado::PENSANDO: return EyeActivity::PENSANDO;
+    default: return ponteTrabalhando() ? EyeActivity::PENSANDO : EyeActivity::NENHUMA;
+  }
+}
+
 // Humor -> rosto, olhar e gimbal.
 static void rostoTick(unsigned long agora) {
   emotions.tick(agora);
   // O humor pode mudar sozinho (tédio, esfriar): o rosto acompanha, suave.
   eye.setExpression(emotions.eyeExpression());
+  EyeActivity a = atividade();
+  static EyeActivity antes = EyeActivity::NENHUMA;
+  if (a != antes) { antes = a; eye.setActivity(a); }
+  eye.setAudioLevel(audioNivel());
   eye.tick(agora);
   // Emoção move o olhar (e o gimbal segue o olho)
   int bx = 0, by = 0;

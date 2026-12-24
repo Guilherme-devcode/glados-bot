@@ -85,6 +85,11 @@ int main() {
   CHECA(interpretar("ponte apagar-tudo", acoes).tipo == Cmd::ERRO);
   CHECA(interpretar("ponte testes", {}).tipo == Cmd::ERRO);  // desconectada
 
+  // corte em 400 bytes sem partir letra acentuada
+  CHECA(cortarUtf8("ação", 2) == "a" && cortarUtf8("ação", 3) == "aç" && cortarUtf8("ação", 99) == "ação");
+  Comando lg = interpretar("ponte conversa a" + [] { std::string s; for (int i = 0; i < 300; i++) s += "é"; return s; }(), acoes);
+  CHECA(lg.tipo == Cmd::TAREFA && lg.texto.size() == 399);
+
   if (falhas) { std::printf("%d falha(s)\n", falhas); return 1; }
   std::printf("ponte ok: vetor HMAC igual ao da ponte em Node, comandos e protecoes\n");
   return 0;

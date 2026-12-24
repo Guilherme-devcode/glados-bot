@@ -15,7 +15,7 @@ void vozLigar(const VozTransporte& t) { transporte = t; }
 
 // ---------- microfone ----------
 #if AUDIO_TEM_MIC
-static const unsigned long PENSANDO_MAX_MS = 30000;
+static const unsigned long PENSANDO_MAX_MS = 75000;  // a ponte dá até 60 s ao STT
 static const unsigned long ECO_MS = 400;  // a sala ainda devolve a voz dela
 
 static vozsessao::Escuta escuta;
@@ -96,7 +96,8 @@ bool vozOuvir() {
   escuta.armar(false);
   audioMicAbrir(true);
   pensandoDesde = 0;
-  Serial.println(F("[voz] pode falar. Fecho sozinha quando voce terminar."));
+  // Só no Serial: em voz alta entraria no microfone.
+  Serial.println(String("[voz] ") + GLADOS_DIZ(G_OUVINDO));
   return true;
 }
 
@@ -147,7 +148,13 @@ bool vozAoReceberJson(const char* tipo, const char* corpo) {
     if (strcmp(sessao, ultimaSessao)) return true;  // resposta de uma escuta velha
     pensandoDesde = 0;
 #endif
-    Serial.println(String("[voz] ouvi: ") + (const char*)(c["texto"] | ""));
+    const char* ouvido = c["texto"] | "";
+    if (*ouvido) Serial.println(String("[voz] ouvi: ") + ouvido);
+#if VOZ_ESCUTA_CONTINUA
+    // Texto vazio aqui é conversa de fundo: comentar cada uma seria um inferno.
+#else
+    else falar(GLADOS_DIZ(G_NAO_ENTENDI_AUDIO));
+#endif
   } else if (inicio) {
 #if AUDIO_TEM_MIC
     pensandoDesde = 0;

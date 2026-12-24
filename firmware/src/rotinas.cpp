@@ -1,6 +1,7 @@
 // rotinas.cpp — o que acontece sozinho: ícones, avisos, marcos, pomodoro,
 // reunião, madrugada e falas espontâneas.
 #include "app.h"
+#include "fala.h"
 
 feat::Pomodoro pomo;
 feat::Reuniao reuniao;
@@ -132,7 +133,7 @@ void rotinasTick(unsigned long agora) {
       proximoIdle = agora + 2000;
     }
     if (agora >= proximoIdle) {
-      falar(GLADOS_DIZ(G_IDLE));
+      falarCom(GLADOS_DIZ(G_IDLE), fala::Prioridade::BAIXA);
       eye.setExpression(emotions.eyeExpression());
       proximoIdle = agora + random(90000, 180000);
     }

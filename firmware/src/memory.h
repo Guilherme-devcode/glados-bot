@@ -34,8 +34,6 @@ class GladosMemory {
   void pushTopic(const String& topic);
   String lastTopics() const;
 
-  // Resumo curto para dar contexto ao LLM (sem expor a flash inteira).
-  String contextSummary() const;
 
  private:
   String userName_ = "Guilherme";

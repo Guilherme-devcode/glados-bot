@@ -4,12 +4,8 @@
 #include "app.h"
 #include "nlu.h"
 #include "voice.h"
+#include "voz_cliente.h"
 #include "weather.h"
-#if __has_include("llm_client.h")  // legado: some quando a frente A remover o arquivo
-#include "llm_client.h"
-#define GLADOS_TEM_LLM
-static LlmClient llm;
-#endif
 
 static int brilhoPct = 100;
 static bool acordada = true;  // wake word: "ei glados" acorda; sem ela, escuta igual no Serial
@@ -104,7 +100,7 @@ void responder(const String& entradaOriginal) {
     return;
   }
 
-  // 0) NLU local: entende frase livre em português, sem LLM e sem rede.
+  // 0) NLU local: entende frase livre em português, sem rede e sem PC.
   {
     nlu::Resultado nr;
     if (nlu::entender(entrada.c_str(), OfflineAssistant::contexto(), nr)) {
@@ -142,28 +138,12 @@ void responder(const String& entradaOriginal) {
       emotions.trigger(EmotionTrigger::INTERACAO);
       memory.recordInteraction(true);
       mostrarIcone("lampada");
-      falar(GLADOS_DIZ(G_PONTE_PENSANDO));
+      falar(gladosEspera());
       return;
     }
   }
 
-#ifdef GLADOS_TEM_LLM
-  // 3) LLM direto (legado, compatível com OpenAI), se configurado
-  if (llm.configured()) {
-    String r = llm.ask(entrada,
-                       gladosBuildPrompt(emotions.name(), memory.affinity()),
-                       memory.contextSummary());
-    if (r.length() > 0) {
-      emotions.trigger(EmotionTrigger::INTERACAO);
-      memory.recordInteraction(true);
-      falar(r);
-      return;
-    }
-    // LLM falhou: cai para o offline, sem avisar o usuário com erro técnico.
-  }
-#endif
-
-  // 4) Fallback offline: reação de dev (bug, git, deploy...) se houver,
+  // 3) Fallback offline: reação de dev (bug, git, deploy...) se houver,
   // senão "não sei" no tom dela.
   emotions.trigger(EmotionTrigger::INTERACAO);
   memory.recordInteraction(true);
@@ -198,12 +178,17 @@ static int pptIndice(const String& w) {
   return -1;
 }
 
-static bool falarClima() {
-  Clima c = weatherFetch();
-  if (!c.ok) return false;
+static void dizerClima(const Clima& c) {
   mostrarIcone(feat::iconeClima(c.codigo), String((int)(c.temp + (c.temp >= 0 ? 0.5f : -0.5f))) + " GRAUS");
   falar(gladosFmt(GLADOS_DIZ(G_CLIMA_FMT), String(c.temp, 0) + " graus"));
-  return true;
+}
+
+static bool falarClima() {
+  Clima c = weatherFetch();
+  if (c.ok) { dizerClima(c); return true; }
+  if (!weatherBuscando()) return false;  // sem Wi-Fi: assistente offline
+  mostrarIcone("wifi", "CLIMA");
+  return true;                           // a resposta sai em comandosTick()
 }
 
 // Comandos das funções novas. true se reconheceu.
@@ -282,7 +267,7 @@ void mostrarAjuda() {
   Serial.println(F("que horas sao | que dia e hoje | timer 5 minutos | lembrete <texto>"));
   Serial.println(F("lembre que <chave> é <valor> | o que voce sabe sobre mim"));
   Serial.println(F("meu nome e <nome> | me conta uma piada | quanto e 12 * 8 | clima"));
-  Serial.println(F("ponte | ponte acoes | ponte <acao> [repo] [texto] | ponte nao | ponte ajuda"));
+  Serial.println(F("ponte | ponte acoes | ponte <acao> [repo] [texto] | ponte nao | ponte ajuda | voz | voz bipe"));
 }
 
 void trocarModo() {
@@ -491,6 +476,11 @@ bool processarControle(const String& cmdBaixa) {
 // ---------- Serial ----------
 void comandosTick() {
   (void)acordada;
+  Clima clima;
+  if (weatherTake(clima)) {
+    if (clima.ok) dizerClima(clima);
+    else falar(GLADOS_DIZ(G_CLIMA_ERRO));
+  }
   if (Serial.available()) {
     String linha = Serial.readStringUntil('\n');
     linha.trim();
@@ -505,6 +495,9 @@ void comandosTick() {
         String r;
         if (!ponte.comandoSerial(linha, r)) falar(GLADOS_DIZ(G_PONTE_SO_BOTAO));  // "ponte sim"
         else if (r.length()) Serial.println(r);
+      } else if (baixa == "voz" || baixa.startsWith("voz ")) {
+        String r;
+        Serial.println(vozComandoSerial(baixa, r) ? r : String("use: voz | voz bipe"));
       } else if (!processarControle(baixa)) {
         responder(linha);
       }

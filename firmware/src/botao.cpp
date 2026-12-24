@@ -1,9 +1,10 @@
-// botao.cpp — BOOT (tapinha, troca de modo, confirmação da ponte) e gesto.
+// botao.cpp — BOOT (tapinha, duplo toque, troca de modo, confirmação da ponte) e gesto.
+// Quem distingue os toques é o toque.h (testado no PC); aqui só se decide o que fazer.
 #include "app.h"
+#include "toque.h"
+#include "voz_cliente.h"
 
-static unsigned long botaoInicio = 0;
-static bool botaoSegurando = false;
-static bool botaoLongoFeito = false;
+static toque::Detector detector;
 
 static void tapinha() {
   if (memory.affinity() > 20) {
@@ -25,11 +26,8 @@ void botaoBegin() {
 }
 
 void botaoTick(unsigned long agora) {
-  // Botão BOOT: toque curto = tapinha; segurar 2 s = troca de modo
-  if (digitalRead(BUTTON_PIN) == LOW) {
-    if (!botaoSegurando) { botaoSegurando = true; botaoInicio = agora; botaoLongoFeito = false; }
-    else if (!botaoLongoFeito && agora - botaoInicio > BUTTON_HOLD_MS) {
-      botaoLongoFeito = true;
+  switch (detector.tick(digitalRead(BUTTON_PIN) == LOW, agora, ponte.aguardandoConfirmacao())) {
+    case toque::Ev::LONGO:
       if (ponte.aguardandoConfirmacao()) {
         // Única forma de aprovar uma tarefa que altera arquivos no PC.
         ponte.aprovar();
@@ -38,18 +36,20 @@ void botaoTick(unsigned long agora) {
       } else {
         trocarModo();
       }
-      delay(500);
-    }
-  } else {
-    // Com um plano esperando o botão, toque curto não vira tapinha (evita confusão).
-    if (botaoSegurando && !botaoLongoFeito && !ponte.aguardandoConfirmacao() &&
-        feat::classificarToque(agora - botaoInicio) == feat::TOQUE_TAPINHA) tapinha();
-    botaoSegurando = false;
+      break;
+    case toque::Ev::DUPLO:
+      if (!vozOuvir()) tapinha();  // sem microfone, dois toques são só carinho repetido
+      break;
+    case toque::Ev::SIMPLES:
+      tapinha();
+      break;
+    default: break;
   }
 
-  // Gesto (se ligado): aceno troca de modo
-  if (GESTURE_PIN >= 0 && digitalRead(GESTURE_PIN) == HIGH) {
+  // Gesto (se ligado): aceno troca de modo; 2 s até valer outro.
+  static unsigned long proximoGesto = 0;
+  if (GESTURE_PIN >= 0 && agora >= proximoGesto && digitalRead(GESTURE_PIN) == HIGH) {
+    proximoGesto = agora + 2000;
     trocarModo();
-    delay(500);
   }
 }

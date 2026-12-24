@@ -1,7 +1,13 @@
 // ponte_ui.cpp — eventos da ponte com o PC viram ícone, emoção e fala.
 #include "app.h"
+#include "fala.h"
 
 // ---------- ponte com o PC ----------
+static bool trabalhando = false;
+static String faseMostrada;
+
+bool ponteTrabalhando() { return trabalhando; }
+
 static void emocaoDeTexto(const String& e) {
   if (e == "FELIZ") emotions.setEmotion(Emotion::FELIZ);
   else if (e == "BRAVA") emotions.setEmotion(Emotion::BRAVA);
@@ -13,6 +19,9 @@ static void emocaoDeTexto(const String& e) {
 }
 
 static void tratarPonte(const PonteEvento& ev) {
+  // Conectada não mexe: a ponte pode reconectar e seguir. Nos outros, só estes dois são trabalho.
+  if (ev.tipo != PonteEventoTipo::CONECTADA)
+    trabalhando = ev.tipo == PonteEventoTipo::ACEITA || ev.tipo == PonteEventoTipo::PROGRESSO;
   switch (ev.tipo) {
     case PonteEventoTipo::CONECTADA:
       Serial.println(String("Ponte conectada: ") + ev.texto + " acoes. Digite 'ponte acoes'.");
@@ -22,17 +31,23 @@ static void tratarPonte(const PonteEvento& ev) {
       Serial.println(F("Ponte desconectada. Tentando de novo a cada 5 s."));
       break;
     case PonteEventoTipo::ACEITA:
+      faseMostrada = "";
       mostrarIcone("engrenagem", "TAREFA");
       break;
     case PonteEventoTipo::PROGRESSO:
-      if (!eye.iconActive()) { String f = ev.texto; f.toUpperCase(); mostrarIcone(ev.icone.c_str(), f); }
+      // Ícone só quando a fase muda; senão ele cobriria o olho pensando o tempo todo.
+      if (ev.texto != faseMostrada && !eye.iconActive()) {
+        faseMostrada = ev.texto;
+        String f = ev.texto; f.toUpperCase(); mostrarIcone(ev.icone.c_str(), f);
+      }
       break;
     case PonteEventoTipo::CONFIRMAR:
       emotions.trigger(EmotionTrigger::NOVIDADE);
       mostrarIcone("alerta", "SEGURE BOOT");
       Serial.println(String("[ponte] ") + ev.acao + (ev.repo.length() ? String(" em " + ev.repo) : String("")) + ": " + ev.texto);
-      falar(ev.texto);
-      falar(GLADOS_DIZ(G_PONTE_CONFIRMAR));
+      // ALTA: passa na frente de qualquer conversa, porque o plano tem prazo.
+      falarCom(ev.texto, fala::Prioridade::ALTA);
+      falarCom(GLADOS_DIZ(G_PONTE_CONFIRMAR), fala::Prioridade::ALTA);
       break;
     case PonteEventoTipo::FIM:
       emotions.trigger(ev.sucesso ? EmotionTrigger::SUCESSO : EmotionTrigger::FALHA);

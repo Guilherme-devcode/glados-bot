@@ -20,6 +20,8 @@
 #include <time.h>
 #include "mbedtls/md.h"
 #include "config.h"
+#include "rede.h"
+#include "voz_cliente.h"
 
 static WebSocketsClient ws;
 static Ponte* self = nullptr;
@@ -30,9 +32,16 @@ static void aoEventoWs(WStype_t tipo, uint8_t* dados, size_t n) {
     case WStype_CONNECTED: self->aoConectar(); break;
     case WStype_DISCONNECTED: self->aoDesconectar(); break;
     case WStype_TEXT: self->aoReceber((const char*)dados, n); break;
+    case WStype_BIN: self->aoReceberBinario(dados, n); break;
     default: break;
   }
 }
+
+// ---------- voz: ligação com voz_cliente.cpp ----------
+static bool vozPronta() { return self && self->pronta(); }
+static bool vozJson(const char* tipo, const char* dados) { return self && self->enviarVoz(tipo, dados); }
+static bool vozBinario(const uint8_t* b, size_t n) { return self && self->enviarBinario(b, n); }
+static bool vozHmac(const uint8_t* b, size_t n, uint8_t s[32]) { return self && self->hmacBruto(b, n, s); }
 
 // ---------- NVS ----------
 void Ponte::carregar() {
@@ -49,6 +58,12 @@ void Ponte::carregar() {
 void Ponte::begin() {
   self = this;
   carregar();
+  VozTransporte t;
+  t.pronta = vozPronta;
+  t.enviarJson = vozJson;
+  t.enviarBinario = vozBinario;
+  t.hmac = vozHmac;
+  vozLigar(t);
   if (!chaveOk_) {
     Serial.println(F("Ponte: sem chave. No PC rode 'npm run parear' e digite aqui 'ponte chave <hex>'."));
   }
@@ -70,6 +85,7 @@ void Ponte::descobrir(unsigned long agora) {
   if (!mdnsIniciado_) return;
   // Bloqueia até ~3 s; por isso só a cada 30 s e só enquanto não achou a ponte.
   int n = MDNS.queryService("glados-ponte", "tcp");
+  redeAlimentar();
   if (n <= 0) return;
 #if ESP_ARDUINO_VERSION_MAJOR >= 3
   host_ = MDNS.address(0).toString();
@@ -91,13 +107,13 @@ void Ponte::iniciarWs() {
 }
 
 void Ponte::tick(unsigned long agora) {
-  if (!chaveOk_ || WiFi.status() != WL_CONNECTED) return;
+  if (!chaveOk_ || !redeConectada()) return;
   if (!iniciado_) {
     if (host_.length() == 0) descobrir(agora);
     if (host_.length() == 0) return;
     iniciarWs();
   }
-  ws.loop();
+  if (vozPodeReceber()) ws.loop();  // alto-falante cheio: o TCP segura a ponte por ~40 ms
   if (aguardando_ && (long)(agora - prazoConfirmacao_) > 0) {
     Serial.println(F("Ponte: tempo de confirmacao acabou; plano recusado."));
     recusar();
@@ -115,6 +131,7 @@ void Ponte::aoDesconectar() {
   conectada_ = false;
   pronta_ = false;
   aguardando_ = false;
+  vozAoDesconectar();
   if (estava) {
     PonteEvento ev;
     ev.tipo = PonteEventoTipo::DESCONECTADA;
@@ -129,6 +146,23 @@ void Ponte::hmacHex(const std::string& texto, char out[65]) const {
   mbedtls_md_hmac(info, chave_, ponteproto::CHAVE_BYTES, (const unsigned char*)texto.data(), texto.size(), mac);
   std::string h = ponteproto::paraHex(mac, 32);
   memcpy(out, h.c_str(), 65);
+}
+
+bool Ponte::hmacBruto(const uint8_t* dados, size_t n, uint8_t saida[32]) const {
+  if (!chaveOk_) return false;
+  const mbedtls_md_info_t* info = mbedtls_md_info_from_type(MBEDTLS_MD_SHA256);
+  return mbedtls_md_hmac(info, chave_, ponteproto::CHAVE_BYTES, dados, n, saida) == 0;
+}
+
+bool Ponte::enviarVoz(const char* tipo, const char* dadosJson) {
+  return pronta_ && strncmp(tipo, "voz.", 4) == 0 && enviar(tipo, dadosJson);
+}
+
+bool Ponte::enviarBinario(const uint8_t* dados, size_t n) { return pronta_ && ws.sendBIN(dados, n); }
+
+// O quadro binário traz a própria assinatura; quem confere é a sessão de fala.
+void Ponte::aoReceberBinario(const uint8_t* dados, size_t n) {
+  if (pronta_) vozAoReceberBinario(dados, n);
 }
 
 bool Ponte::enviar(const char* tipo, const String& dadosJson) {
@@ -177,6 +211,8 @@ void Ponte::aoReceber(const char* dados, size_t n) {
   bool ehOla = strcmp(tipo, "ola.ok") == 0;
   if (!ehOla && !ponteproto::relogioOk(ts, agoraS())) { Serial.println(F("Ponte: relogio fora da janela.")); return; }
   if (!guarda_.registrar(nonce)) { Serial.println(F("Ponte: mensagem repetida descartada.")); return; }
+
+  if (vozAoReceberJson(tipo, corpo)) return;  // voz.* e fala.*
 
   JsonDocument c;
   if (deserializeJson(c, corpo)) return;
@@ -257,7 +293,7 @@ String Ponte::pedir(const String& acao, const String& repo, const String& texto)
   c["id"] = id;
   c["acao"] = acao;
   if (repo.length()) c["repo"] = repo;
-  if (texto.length()) c["texto"] = texto.substring(0, 400);
+  if (texto.length()) c["texto"] = ponteproto::cortarUtf8(texto.c_str(), ponteproto::TEXTO_MAX);
   String d;
   serializeJson(c, d);
   return enviar("tarefa", d) ? id : String("");

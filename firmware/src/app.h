@@ -4,7 +4,7 @@
 //   comandos.cpp  Serial, comandos de controle, NLU e responder()
 //   botao.cpp     BOOT (tapinha, modo, confirmação da ponte) e gesto
 //   ponte_ui.cpp  eventos da ponte viram rosto e fala
-//   fala.cpp      falar() e animação durante a fala
+//   fala.cpp      falar() sem travar o loop (fila; ver fala.h)
 //   rotinas.cpp   ícones, pomodoro, reunião, madrugada, falas espontâneas
 #include <Arduino.h>
 #include <Adafruit_SSD1306.h>
@@ -35,7 +35,6 @@ extern Ponte ponte;  // tarefas no PC pelo Claude Code (ver ponte.h)
 // ---------- fala.cpp ----------
 void falar(const String& texto);
 void falarAleatoria();
-void animarPor(unsigned long ms);
 void gimbalTick(unsigned long agora);  // move os servos a 50 Hz
 
 // ---------- rotinas.cpp ----------
@@ -62,3 +61,4 @@ void botaoTick(unsigned long agora);
 
 // ---------- ponte_ui.cpp ----------
 void ponteUiTick(unsigned long agora);
+bool ponteTrabalhando();  // tarefa em andamento no PC, sem esperar o botão

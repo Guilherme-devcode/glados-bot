@@ -18,6 +18,15 @@ namespace ponteproto {
 constexpr int VERSAO = 1;
 constexpr long long JANELA_S = 30;
 constexpr size_t CHAVE_BYTES = 32;
+constexpr size_t TEXTO_MAX = 400;  // bytes do pedido em UTF-8
+
+/** Corta em até `max` bytes sem partir um caractere: UTF-8 inválido derruba o WebSocket. */
+inline std::string cortarUtf8(std::string s, size_t max) {
+  if (s.size() <= max) return s;
+  while (max > 0 && ((unsigned char)s[max] & 0xC0) == 0x80) max--;
+  s.resize(max);
+  return s;
+}
 
 inline std::string textoAssinado(int v, const std::string& tipo, long long ts,
                                  const std::string& nonce, const std::string& dados) {
@@ -198,8 +207,7 @@ inline Comando interpretar(const std::string& linha, const std::vector<AcaoInfo>
   }
   if (!resto.empty() && !a->texto) { c.erro = "a acao " + a->nome + " nao aceita texto"; return c; }
   if (resto.empty() && a->texto) { c.erro = "diga o que quer depois de " + a->nome; return c; }
-  if (resto.size() > 400) resto.resize(400);
-  c.texto = resto;
+  c.texto = cortarUtf8(resto, TEXTO_MAX);
   c.tipo = Cmd::TAREFA;
   return c;
 }
