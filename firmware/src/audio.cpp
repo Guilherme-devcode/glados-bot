@@ -1,5 +1,5 @@
 // audio.cpp — captura e reprodução I2S com o driver legado (core 2.0.17, ESP-IDF 4.4).
-// NÃO testado em placa: os pinos do kit ainda não foram confirmados (docs/VOZ.md).
+// NÃO testado em placa. Pinos do diagrama da LAFVIN, em config.h.
 //
 // Tudo anda em quadros estéreo de 32 bits: é o que microfones tipo INMP441 pedem, e
 // amplificadores tipo MAX98357A aceitam. O mic lê um canal só; o alto-falante recebe
@@ -9,6 +9,8 @@
 #include "config.h"
 #include "audio_buffer.h"
 #include "audio_pinos.h"
+
+static volatile int volume = AUDIO_VOLUME;
 
 #if AUDIO_TEM_MIC || AUDIO_TEM_SPK
 #include <driver/i2s.h>
@@ -113,9 +115,10 @@ static void tarefaSpk(void*) {
       }
     }
     size_t n = tocando ? bufSpk.ler(pcm, BLOCO) : 0;
-    nivelSpk = n ? audiobuf::nivelDeRms(audiobuf::rms(pcm, n)) * (AUDIO_VOLUME / 100.0f) : 0;
+    const int vol = volume;
+    nivelSpk = n ? audiobuf::nivelDeRms(audiobuf::rms(pcm, n)) * (vol / 100.0f) : 0;
     for (size_t i = 0; i < (size_t)BLOCO; i++) {
-      int32_t v = i < n ? ((int32_t)pcm[i] * AUDIO_VOLUME / 100) * 65536 : 0;
+      int32_t v = i < n ? ((int32_t)pcm[i] * vol / 100) * 65536 : 0;
       cru[2 * i] = cru[2 * i + 1] = v;
     }
     size_t foi = 0;
@@ -141,7 +144,8 @@ void audioBegin() {
       AUDIO_SPK_DIN_PIN,
 #endif
   };
-  static const int outros[] = {OLED_SDA_PIN, OLED_SCL_PIN, SERVO_PAN_PIN, SERVO_TILT_PIN, BUTTON_PIN, GESTURE_PIN};
+  static const int outros[] = {OLED_SDA_PIN,    OLED_SCL_PIN,    SERVO_PAN_PIN,  SERVO_TILT_PIN,  BUTTON_PIN,
+                               GESTURE_SDA_PIN, GESTURE_SCL_PIN, BUTTON_UP_PIN, BUTTON_DOWN_PIN, RGB_LED_PIN};
   int ruim = audiopinos::conflito(pinos, sizeof pinos / sizeof *pinos, outros, sizeof outros / sizeof *outros);
   if (ruim >= 0) {
     Serial.print(F("Audio: desligado. Conflito no GPIO "));
@@ -197,6 +201,12 @@ float audioNivel() { return 0.0f; }
 bool audioMicOk() { return false; }
 bool audioSpkOk() { return false; }
 #endif
+
+int audioVolume() { return volume; }
+void audioMudarVolume(int passo) {
+  int v = volume + passo;
+  volume = v < 0 ? 0 : v > 100 ? 100 : v;
+}
 
 #if AUDIO_TEM_MIC
 void audioMicAbrir(bool aberto) { micAberto = aberto && micOk; }

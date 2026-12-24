@@ -70,13 +70,16 @@ static void testeBuffer() {
 
 static void testePinos() {
   int outros[] = {8, 9, 5, 6, 0, -1};
-  int compacta[] = {5, 4, 6, 15, 16, 7};  // bread-compact-wifi do xiaozhi: bate nos servos
+  int compacta[] = {5, 4, 6, 15, 16, 7};  // bate nos servos de `outros`
+  int kit[] = {13, 14, 11, 12, 0, 41, 42, 40, 39, 48}, psram[] = {4, 5, 35};
   int livre[] = {2, 1, 42, 40, 41, 39};
   int repetido[] = {2, 1, 2}, flash[] = {2, 1, 30}, usb[] = {19, 1, 2};
   CHECA(audiopinos::conflito(compacta, 6, outros, 6) == 5);
   CHECA(audiopinos::conflito(livre, 6, outros, 6) == -1);
   CHECA(audiopinos::conflito(repetido, 3, outros, 6) == 2);
   CHECA(audiopinos::conflito(flash, 3, outros, 6) == 30);
+  CHECA(audiopinos::conflito(compacta, 6, kit, 10) == -1);  // pinos do robô LAFVIN (config.h)
+  CHECA(audiopinos::conflito(psram, 3, kit, 10) == 35);
   CHECA(audiopinos::conflito(usb, 3, outros, 6) == 19);
 }
 

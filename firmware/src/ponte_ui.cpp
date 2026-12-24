@@ -65,8 +65,18 @@ static void tratarPonte(const PonteEvento& ev) {
   eye.setExpression(emotions.eyeExpression());
 }
 
+// LED da placa: âmbar piscando enquanto um plano espera o BOOT.
+static void ledTick(unsigned long agora) {
+  static bool aceso = true;  // apaga na primeira volta
+  bool acender = ponte.aguardandoConfirmacao() && (agora / 500) % 2 == 0;
+  if (acender == aceso) return;
+  aceso = acender;
+  neopixelWrite(RGB_LED_PIN, aceso ? RGB_LED_BRILHO : 0, aceso ? RGB_LED_BRILHO * 6 / 10 : 0, 0);
+}
+
 void ponteUiTick(unsigned long agora) {
   ponte.tick(agora);
+  ledTick(agora);
   PonteEvento ev;
   while (ponte.take(ev)) tratarPonte(ev);
 }

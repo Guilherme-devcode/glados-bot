@@ -10,6 +10,7 @@ Conferidas em 24/12/2026 no arquivo de licença de cada item, salvo indicação.
 | Adafruit SSD1306 2.5.13, Adafruit GFX 1.12.1 | tela | BSD |
 | Adafruit BusIO 1.17.0 | dependência das duas | MIT |
 | ArduinoJson 7.4.1 | JSON | MIT |
+| RevEng PAJ7620 1.5.0 | sensor de gestos | MIT |
 | **ESP32Servo 3.0.6** | servos | **LGPL-2.1 ou posterior** (cabeçalho e README) |
 | **WebSockets 2.6.1** (links2004) | ponte | **LGPL-2.1** |
 | Arduino core ESP32 2.0.17 e ESP-IDF 4.4, com Mbed TLS e driver I2S | base | não conferidas aqui item por item |

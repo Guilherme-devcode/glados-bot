@@ -32,12 +32,13 @@ microfone e uma para o alto-falante. Só trocam dados por filas ou buffers de ta
 | `main.cpp` | Só `setup()`/`loop()`: cria os objetos e chama `xxxBegin()`/`xxxTick()`. |
 | `app.h` | Estado e funções compartilhados entre os módulos abaixo. |
 | `comandos.cpp` | Serial, comandos de controle, NLU e `responder()`. |
-| `botao.cpp` | BOOT (tapinha, modo, confirmação da ponte) e gesto. |
+| `botao.cpp` | BOOT (tapinha, voz, modo, confirmação da ponte), UP/DOWN (volume) e gestos. |
+| `gesto.h/.cpp`, `gesto_logic.h` | Sensor PAJ7620U2. Gesto nunca aprova tarefa. |
 | `fala.h/.cpp`, `fala_fila.h` | `falar()` põe numa fila por prioridade; o áudio da ponte se junta à fala da vez. |
 | `toque.h` | Toque, duplo toque e segurar 2 s. Duplo toque nunca aprova. |
 | `rotinas.cpp` | Ícones, avisos, marcos, pomodoro, reunião, madrugada, falas sozinha. |
 | `ponte.h/.cpp`, `ponte_proto.h` | WebSocket, mDNS, NVS e assinatura das mensagens. |
-| `ponte_ui.cpp` | Eventos da ponte com o PC viram ícone, emoção e fala. |
+| `ponte_ui.cpp` | Eventos da ponte com o PC viram ícone, emoção e fala; LED âmbar enquanto um plano espera. |
 | `rede.h/.cpp`, `rede_estado.h` | Wi-Fi assíncrono com espera crescente, NTP e watchdog. |
 | `http_tarefa.h/.cpp`, `http_resposta.h` | HTTPS de saída fora do loop; leitura das respostas. |
 | `tls_raizes.h` | Confere a cadeia TLS contra as raízes embutidas. |
@@ -63,10 +64,8 @@ Os `.h` de lógica pura não usam Arduino e são testados no PC (`tests/host/run
   chave da ponte fica na NVS.
 - **Xiao Zhi não é substituído.** O firmware original do kit continua
   existindo; este repo é um modo alternativo, com voz própria (`docs/VOZ.md`).
-- **Pinout não confirmado.** O anúncio da LAFVIN não publica o
-  pinout. Todos os pinos vivem em `config.h`, com os padrões mais
-  comuns (OLED SDA 8 / SCL 9, 0x3C, servos 5 e 6). O manual do kit
-  é a fonte final — ver `docs/SETUP.md`.
+- **Pinos num lugar só.** `config.h`, pelo diagrama da LAFVIN. Endereço da tela e
+  sentido dos servos não são publicados: confira na placa (`docs/SETUP.md`).
 
 ## Simulador
 

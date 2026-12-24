@@ -1,10 +1,14 @@
-// botao.cpp — BOOT (tapinha, duplo toque, troca de modo, confirmação da ponte) e gesto.
+// botao.cpp — BOOT (tapinha, duplo toque, troca de modo, confirmação da ponte),
+// UP/DOWN (volume) e sensor de gestos.
 // Quem distingue os toques é o toque.h (testado no PC); aqui só se decide o que fazer.
 #include "app.h"
+#include "audio.h"
+#include "gesto.h"
 #include "toque.h"
 #include "voz_cliente.h"
 
 static toque::Detector detector;
+static SensorGesto sensorGesto;
 
 static void tapinha() {
   if (memory.affinity() > 20) {
@@ -22,7 +26,29 @@ static void tapinha() {
 
 void botaoBegin() {
   pinMode(BUTTON_PIN, INPUT_PULLUP);
-  if (GESTURE_PIN >= 0) pinMode(GESTURE_PIN, INPUT);
+  pinMode(BUTTON_UP_PIN, INPUT_PULLUP);
+  pinMode(BUTTON_DOWN_PIN, INPUT_PULLUP);
+  if (GESTURE_ENABLED && !sensorGesto.begin())
+    Serial.println(F("Sensor de gestos PAJ7620 nao respondeu (SDA 41 / SCL 42). Sigo sem gestos."));
+}
+
+// Um passo ao apertar e outro a cada 300 ms segurando.
+static void volumeTick(unsigned long agora) {
+  static unsigned long proximo = 0;
+  static bool antes = false;
+  int passo = (digitalRead(BUTTON_UP_PIN) == LOW ? 10 : 0) - (digitalRead(BUTTON_DOWN_PIN) == LOW ? 10 : 0);
+  if (!passo) {
+    if (antes) proximo = agora + 30;  // contato instável ao soltar
+    antes = false;
+    return;
+  }
+  if ((long)(agora - proximo) < 0) return;
+  antes = true;
+  proximo = agora + 300;
+  if (!audioSpkOk()) return;
+  audioMudarVolume(passo);
+  // Com um plano na tela, o aviso SEGURE BOOT não pode sumir.
+  if (!ponte.aguardandoConfirmacao()) mostrarIcone("musica", String("VOL ") + audioVolume());
 }
 
 void botaoTick(unsigned long agora) {
@@ -46,10 +72,13 @@ void botaoTick(unsigned long agora) {
     default: break;
   }
 
-  // Gesto (se ligado): aceno troca de modo; 2 s até valer outro.
-  static unsigned long proximoGesto = 0;
-  if (GESTURE_PIN >= 0 && agora >= proximoGesto && digitalRead(GESTURE_PIN) == HIGH) {
-    proximoGesto = agora + 2000;
-    trocarModo();
+  volumeTick(agora);
+
+  // Gesto nunca aprova tarefa da ponte: isso é só segurar o BOOT.
+  switch (sensorGesto.tick(agora)) {
+    case gesto::Acao::TROCAR_MODO: trocarModo(); break;
+    case gesto::Acao::CONCORDAR: gimbal.gesture(GimbalGesture::CONCORDAR); break;
+    case gesto::Acao::CURIOSA: gimbal.gesture(GimbalGesture::CURIOSA); break;
+    case gesto::Acao::NADA: break;
   }
 }

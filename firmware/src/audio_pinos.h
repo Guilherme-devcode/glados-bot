@@ -3,11 +3,11 @@
 
 namespace audiopinos {
 
-/** GPIO que existe no ESP32-S3 e não é da flash (26-32), do BOOT (0) nem do USB (19/20). */
+/** GPIO que existe no ESP32-S3 e não é da flash (26-32), da PSRAM octal do N16R8 (33-37), do BOOT (0) nem do USB (19/20). */
 inline bool utilizavel(int p) {
   if (p < 1 || p > 48) return false;
   if (p == 19 || p == 20) return false;
-  if (p >= 22 && p <= 32) return false;  // 22-25 não existem; 26-32 são da flash
+  if (p >= 22 && p <= 37) return false;  // 22-25 não existem; 26-37 são da flash e da PSRAM
   return true;
 }
 

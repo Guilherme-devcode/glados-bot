@@ -63,7 +63,7 @@ guarda no PC.
 Ações que alteram arquivos (por exemplo `corrigir-testes`) rodam em duas etapas:
 
 1. A ponte roda o Claude **só com leitura** e manda o plano.
-2. O robô mostra o ícone de alerta com `SEGURE BOOT`, fala o plano e espera.
+2. O robô mostra o ícone de alerta com `SEGURE BOOT`, pisca o LED em âmbar, fala o plano e espera.
 3. **Segure o BOOT por 2 s** para aprovar. `ponte nao` ou esperar o tempo acabar recusa.
 4. Aprovado, a ponte retoma a mesma sessão com as ferramentas de edição.
 

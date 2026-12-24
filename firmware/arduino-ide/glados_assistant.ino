@@ -27,19 +27,22 @@
 #include <ESP32Servo.h>
 
 // ---------- CONFIGURAÇÃO (ajuste aqui) ----------
-#define OLED_SDA_PIN   8
-#define OLED_SCL_PIN   9
+// Pinos do LAFVIN ESP32-S3 Desktop AI Gimbal Robot (diagrama da LAFVIN).
+// Esta versão de um arquivo só não lê o sensor de gestos PAJ7620 (I2C nos
+// pinos 41/42); a versão PlatformIO lê.
+#define OLED_SDA_PIN   13
+#define OLED_SCL_PIN   14
 #define OLED_ADDR      0x3C
 #define OLED_WIDTH     128
 #define OLED_HEIGHT    64
 
-#define SERVO_PAN_PIN  5    // esquerda / direita
-#define SERVO_TILT_PIN 6    // cima / baixo
+#define SERVO_PAN_PIN  11   // esquerda / direita (ligue a bateria 18650)
+#define SERVO_TILT_PIN 12   // cima / baixo
 #define SERVO_PAN_CENTER  90
 #define SERVO_TILT_CENTER 90
 
 #define BUTTON_PIN     0    // BOOT — segurar 2s troca PET / GLADOS
-#define GESTURE_PIN    -1   // -1 = desativado; ponha o pino do módulo de gestos aqui
+#define GESTURE_PIN    -1   // o sensor do kit é I2C (PAJ7620), não um pino: fica desligado aqui
 
 // ---------- Estado ----------
 Adafruit_SSD1306 display(OLED_WIDTH, OLED_HEIGHT, &Wire, -1);

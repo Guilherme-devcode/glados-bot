@@ -7,6 +7,7 @@ Além do olho, dos ícones e da personalidade, o robô faz isto. Tudo funciona o
 | **Pomodoro** | `pomodoro 25 5` / `pomodoro` / `pomodoro parar` | Ícone de timer, sino e café; a cada 4 focos vem pausa longa (15 min) |
 | **Modo reunião** | `reuniao 30` / `reuniao fim` | Fica quieta (sem fala espontânea nem ícones soltos), olha para baixo; no fim, sino |
 | **Tapinha** | toque curto no botão BOOT (< 0,7 s) | Bronca; se a afinidade passar de 20, coração e aceita. Segurar 2 s ainda troca de modo |
+| **Gestos** | aceno / cima ou baixo / esquerda ou direita | Troca de modo / faz que sim / fica curiosa. Nunca aprova tarefa |
 | **Madrugada** | automático (0h–5h, com hora sincronizada) | Uma vez por noite: lua e "vá dormir" |
 | **Servos expressivos** | automático, junto das emoções | Brava treme, feliz concorda, sonolenta cai, surpresa pula, curiosa inclina |
 | **Jogos** | `jogo dado` · `jogo ppt pedra` · `jogo parimpar par 3` | Ícone com o resultado e zombaria |
@@ -29,7 +30,7 @@ O GitHub Actions roda na nuvem e **não alcança** o IP da sua casa; por isso o 
 
 ## Voz
 
-Duplo toque no BOOT e fale. Precisa da ponte no PC e dos pinos I2S confirmados: veja [VOZ.md](VOZ.md).
+Duplo toque no BOOT e fale. Precisa da ponte no PC: veja [VOZ.md](VOZ.md).
 
 ## Música
 
