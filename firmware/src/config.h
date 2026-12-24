@@ -109,7 +109,62 @@
 // ===== fim da SEÇÃO REDE =====
 
 // ===== SEÇÃO ÁUDIO (frente B) =====
-// Pinos do microfone e do alto-falante I2S entram aqui, só depois de confirmados.
+// Pinos do I2S. O do kit LAFVIN NÃO foi confirmado: -1 = áudio desligado, e o resto
+// funciona igual. Candidatos e como conferir: docs/VOZ.md. Defina em secrets.h.
+// Não repita os pinos do OLED (8/9), dos servos (5/6) nem do BOOT (0): com conflito
+// o áudio não liga e o Serial avisa.
+#ifndef AUDIO_MIC_SCK_PIN
+#define AUDIO_MIC_SCK_PIN -1  // relógio de bit do microfone (SCK/BCLK)
+#endif
+#ifndef AUDIO_MIC_WS_PIN
+#define AUDIO_MIC_WS_PIN -1   // WS/LRCK do microfone
+#endif
+#ifndef AUDIO_MIC_SD_PIN
+#define AUDIO_MIC_SD_PIN -1   // dados do microfone para o ESP32
+#endif
+#ifndef AUDIO_SPK_BCLK_PIN
+#define AUDIO_SPK_BCLK_PIN -1 // relógio de bit do amplificador (ignorado em full-duplex)
+#endif
+#ifndef AUDIO_SPK_LRC_PIN
+#define AUDIO_SPK_LRC_PIN -1  // LRC/WS do amplificador (ignorado em full-duplex)
+#endif
+#ifndef AUDIO_SPK_DIN_PIN
+#define AUDIO_SPK_DIN_PIN -1  // dados do ESP32 para o amplificador
+#endif
+// 1 = microfone e amplificador dividem SCK e WS numa porta só (usa os pinos MIC_SCK/MIC_WS).
+#ifndef AUDIO_I2S_DUPLEX
+#define AUDIO_I2S_DUPLEX 0
+#endif
+// Canal do microfone: 0 = esquerdo (L/R no GND), 1 = direito (L/R no 3V3).
+#ifndef AUDIO_MIC_CANAL_DIREITO
+#define AUDIO_MIC_CANAL_DIREITO 0
+#endif
+// Ganho do microfone: deslocamento de 32 para 16 bits. 16 = sem ganho; cada 1 a menos dobra.
+#ifndef AUDIO_MIC_DESLOC
+#define AUDIO_MIC_DESLOC 13
+#endif
+#ifndef AUDIO_VOLUME
+#define AUDIO_VOLUME 70  // alto-falante, 0 a 100
+#endif
+// Buffers fixos em amostras (potência de 2; 16384 = 1 s = 32 KB de RAM cada).
+#ifndef AUDIO_MIC_BUFFER
+#define AUDIO_MIC_BUFFER 16384
+#endif
+#ifndef AUDIO_SPK_BUFFER
+#define AUDIO_SPK_BUFFER 16384
+#endif
+// Privacidade. 0 = o microfone só abre depois do gatilho (duplo toque no BOOT) e fecha
+// no fim da fala. 1 = fica sempre aberto e manda à ponte cada fala que ouvir, para a
+// palavra de ativação ser reconhecida no PC.
+#ifndef VOZ_ESCUTA_CONTINUA
+#define VOZ_ESCUTA_CONTINUA 0
+#endif
+#define AUDIO_TEM_MIC (AUDIO_MIC_SCK_PIN >= 0 && AUDIO_MIC_WS_PIN >= 0 && AUDIO_MIC_SD_PIN >= 0)
+#if AUDIO_I2S_DUPLEX
+#define AUDIO_TEM_SPK (AUDIO_TEM_MIC && AUDIO_SPK_DIN_PIN >= 0)
+#else
+#define AUDIO_TEM_SPK (AUDIO_SPK_BCLK_PIN >= 0 && AUDIO_SPK_LRC_PIN >= 0 && AUDIO_SPK_DIN_PIN >= 0)
+#endif
 // ===== fim da SEÇÃO ÁUDIO =====
 
 // Botão: toque curto (<0,7 s) = tapinha; segurar 2 s = troca de modo.

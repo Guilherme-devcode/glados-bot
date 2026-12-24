@@ -1,36 +1,19 @@
 #pragma once
-// voice.h — interface de voz da GLaDOS.
+// voice.h — palavras de ativação digitadas no Serial.
 //
-// HOJE: a interface real é o Serial (115200). Você digita como se
-// estivesse falando, e ela responde no Serial. É assim que o modo
-// GLaDOS já funciona, e é assim que o simulador em Python funciona.
+// O Serial (115200) continua sendo a interface que sempre funciona: escreva como se
+// falasse e ela responde. A voz de verdade está em:
+//   audio.*         microfone e alto-falante I2S (desligados até confirmar os pinos)
+//   voz_cliente.*   gatilho, detecção de fala e sessões assinadas com a ponte
+//   docs/VOZ.md     pinos, uso, privacidade e limites
+// Transcrição e voz sintética rodam no PC (glados-assistant), sem serviço pago.
 //
-// TODO — microfone I2S (não implementado, e não finja que está):
-//   O kit usa o assistente Xiao Zhi, com microfone digital e
-//   alto-falante próprios. Para voz de verdade, o caminho é:
-//   1. Confirmar no manual do kit os pinos do microfone I2S
-//      (geralmente INMP441: SCK/WS/SD) e do amplificador/ alto-falante
-//      (geralmente MAX98357A: BCLK/LRC/DIN).
-//   2. Capturar áudio I2S, enviar para um STT (ou usar o pipeline
-//      do Xiao Zhi) e transformar em texto.
-//   3. Passar o texto para GladosAssistant::responder() em main.cpp.
-//   4. Transformar a resposta em áudio com um TTS e tocar no
-//      alto-falante — ou, mais simples, usar a voz do próprio
-//      Xiao Zhi com o prompt da GLaDOS.
-//   Wake word sugerida: "ei GLaDOS" — hoje, basta digitar "ei glados"
-//   no Serial que o main trata como acordar a assistente.
-//
-// TODO — Xiao Zhi:
-//   O firmware original Xiao Zhi do kit não é substituído por este
-//   repositório: este é um modo alternativo. Se quiser manter o
-//   Xiao Zhi e só trocar a personalidade, o ponto de integração é o
-//   prompt de sistema em personality.h (GLADOS_SYSTEM_PROMPT) —
-//   injete-o no pipeline de diálogo do Xiao Zhi, em vez de
-//   reescrever o pipeline de voz inteiro.
+// A palavra de ativação FALADA é reconhecida no PC, e só com VOZ_ESCUTA_CONTINUA = 1.
+// Na placa não há detector (ideias em docs/VOZ.md). A lista abaixo vale para o texto.
 #include <Arduino.h>
 
-static const char* WAKE_WORDS[] = {"ei glados", "glados", "ok glados"};
-static const int NUM_WAKE_WORDS = 3;
+static const char* const WAKE_WORDS[] = {"ei glados", "glados", "ok glados", "oi glados"};
+static const int NUM_WAKE_WORDS = sizeof(WAKE_WORDS) / sizeof(WAKE_WORDS[0]);
 
 inline bool isWakeWord(const String& s) {
   String t = s;
