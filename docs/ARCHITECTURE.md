@@ -4,7 +4,7 @@
 Serial (você digita)
     |
     v
-main.cpp — responder()
+comandos.cpp — responder()
     |-- controle (modo, olhar, piscar, emocao)   -> eye + gimbal + emotions
     |-- "lembre que..." / nome / "o que sabe"   -> memory (Preferences)
     |-- intenção offline                        -> offline_assistant
@@ -30,7 +30,15 @@ falar() -> Serial + eye.setSpeaking() (pupila dilata)
 | `offline_assistant.h/.cpp` | Intenções locais, timer, lembretes, cálculo, clima (stub). |
 | `memory.h/.cpp` | Nome, fatos, preferências, afinidade, tópicos — Preferences/NVS. |
 | `voice.h` | Serial como interface hoje; TODOs de I2S e Xiao Zhi. |
-| `main.cpp` | Setup/loop, Wi-Fi opcional + NTP, botão BOOT, gesto. |
+| `main.cpp` | Só `setup()`/`loop()`: cria os objetos e chama `xxxBegin()`/`xxxTick()`. |
+| `app.h` | Estado e funções compartilhados entre os módulos abaixo. |
+| `comandos.cpp` | Serial, comandos de controle, NLU e `responder()`. |
+| `botao.cpp` | BOOT (tapinha, modo, confirmação da ponte) e gesto. |
+| `fala.cpp` | `falar()` e a animação durante a fala. |
+| `rotinas.cpp` | Ícones, avisos, marcos, pomodoro, reunião, madrugada, falas sozinha. |
+| `ponte_ui.cpp` | Eventos da ponte com o PC viram ícone, emoção e fala. |
+| `rede.h/.cpp` | Wi-Fi e NTP. |
+| `audio.h/.cpp`, `voz_cliente.h/.cpp` | Ganchos da voz (ainda vazios). |
 
 ## Decisões
 
@@ -38,7 +46,7 @@ falar() -> Serial + eye.setSpeaking() (pupila dilata)
   inteira: hora, timer, piada, cálculo, memória e personalidade.
   O LLM é um upgrade, não um requisito.
 - **Falha do LLM é silenciosa.** `llm_client` devolve `""` e o
-  `main.cpp` cai para o offline. O usuário vê uma resposta, não um
+  `comandos.cpp` cai para o offline. O usuário vê uma resposta, não um
   erro de HTTP.
 - **Clima não é inventado.** Sem API de previsão configurada, a
   assistente diz que precisa de internet. Ver `offline_assistant.cpp`.

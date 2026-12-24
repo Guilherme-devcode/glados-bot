@@ -41,6 +41,7 @@
 #define TIMEZONE "America/Fortaleza"
 #define DEFAULT_USER_NAME "Guilherme"
 
+// ===== SEÇÃO REDE (frente A): daqui até o fim do clima =====
 // ---------- Wi-Fi / LLM ----------
 // Os valores reais ficam em secrets.h (copie secrets.example.h).
 // Sem secrets.h, tudo abaixo fica vazio e a assistente funciona
@@ -105,6 +106,12 @@
 #ifndef WEATHER_LON
 #define WEATHER_LON "-40.35"
 #endif
+// ===== fim da SEÇÃO REDE =====
+
+// ===== SEÇÃO ÁUDIO (frente B) =====
+// Pinos do microfone e do alto-falante I2S entram aqui, só depois de confirmados.
+// ===== fim da SEÇÃO ÁUDIO =====
+
 // Botão: toque curto (<0,7 s) = tapinha; segurar 2 s = troca de modo.
 
 // ---------- Ponte com o PC (Claude Code, repositório glados-assistant) ----------

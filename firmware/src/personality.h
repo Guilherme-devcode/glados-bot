@@ -33,7 +33,8 @@ static String gladosBuildPrompt(const char* emocao, int afinidade) {
 
 // ---------- seleção de frases ----------
 // Sorteia uma frase do banco, sem repetir a anterior (qualquer banco).
-static const char* gladosPick(const char* const* bank, int n) {
+// inline: a "última frase" é uma só para todos os .cpp.
+inline const char* gladosPick(const char* const* bank, int n) {
   static const char* ultima = nullptr;
   if (n <= 0) return "";
   const char* r = bank[random(n)];

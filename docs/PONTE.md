@@ -65,7 +65,7 @@ serial, então aprovação só pelo botão físico.
 | --- | --- |
 | `firmware/src/ponte_proto.h` | Partes puras: texto assinado, hex, nonce, comandos do Serial |
 | `firmware/src/ponte.h/.cpp` | Cliente WebSocket, mDNS, NVS, fila de eventos |
-| `firmware/src/main.cpp` | `tratarPonte()`: ícones, fala e emoção; botão; conversa livre |
+| `firmware/src/ponte_ui.cpp`, `botao.cpp`, `comandos.cpp` | `tratarPonte()`: ícones, fala e emoção; botão; conversa livre |
 | `tests/host/ponte_test.cpp` | Testa o protocolo no PC com o mesmo vetor de HMAC da ponte |
 
 ## Limites desta versão
