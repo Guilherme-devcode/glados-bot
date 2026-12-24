@@ -153,13 +153,3 @@ String GladosMemory::lastTopics() const {
   }
   return out;
 }
-
-String GladosMemory::contextSummary() const {
-  String out = "Usuário: " + userName_ + ". Interações: " +
-               String(interactions_) + ". Afinidade: " + String(affinity_) + ".";
-  String facts = allFacts();
-  if (facts.length() > 0) out += " Fatos: " + facts + ".";
-  String topics = lastTopics();
-  if (topics.length() > 0) out += " Últimos assuntos: " + topics + ".";
-  return out;
-}

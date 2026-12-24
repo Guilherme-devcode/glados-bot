@@ -1,5 +1,5 @@
 #pragma once
-// nlu.h — compreensão de frases em português, 100% local (sem LLM, sem rede).
+// nlu.h — compreensão de frases em português, 100% local (sem PC, sem rede).
 //
 // Código puro C++ (sem Arduino): roda no ESP32 e é testado no PC com
 // centenas de frases (tests/host/nlu_test.cpp).

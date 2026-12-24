@@ -13,7 +13,7 @@ De vez em quando o olho pisca, **some** e dá lugar a um ícone animado (agenda,
 | A cada 25 conversas | `trofeu` ("N conversas") |
 | Afinidade passa de 20 | `coracao` |
 | Sozinha, a cada 5–15 min (se estiver quieta) | `sol`/`cafe`/`lua` conforme a hora, ou `lampada`, `estrela`, `musica`… |
-| HTTP `/notify` ou novo PR no GitHub | o ícone pedido / `pr` |
+| `POST /notify` assinado ou novo PR no GitHub | o ícone pedido / `pr` |
 | Serial: `icone <nome> [texto]` | qualquer um |
 
 No modo pet (dois olhinhos) os ícones ficam de fora. Pedidos simultâneos entram numa fila de 4.
@@ -34,12 +34,13 @@ Cada ícone aceita apelidos (`conquista`, `pull`, `calendario`…): veja a segun
 Em `secrets.h`:
 
 ```c
-#define NOTIFY_TOKEN "troque-esta-senha"
 #define GITHUB_REPO  "Guilherme-devcode/glados-bot"   // opcional
 ```
 
+O `POST /notify` só aceita avisos assinados com a chave da ponte (`npm run parear` no PC, `ponte chave <hex>` no robô). O script assina e envia:
+
 ```bash
-curl "http://<ip-do-robo>/notify?token=troque-esta-senha&icon=foguete&text=deploy ok"
+python3 tools/notificar.py <ip-do-robo> --icone foguete --texto "deploy ok"
 ```
 
 Em um workflow do GitHub Actions é a mesma chamada, mas o robô precisa estar acessível na sua rede (Actions roda na nuvem; use um runner local ou um script seu). `GITHUB_REPO` faz o robô consultar os PRs abertos a cada 2 min e mostrar `pr` quando surge um número novo.

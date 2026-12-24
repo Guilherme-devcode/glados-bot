@@ -435,5 +435,5 @@ bool OfflineAssistant::handle(const String& input, String& reply) {
     reply = GLADOS_DIZ(G_BOLO);
     return true;
   }
-  return false;  // não é uma intenção local: main tenta LLM, depois fallback
+  return false;  // não é uma intenção local: comandos.cpp tenta a ponte, depois o fallback
 }

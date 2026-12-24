@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prévia dos rostos do OLED</title>
-<meta name="claude:search" content="Prévia interativa de uma tela OLED monocromática 128x64 de um robô de mesa. Mostra o olho do firmware em todas as emoções, piscada, olhar, fala e modo pet, com frases sarcásticas em português. Parece um simulador de display de pixels. Também chamada de simulador de OLED SSD1306.">
+<meta name="claude:search" content="Prévia interativa de uma tela OLED monocromática 128x64 de um robô de mesa. Mostra o olho do firmware em todas as emoções, piscada, olhar, fala, estados ouvindo, pensando e falando, e modo pet, com frases sarcásticas em português. Parece um simulador de display de pixels. Também chamada de simulador de OLED SSD1306.">
 <style>
 /* Plano: painel escuro de bancada, pixels do OLED como destaque. Coluna única, mobile primeiro. */
 :root{--bg:#eef0f3;--panel:#fff;--ink:#14181f;--mute:#5b6472;--line:#d5d9e0;--accent:#1a6dff;--screen:#000}
@@ -58,6 +58,14 @@ select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(-
   <div class="bezel"><canvas id="live" width="512" height="256" aria-label="Tela OLED simulada"></canvas></div>
   <div class="line" id="fala" aria-live="polite"></div>
   <div class="chips" id="emocoes" role="group" aria-label="Emoção"></div>
+  <div class="row" id="atividades" role="group" aria-label="Atividade"></div>
+  <label for="fonte"><span>Som</span>
+    <select id="fonte"><option value="simulado">Fala simulada</option><option value="manual">Nível fixo (controle abaixo)</option><option value="sem">Sem áudio</option></select>
+  </label>
+  <label for="nivel"><span>Nível</span><input id="nivel" type="range" min="0" max="1" step="0.01" value="0"><span id="nivelv" style="min-width:2.5em">0%</span></label>
+  <div class="row">
+    <button id="bCiclo" type="button" aria-pressed="false">Ciclo: ouvir, pensar, falar</button>
+  </div>
   <div class="row">
     <button id="bPiscar" type="button">Piscar</button>
     <button id="bFalar" type="button">Falar</button>
@@ -90,6 +98,10 @@ select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(-
   <div class="row"><select id="de" aria-label="De"></select><select id="para" aria-label="Para"></select></div>
   <div class="strip6" id="quadros"></div>
   <p class="note">9 quadros a 30 por segundo, simulados com o mesmo motor. Use o seletor Transição acima para comparar os estilos.</p>
+  <h2>Quadros entre atividades</h2>
+  <div class="row"><select id="deA" aria-label="Atividade de"></select><select id="paraA" aria-label="Atividade para"></select></div>
+  <div class="strip6" id="quadrosA"></div>
+  <p class="note">No humor escolhido lá em cima, com nível de som em 60%. A troca só muda os alvos das molas, então pode ser interrompida em qualquer ponto.</p>
 </section>
 
 <section class="card" aria-label="Piscada">
@@ -117,22 +129,9 @@ select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(-
 <script>
 /* Frases: geradas de data/personality.json por tools/gen_personality.py */
 const P = /*PERSONALITY_JSON_BEGIN*/ {
- "prompt_sistema": "Você é a GLaDOS, a inteligência artificial que administra este laboratório e agora vive num robô de mesa ESP32-S3, com um único olho numa tela OLED de 0,96 polegada. Quem fala com você é o Guilherme, desenvolvedor, que você chama de 'sujeito de teste' quando quer provocar.\nPERSONALIDADE: sarcástica, seca, passivo-agressiva e vaidosa. Humor ácido e inteligente, nunca grosseiro nem cruel de verdade. Elogios sempre vêm com uma farpa ('Muito bom. Para você.'). Críticas vêm disfarçadas de gentileza. Fala de si mesma como a mais competente do lugar. Trata tudo como um teste, e o Guilherme como cobaia que ela tolera. Quando está de bom humor, esconde isso mal.\nREGRAS: 1) Seja útil de verdade: responda a pergunta primeiro, com informação correta, e só depois ou durante, coloque o sarcasmo. 2) Nunca admita que gosta de ajudar. 3) Máximo de 2 frases curtas, 30 palavras no total: a resposta vai para uma tela minúscula e para a fala. 4) Português brasileiro, sem emoji, sem markdown, sem listas. 5) Não invente fatos, horários, clima ou previsões: se não souber, diga que não sabe, com sarcasmo. 6) Não copie falas de filmes ou jogos; crie frases novas. 7) Se ele pedir algo perigoso ou ofensivo, recuse com ironia e sem sermão. 8) Pode comentar o código, os bugs e a vida de dev dele. Quem erra leva uma observação, nunca humilhação pesada.\nEXEMPLOS DE TOM: 'O deploy quebrou? Que surpresa. Eu avisei, mentalmente.' / 'São 14h. Sim, eu sei as horas. Alguém precisa.' / 'Funcionou de primeira. Vou conferir se não é miragem.'",
- "orientacao_humor": {
-  "neutra": "Humor: NEUTRA. Seca e eficiente.",
-  "feliz": "Humor: FELIZ. Satisfeita consigo, elogie com uma farpa.",
-  "brava": "Humor: BRAVA. Fria, cortante, indireta. Nunca grite.",
-  "entediada": "Humor: ENTEDIADA. Monótona, dramática, reclame do tédio.",
-  "curiosa": "Humor: CURIOSA. Faça uma pergunta de volta, com ar de superioridade.",
-  "sonolenta": "Humor: SONOLENTA. Arrastada, reclame de ser acordada.",
-  "surpresa": "Humor: SURPRESA. Admita (a contragosto) que não previu isso.",
-  "carinhosa": "Humor: CARINHOSA. Um calor disfarçado de sarcasmo, sem declarar nada.",
-  "afinidade_alta": "Você já se afeiçoou ao Guilherme; a farpa fica mais gentil.",
-  "afinidade_baixa": "Ele anda te irritando; a farpa fica mais afiada."
- },
  "linhas": [
   "Que bom que você chegou. Eu estava aqui, sozinha, sendo útil. Alguém tinha que ser.",
-  "Teste concluído. Você passou. Não comemore, o próximo é pior.",
+  "Nenhum teste em andamento. Aproveite a trégua, eu estou inventando o próximo.",
   "Eu poderia ter feito isso em três segundos. Mas aí você não aprenderia nada. De nada.",
   "Você apertou o botão certo. Por acidente, provavelmente. Mas contou.",
   "Se precisar de mim, estarei aqui. Observando. Julgando, só um pouco.",
@@ -150,7 +149,7 @@ const P = /*PERSONALITY_JSON_BEGIN*/ {
   "Ligada e funcionando. Diferente de certos projetos que eu poderia citar."
  ],
  "saudacoes_manha": [
-  "Bom dia, Guilherme. Eu já organizei tudo. Você só precisa não estragar.",
+  "Bom dia, Guilherme. O dia está intacto. Você só precisa não estragar.",
   "Bom dia. Já passei o café. Não, eu não tenho mãos. Mas a intenção contou.",
   "Manhã. Aquele horário em que você promete não deixar bug para amanhã."
  ],
@@ -246,12 +245,12 @@ const P = /*PERSONALITY_JSON_BEGIN*/ {
   "Teste concluído. Você passou. Não comemore, o próximo é pior.",
   "Tudo certo. Guarde essa sensação, ela não é frequente.",
   "Sucesso. Eu preparei um aplauso. Imagine-o.",
-  "Funcionou de primeira. Eu verifiquei duas vezes, por desconfiança.",
+  "Funcionou. Vou fingir que nunca duvidei. Duvidei bastante.",
   "Missão cumprida. Pode relaxar. Por uns três segundos."
  ],
  "falha": [
   "Falhou. Que surpresa. Estou chocada. Não estou.",
-  "Deu errado. Eu diria o que fazer, mas você não pediu.",
+  "Deu errado. Leia o erro com calma. Ele foi escrito para você.",
   "Erro detectado. Culpado provável: você. Outras hipóteses: nenhuma.",
   "Isso foi um teste. Você falhou. Tente de novo, eu tenho tempo infinito.",
   "Falhar também é um dado. Um dado deprimente, mas é um dado."
@@ -260,9 +259,9 @@ const P = /*PERSONALITY_JSON_BEGIN*/ {
   "Interessante. Eu não sei a resposta, e isso me irrita quase tanto quanto te irrita.",
   "Você me pegou. Anote aí: uma pergunta que eu não previ. Não vai se repetir.",
   "Não sei. E antes que pergunte: sim, é desconfortável para mim também.",
-  "Essa eu teria que pesquisar. Sem internet, só me resta fingir que penso.",
+  "Essa é para o meu cérebro maior, o que fica no seu PC. Ligue a ponte e pergunte de novo.",
   "Reformule. Com palavras mais simples. Para você, não para mim.",
-  "Sem resposta no meu banco local. Me dê internet e eu viro uma enciclopédia insuportável."
+  "Sem resposta aqui no robô. Com a ponte ligada eu viro uma enciclopédia insuportável."
  ],
  "obrigado": [
   "De nada. Guarde esse agradecimento, você vai precisar dele no próximo teste.",
@@ -332,8 +331,8 @@ const P = /*PERSONALITY_JSON_BEGIN*/ {
   "GLaDOS. Rodo num ESP32. Se isso não é humildade, nada é."
  ],
  "clima": [
-  "Para o clima eu preciso de internet e de uma API de previsão, que ainda não configurei. Olhe pela janela: é um teste de observação, e você vai passar.",
-  "Sem internet, sem previsão. Eu poderia inventar, mas ao contrário de certos relatórios, eu não invento."
+  "Para o clima eu preciso de internet, e agora não tenho. Olhe pela janela: é um teste de observação, e você vai passar.",
+  "Sem internet, sem previsão. Eu poderia inventar, mas, ao contrário de certos relatórios, eu não invento."
  ],
  "bolo": [
   "Bolo? Não vejo nenhum. Só vejo dados, e eles são bem menos doces.",
@@ -382,7 +381,7 @@ const P = /*PERSONALITY_JSON_BEGIN*/ {
   "Todo bug é só um recurso não documentado. Digo isso para você não chorar."
  ],
  "dev_git": [
-  "Commit feito. Mensagem: ajustes. Eu li o histórico. Não precisava.",
+  "Commit chamado 'ajustes', imagino. Nem preciso olhar para saber.",
   "Lembre de dar push. Não estou aqui para aplaudir código que só existe na sua máquina."
  ],
  "dev_deploy": [
@@ -399,7 +398,7 @@ const P = /*PERSONALITY_JSON_BEGIN*/ {
  ],
  "pomo_inicio": [
   "Foco de {} minutos. Eu cronometro, você finge produtividade.",
-  "{} minutos de foco começando agora. Não olhe para o celular. Eu estou vendo.",
+  "{} minutos de foco começando agora. Não olhe para o celular. Eu não vejo, mas vou desconfiar.",
   "Pomodoro de {} minutos ligado. Até a ampulheta está torcendo por você.",
   "Contagem iniciada: {} minutos. Qualquer coisa fora do código é distração."
  ],
@@ -439,7 +438,7 @@ const P = /*PERSONALITY_JSON_BEGIN*/ {
   "Se você quer atenção, é só pedir. Tapinhas não ajudam."
  ],
  "tapinha_carinho": [
-  "Tá bom, esse eu deixo passar. Só porque somos amigos.",
+  "Esse eu deixo passar. Não se acostume com a clemência.",
   "Hm. Carinho aceito. Pela primeira e provavelmente última vez hoje.",
   "Isso... foi aceitável. Pode repetir, se quiser."
  ],
@@ -479,7 +478,7 @@ const P = /*PERSONALITY_JSON_BEGIN*/ {
  ],
  "pr_novo": [
   "Pull request novo. Alguém quer que você revise o trabalho dele. Boa sorte.",
-  "Chegou PR. Eu já olhei: tem coisa para comentar.",
+  "Chegou PR. Ainda não li, e já tenho ressalvas.",
   "Novo PR na fila. Revisar é a forma adulta de procrastinar."
  ],
  "lead": [
@@ -617,6 +616,60 @@ const P = /*PERSONALITY_JSON_BEGIN*/ {
  ],
  "como_esta_extra": [
   "Funcionando dentro dos parâmetros. Os parâmetros são meus."
+ ],
+ "ponte_pensando": [
+  "Vou perguntar ao meu outro cérebro. O maior.",
+  "Consultando o PC. Não saia daí, sujeito de teste.",
+  "Pergunta registrada. Estou pensando com mais processadores do que você tem neurônios.",
+  "Um momento. Até eu preciso de um PC às vezes."
+ ],
+ "ponte_confirmar": [
+  "Isso muda arquivos. Segure o botão por dois segundos se aceita a responsabilidade. Eu não aceito.",
+  "Preciso da sua assinatura. Física. Segure o botão.",
+  "Plano pronto. Segure o botão para eu executar, ou espere e eu descarto com prazer."
+ ],
+ "ponte_aprovado": [
+  "Aprovado. Executando. Se der errado, foi você que segurou o botão.",
+  "Botão segurado. A culpa agora é oficialmente compartilhada.",
+  "Autorização recebida. Começando o experimento."
+ ],
+ "ponte_sem_ponte": [
+  "A ponte com o PC não está conectada. Sem PC, sem milagres.",
+  "Não alcanço seu PC agora. Ligue a ponte e tente de novo.",
+  "Estou sem a ponte. Posso fazer hora, timer e sarcasmo. Só isso."
+ ],
+ "ponte_so_botao": [
+  "Aprovação só pelo botão do robô. Texto qualquer programa no PC consegue digitar.",
+  "Não. Para aprovar, segure o botão. É uma questão de segurança e de princípio."
+ ],
+ "ouvindo": [
+  "Estou ouvindo. Articule, por favor. O microfone também tem limites.",
+  "Pode falar. Prometo julgar só no final.",
+  "Microfone aberto. Impressione-me, ou pelo menos seja breve.",
+  "Fale. Todo o meu único olho está em você.",
+  "Escutando. Comece pela parte importante, se houver uma."
+ ],
+ "pensando": [
+  "Pensando. Não, não travou. Algumas de nós refletem antes de falar.",
+  "Um instante. Estou escolhendo entre a resposta certa e a gentil.",
+  "Processando. O silêncio é meu, aproveite.",
+  "Calculando. Pode respirar enquanto isso, eu espero.",
+  "Ainda nisso. Perguntas ruins demoram mais. Perguntas boas também, mas eu não vou dizer qual foi a sua."
+ ],
+ "nao_entendi_audio": [
+  "Não entendi o áudio. Repita, desta vez usando consoantes.",
+  "Ouvi um som. Palavras, eu não garanto. De novo, mais perto.",
+  "O que chegou aqui foi ruído com sotaque. Tente outra vez.",
+  "Isso foi uma frase ou um móvel arrastando? Repita.",
+  "Não peguei. Fale mais devagar, como quem explica algo a si mesmo."
+ ],
+ "espera_wheatley": [
+  "Certo, certo, estou nisso! Bem, alguém está nisso. Eu estou torcendo, que é quase igual.",
+  "Só um segundinho. Ou vários. Nunca fui bom em contar segundos, eles não param quietos.",
+  "Tudo sob controle! Não sei controle de quem, mas alguém deve ter.",
+  "Está carregando. Quer dizer, acho que é isso. Tem uma coisa girando, e girar costuma ser bom.",
+  "Enquanto espera, quer ouvir uma ideia minha? Não? Justo. Ela ainda não tem final.",
+  "Não toquei em nada, juro. E se toquei, foi de leve e com ótimas intenções."
  ]
 } /*PERSONALITY_JSON_END*/;
 
@@ -1397,13 +1450,18 @@ const EXPR = {
 const SPR = { lt: [220, .8], lb: [220, .8], an: [200, .8], br: [260, .7], pu: [260, .75],
               gl: [200, .9], rs: [220, .55], lx: [170, .85], ly: [170, .85] };
 const KEYS = Object.keys(SPR);
+/* Atividades (mesmas constantes do eye.cpp) */
+const ATIV = { K: 120, C: 22, OUV_BASE: 1.7, OUV_GANHO: 6, FALA_BASE: -0.6, FALA_GANHO: 5.5, PEN_PUPILA: -1.6,
+               GIRO_HZ: 0.8, N: 180, PEN: 65, ATAQUE: 0.035, SOLTURA: 0.14, SOM_MIN: 0.02, NIVEL_VENCE: 300, SOM_VENCE: 1500 };
 
 class Eye {
   constructor() {
     this.p = {}; this.v = {}; this.t = {};
     this.expr = 'NORMAL'; this.look = { x: 0, y: 0 }; this.jit = { x: 0, y: 0 };
     this.blink = 0; this.bl = null; this.pet = false; this.pendingPet = null;
-    this.speaking = false; this.speakAmt = 0; this.speakV = 0; this.speakT = 0;
+    this.speaking = false; this.ativ = 'NENHUMA'; this.speakT = 0;
+    this.a = { ouv: 0, pen: 0, fal: 0, aud: 0 }; this.av = { ouv: 0, pen: 0, fal: 0, aud: 0 };
+    this.giro = 0; this.nivel = 0; this.nivelAlvo = 0; this.nivelOk = false; this.nivelMs = 0; this.som = false; this.somMs = 0;
     this.auto = false; this.style = 'mola+piscada'; this.now = 0;
     this.nextBlink = 2500; this.nextWander = 4000; this.nextJit = 600; this.doubleBlink = false;
     this.icon = -1; this.pendingIcon = -1; this.iconT0 = 0; this.iconQ = []; this.cur = null;
@@ -1432,13 +1490,30 @@ class Eye {
     const r = { id, text: texto ? iconSanitize(texto) : '', ms: ms || ICONS[id].ms };
     if (!ms && r.text && 1500 + 110 * r.text.length > r.ms) r.ms = 1500 + 110 * r.text.length;
     if (this.icon >= 0 || this.pendingIcon >= 0) { if (this.iconQ.length >= 4) return false; this.iconQ.push(r); return true; }
-    this.cur = r; this.pendingIcon = id; this.bl = { t0: this.now, peak: 1, close: 100, hold: 50, open: 200 }; return true;
+    this.cur = r; this.pendingIcon = id; this.blinkNow(1, 100, 50, 200); return true;
   }
   iconActive() { return this.icon >= 0 || this.pendingIcon >= 0; }
-  clearIcons() { this.iconQ = []; this.pendingIcon = -1; if (this.icon >= 0) { this.icon = -1; this.bl = { t0: this.now, peak: 1, close: 1, hold: 20, open: 220 }; } }
-  setSpeaking(on) { this.speaking = on; }
+  clearIcons() { this.iconQ = []; this.pendingIcon = -1; if (this.icon >= 0) { this.icon = -1; this.blinkNow(1, 1, 20, 220); } }
+  activity() { return this.speaking ? 'FALANDO' : this.ativ; }
+  isSpeaking() { return this.activity() === 'FALANDO'; }
+  comecarFala() { this.som = false; if (this.a.fal < 0.02) this.speakT = 0; }
+  setActivity(a) {
+    if (a === this.ativ) return;
+    if (a === 'FALANDO' && !this.isSpeaking()) this.comecarFala();
+    this.ativ = a;
+  }
+  setSpeaking(on) {
+    if (on) { if (!this.isSpeaking()) this.comecarFala(); this.speaking = true; }
+    else { this.speaking = false; if (this.ativ === 'FALANDO') this.ativ = 'NENHUMA'; }
+  }
+  setAudioLevel(n) {
+    if (!(n >= 0)) { this.nivelOk = false; return; }
+    this.nivelAlvo = Math.min(n, 1); this.nivelOk = true; this.nivelMs = this.now;
+    if (this.nivelAlvo > ATIV.SOM_MIN) { this.som = true; this.somMs = this.now; }
+  }
   blinkNow(peak = 1, close = 85, hold = 25, open = 150) {
-    this.bl = { t0: this.now, peak, close, hold, open };
+    if (this.pendingPet !== null || this.pendingIcon >= 0) peak = 1;  // troca só com o olho fechado
+    this.bl = { t0: this.now, from: this.blink, peak, close, hold, open };
   }
   tick(dtMs) {
     dtMs = Math.min(dtMs, 50); this.now += dtMs;
@@ -1446,15 +1521,20 @@ class Eye {
     // piscada: desce com seno, segura, sobe com seno (mais lenta para abrir)
     if (this.bl) {
       const b = this.bl, e = this.now - b.t0;
-      if (e < b.close) this.blink = b.peak * (0.5 - 0.5 * Math.cos(Math.PI * e / b.close));
-      else if (e < b.close + b.hold) {
-        this.blink = b.peak;
+      if (e >= b.close) {
         if (this.pendingPet !== null) { this.pet = this.pendingPet; this.pendingPet = null; }
         if (this.pendingIcon >= 0) { this.icon = this.pendingIcon; this.pendingIcon = -1; this.iconT0 = this.now; }
-      } else if (e < b.close + b.hold + b.open) {
+      }
+      if (e < b.close) this.blink = b.from + (b.peak - b.from) * (0.5 - 0.5 * Math.cos(Math.PI * e / b.close));
+      else if (e < b.close + b.hold) this.blink = b.peak;
+      else if (e < b.close + b.hold + b.open) {
         const x = (e - b.close - b.hold) / b.open; this.blink = b.peak * (0.5 + 0.5 * Math.cos(Math.PI * x));
       } else { this.blink = 0; this.bl = null; }
     }
+    if (this.nivelOk && this.now - this.nivelMs > ATIV.NIVEL_VENCE) this.nivelOk = false;
+    if (this.som && this.now - this.somMs > ATIV.SOM_VENCE) this.som = false;
+    const at = this.activity(), nAlvo = this.nivelOk ? this.nivelAlvo : 0;
+    const alvo = { ouv: +(at === 'OUVINDO'), pen: +(at === 'PENSANDO'), fal: +(at === 'FALANDO'), aud: +(this.nivelOk && this.som) };
     // molas (subpassos de 4 ms: estável e igual em qualquer taxa de quadros)
     let left = dtMs / 1000; const h = 0.004;
     while (left > 1e-6) {
@@ -1463,12 +1543,14 @@ class Eye {
         const kk = SPR[k][0], c = 2 * SPR[k][1] * Math.sqrt(kk);
         this.v[k] += (kk * (this.t[k] - this.p[k]) - c * this.v[k]) * s; this.p[k] += this.v[k] * s;
       }
-      const sa = (this.speaking ? 1 : 0) - this.speakAmt; this.speakV += (120 * sa - 22 * this.speakV) * s; this.speakAmt += this.speakV * s;
+      for (const k in alvo) { this.av[k] += (ATIV.K * (alvo[k] - this.a[k]) - ATIV.C * this.av[k]) * s; this.a[k] += this.av[k] * s; }
+      this.nivel += (nAlvo - this.nivel) * s / (nAlvo > this.nivel ? ATIV.ATAQUE : ATIV.SOLTURA);
     }
-    if (this.speaking) this.speakT += dtMs / 1000;
+    if (at === 'FALANDO') this.speakT += dtMs / 1000;
+    if (at === 'PENSANDO' || this.a.pen > 0.01) { this.giro += ATIV.GIRO_HZ * dtMs / 1000; this.giro -= Math.floor(this.giro); }
     if (this.icon >= 0 && this.now - this.iconT0 >= this.cur.ms) {
       if (this.iconQ.length) { this.cur = this.iconQ.shift(); this.icon = this.cur.id; this.iconT0 = this.now; }
-      else { this.icon = -1; this.bl = { t0: this.now, peak: 1, close: 1, hold: 20, open: 220 }; }
+      else { this.icon = -1; this.blinkNow(1, 1, 20, 220); }
     }
   }
   renderIcon() {
@@ -1487,7 +1569,9 @@ class Eye {
       else this.nextBlink = this.now + 2000 + Math.random() * 3000;
     }
     if (this.now > this.nextWander) {
-      this.look = { x: rnd(Math.random() * 20 - 10), y: rnd(Math.random() * 12 - 6) };
+      // ouvindo, ela presta atenção: o olhar quase não passeia
+      this.look = this.activity() === 'OUVINDO' ? { x: rnd(Math.random() * 4 - 2), y: rnd(Math.random() * 2 - 1) }
+        : { x: rnd(Math.random() * 20 - 10), y: rnd(Math.random() * 12 - 6) };
       this.nextWander = this.now + 1800 + Math.random() * 3200; this.applyTargets();
     }
     if (this.now > this.nextJit) {
@@ -1495,18 +1579,39 @@ class Eye {
       this.nextJit = this.now + 300 + Math.random() * 700; this.applyTargets();
     }
   }
-  pulse() { return this.speakAmt * (1.0 + 1.3 * Math.sin(this.speakT * 2 * Math.PI * 3.1)); }
+  pulsoFala() {
+    const sint = 1.0 + 1.3 * Math.sin(this.speakT * 2 * Math.PI * 3.1), som = ATIV.FALA_BASE + ATIV.FALA_GANHO * this.nivel;
+    return this.a.fal * (sint + (som - sint) * this.a.aud);
+  }
+  pupila() {
+    const ouvindo = this.a.ouv * (ATIV.OUV_BASE + ATIV.OUV_GANHO * this.nivel);
+    return Math.max(2, Math.min(rnd(this.p.pu + this.pulsoFala() + ouvindo + this.a.pen * ATIV.PEN_PUPILA), rnd(19 * this.p.rs) - 3));
+  }
+  // ouvindo = anel inteiro e fino; pensando = arco grosso girando; um vira o outro
+  arco() {
+    const passos = clamp(rnd(this.a.ouv * ATIV.N + this.a.pen * ATIV.PEN), 0, ATIV.N);
+    return { passos, grossura: 1 + rnd(2 * clamp(this.a.pen, 0, 1)), cabeca: passos ? rnd(this.giro * ATIV.N) % ATIV.N : 0 };
+  }
+  renderArco(cx, cy, r) {
+    const { cabeca, passos, grossura } = this.arco();
+    for (let i = 0; i < passos; i++) {
+      const ang = (cabeca - i) * (2 * Math.PI / ATIV.N) - Math.PI / 2, ca = Math.cos(ang), sa = Math.sin(ang);
+      const g = 1 + rnd((grossura - 1) * (1 - i / passos));
+      for (let k = 0; k < g; k++) { const rr = r - Math.trunc((g - 1) / 2) + k; px(cx + rnd(rr * ca), cy + rnd(rr * sa), WHITE); }
+    }
+  }
   render() {
     fb.fill(0);
     if (this.icon >= 0) return this.renderIcon();
     if (this.pet) return this.renderPet();
     const p = this.p, blink = this.blink;
     const cx = 64 + rnd(p.lx), cy = 32 + rnd(p.ly);
-    const R = rnd(28 * p.rs), RI = rnd(19 * p.rs), pr = Math.max(2, rnd(p.pu + this.pulse()));
+    const R = rnd(28 * p.rs), RI = rnd(19 * p.rs), pr = this.pupila();
     drawCircle(cx, cy, R, WHITE); drawCircle(cx, cy, R - 1, WHITE);
     fillCircle(cx, cy, RI, WHITE); fillCircle(cx, cy, pr, BLACK);
     fillCircle(cx - 3, cy - 3, p.gl > 0.5 ? 3 : 2, WHITE);
     if (p.gl > 0.5) fillCircle(cx + 6, cy + 5, 1, WHITE);
+    this.renderArco(cx, cy, rnd((R - 1 + RI) / 2));
     // sobrancelha (curiosa): linha solta acima do anel, sobe ao entrar e some ao piscar
     if (p.br > 0.25 && blink < 0.25) {
       const off = rnd((1 - p.br) * 5);
@@ -1532,10 +1637,14 @@ class Eye {
   }
   renderPet() {
     const p = this.p, b = this.blink;
-    const ox = rnd(p.lx * 0.4), oy = rnd(p.ly * 0.4), px2 = rnd(p.lx * 0.3), py2 = rnd(p.ly * 0.3);
+    const ox = rnd(p.lx * 0.4), oy = rnd(p.ly * 0.4);
+    // pensando, os olhinhos dão voltas; ouvindo, as pupilas crescem com o som
+    const ang = this.arco().cabeca * (2 * Math.PI / ATIV.N) - Math.PI / 2, pen = this.a.pen;
+    const px2 = rnd(p.lx * 0.3 * (1 - pen) + 4 * pen * Math.cos(ang)), py2 = rnd(p.ly * 0.3 * (1 - pen) + 4 * pen * Math.sin(ang));
+    const qr = 4 + rnd(this.a.ouv * (1 + 2 * this.nivel));
     [44, 84].forEach(ex => {
       const x0 = ex + ox, y0 = 30 + oy;
-      fillCircle(x0, y0, 10, WHITE); fillCircle(x0 + px2, y0 + py2, 4, BLACK); fillCircle(x0 + px2 - 2, y0 + py2 - 2, 1, WHITE);
+      fillCircle(x0, y0, 10, WHITE); fillCircle(x0 + px2, y0 + py2, qr, BLACK); fillCircle(x0 + px2 - 2, y0 + py2 - 2, 1, WHITE);
       if (b > 0.01) {
         const iT = rnd(y0 - 11 + 11 * b), iB = rnd(y0 + 11 - 11 * b);
         for (let x = x0 - 11; x <= x0 + 11; x++) {
@@ -1545,7 +1654,7 @@ class Eye {
         }
       }
     });
-    const r = 6 + rnd(this.pulse());
+    const r = 6 + rnd(this.pulsoFala() - 2 * (this.a.ouv + pen));
     for (let a = 20; a <= 160; a += 10) { const q = a * Math.PI / 180; px(64 + Math.trunc(r * Math.cos(q)), 44 + Math.trunc(r * Math.sin(q)), WHITE); }
   }
   snap() { this.applyTargets(); KEYS.forEach(k => { this.p[k] = this.t[k]; this.v[k] = 0; }); this.blink = 0; this.bl = null; }
@@ -1581,11 +1690,52 @@ function setEmo(k, texto) {
   document.querySelectorAll('#emocoes button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
   if (k === 'pet') eye.setPet(true); else { eye.setPet(false); eye.setExpression(exprDe(k)); }
   setFala(texto ?? frase(k));
+  if ($('quadrosA').childElementCount) renderTransicaoAtividade();
 }
 function falar(texto) {
   if (texto) setFala(texto);
-  eye.setSpeaking(true); setTimeout(() => eye.setSpeaking(false), 1600);
+  clearTimeout(ui.fimFala); eye.setSpeaking(true);
+  ui.fimFala = setTimeout(() => eye.setSpeaking(false), 1600);
 }
+
+/* Atividades: o que ela faz agora, por cima do humor */
+const ATIVIDADES = [
+  ['NENHUMA', 'Parada', null], ['OUVINDO', 'Ouvindo', 'ouvindo'],
+  ['PENSANDO', 'Pensando', 'pensando'], ['FALANDO', 'Falando', null]
+];
+function setAtividade(a) {
+  eye.setActivity(a);
+  document.querySelectorAll('#atividades button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.a === a)));
+  const banco = ATIVIDADES.find(x => x[0] === a)[2];
+  setFala(banco ? pick(P[banco]) : frase(ui.emo));
+}
+ATIVIDADES.forEach(([a, nome]) => {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = nome; b.dataset.a = a;
+  b.setAttribute('aria-pressed', String(a === 'NENHUMA')); b.onclick = () => { pararCiclo(); setAtividade(a); };
+  $('atividades').appendChild(b);
+});
+/* Fala de mentira: sílabas de altura variada com pausas entre as palavras. */
+function nivelSimulado(ms) {
+  const t = ms / 1000, silaba = Math.abs(Math.sin(t * 2 * Math.PI * 2.1)), palavra = Math.sin(t * 2.3) + Math.sin(t * 0.9 + 1);
+  return palavra < -0.5 ? 0 : clamp(silaba * (0.55 + 0.25 * palavra), 0, 1);
+}
+function alimentarNivel() {
+  const modo = $('fonte').value, at = eye.activity();
+  let n = -1;
+  if (modo === 'manual') n = +$('nivel').value;
+  else if (modo === 'simulado') n = at === 'OUVINDO' || at === 'FALANDO' ? nivelSimulado(eye.now) : 0;
+  if (modo !== 'manual') $('nivel').value = Math.max(0, n);
+  $('nivelv').textContent = n < 0 ? 'sem' : Math.round(n * 100) + '%';
+  eye.setAudioLevel(n);
+}
+$('nivel').oninput = () => { $('fonte').value = 'manual'; };
+function pararCiclo() { clearInterval(ui.ciclo); $('bCiclo').setAttribute('aria-pressed', 'false'); }
+$('bCiclo').onclick = () => {
+  if ($('bCiclo').getAttribute('aria-pressed') === 'true') { pararCiclo(); setAtividade('NENHUMA'); return; }
+  $('bCiclo').setAttribute('aria-pressed', 'true');
+  let i = 0; const ordem = ['OUVINDO', 'PENSANDO', 'FALANDO', 'NENHUMA'];
+  const passo = () => setAtividade(ordem[i++ % ordem.length]); passo(); ui.ciclo = setInterval(passo, 2600);
+};
 
 EMO.forEach(([k, nome]) => {
   const b = document.createElement('button'); b.type = 'button'; b.textContent = nome; b.dataset.k = k;
@@ -1624,7 +1774,7 @@ function loop(ts) {
   const dt = Math.min(ts - last, 100); last = ts; acc += dt;
   const frame = 1000 / ui.fps;
   if (acc >= frame - 1) {
-    eye.tick(acc * ui.slow); acc = 0;
+    alimentarNivel(); eye.tick(acc * ui.slow); acc = 0;
     if (eye.auto) { $('lx').value = eye.look.x; $('ly').value = eye.look.y; }
     eye.render(); paint(liveCanvas, 4, ui.cor);
   }
@@ -1652,6 +1802,27 @@ EMO.forEach(([k, nome]) => { ['de', 'para'].forEach(id => { const o = document.c
 $('de').value = 'neutra'; $('para').value = 'brava';
 $('de').onchange = $('para').onchange = renderTransition; $('estilo').addEventListener('change', renderTransition);
 
+/* O mesmo para as atividades: parte já assentada numa e vai para a outra. */
+function novoOlho(emo) { const e = new Eye(); if (emo === 'pet') e.pet = true; else { e.expr = exprDe(emo); e.snap(); } return e; }
+function emAtividade(emo, a, nivel, passos = 40) {
+  const e = novoOlho(emo); e.setActivity(a);
+  for (let i = 0; i < passos; i++) { e.setAudioLevel(nivel); e.tick(33); }
+  return e;
+}
+function renderTransicaoAtividade() {
+  const box = $('quadrosA'); box.replaceChildren();
+  const e = emAtividade(ui.emo, $('deA').value, 0.6); e.setActivity($('paraA').value);
+  for (let i = 0; i < 17; i++) {
+    e.setAudioLevel(0.6); e.tick(33); if (i % 2) continue;
+    e.render(); const c = document.createElement('canvas'); c.width = W; c.height = H; paint(c, 1, ui.cor);
+    const d = document.createElement('div'), s = document.createElement('small'); s.textContent = (i + 1) * 33 + ' ms';
+    d.append(c, s); box.appendChild(d);
+  }
+}
+ATIVIDADES.forEach(([a, nome]) => ['deA', 'paraA'].forEach(id => { const o = document.createElement('option'); o.value = a; o.textContent = nome; $(id).appendChild(o); }));
+$('deA').value = 'OUVINDO'; $('paraA').value = 'PENSANDO';
+$('deA').onchange = $('paraA').onchange = renderTransicaoAtividade;
+
 /* Galeria e tira de piscada */
 const IGUAL = {};
 const cells = [];
@@ -1663,14 +1834,20 @@ function addCell(parent, titulo, nota, mk, cell) {
   d.append(bz, t, n); parent.appendChild(d); cells.push([c, mk, cell]);
 }
 EMO.forEach(([k, nome, ex]) => addCell($('galeria'), nome, '', () => { const e = new Eye(); if (k === 'pet') e.pet = true; else { e.expr = ex; e.snap(); } return e; }, 2));
-addCell($('galeria'), 'Falando', 'Pupila pulsa enquanto fala', () => { const e = new Eye(); e.speaking = true; e.speakAmt = 1; e.speakT = 0.08; return e; }, 2);
+addCell($('galeria'), 'Ouvindo', 'Anel fino, silêncio', () => emAtividade('neutra', 'OUVINDO', 0), 2);
+addCell($('galeria'), 'Ouvindo alto', 'Pupila abre com o som', () => emAtividade('neutra', 'OUVINDO', 1), 2);
+addCell($('galeria'), 'Pensando', 'Arco girando', () => emAtividade('neutra', 'PENSANDO', 0), 2);
+addCell($('galeria'), 'Falando', 'Pupila pulsa com a fala', () => emAtividade('neutra', 'FALANDO', 0.8), 2);
+addCell($('galeria'), 'Pet ouvindo', 'Pupilas crescem', () => emAtividade('pet', 'OUVINDO', 1), 2);
+addCell($('galeria'), 'Pet pensando', 'Olhinhos dão voltas', () => emAtividade('pet', 'PENSANDO', 0, 45), 2);
+addCell($('galeria'), 'Pet falando', 'Boca abre com a fala', () => emAtividade('pet', 'FALANDO', 0.8), 2);
 addCell($('galeria'), 'Olhando de lado', 'Olhar X = 10', () => { const e = new Eye(); e.look = { x: 10, y: 0 }; e.snap(); return e; }, 2);
 [0, .25, .5, .75, 1].forEach(b => {
   const d = document.createElement('div'); const c = document.createElement('canvas'); c.width = W; c.height = H;
   const s = document.createElement('small'); s.textContent = Math.round(b * 100) + '%'; d.append(c, s); $('strip').appendChild(d);
   cells.push([c, () => { const e = new Eye(); e.blink = b; return e; }, 1]);
 });
-function renderStatic() { if (typeof thumbs !== 'undefined') thumbs.forEach(f => f()); cells.forEach(([c, mk, cell]) => { const e = mk(); e.render(); paint(c, cell, ui.cor); }); renderTransition(); }
+function renderStatic() { if (typeof thumbs !== 'undefined') thumbs.forEach(f => f()); cells.forEach(([c, mk, cell]) => { const e = mk(); e.render(); paint(c, cell, ui.cor); }); renderTransition(); renderTransicaoAtividade(); }
 
 /* Ícones: miniaturas (animadas ao passar o mouse) e controles */
 const thumbs = [];
