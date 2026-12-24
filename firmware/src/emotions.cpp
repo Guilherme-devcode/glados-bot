@@ -8,10 +8,14 @@ void EmotionEngine::apply(Emotion e, float valence, float arousal) {
   state_.valence = constrain(valence, -1.0f, 1.0f);
   state_.arousal = constrain(arousal, 0.0f, 1.0f);
   state_.lastChange = millis();
-  state_.lastInteraction = millis();
 }
 
 void EmotionEngine::setEmotion(Emotion e) {
+  mood(e);
+  state_.idleSince = state_.lastChange;
+}
+
+void EmotionEngine::mood(Emotion e) {
   switch (e) {
     case Emotion::FELIZ: apply(e, 0.8f, 0.7f); break;
     case Emotion::BRAVA: apply(e, -0.8f, 0.8f); break;
@@ -39,7 +43,7 @@ const char* EmotionEngine::nameOf(Emotion e) const {
 const char* EmotionEngine::name() const { return nameOf(state_.current); }
 
 void EmotionEngine::trigger(EmotionTrigger t) {
-  state_.lastInteraction = millis();
+  state_.idleSince = millis();
   switch (t) {
     case EmotionTrigger::ELOGIO:
       // Ela gosta. Não vai admitir. O olho entrega.
@@ -74,18 +78,26 @@ void EmotionEngine::trigger(EmotionTrigger t) {
   }
 }
 
+// Tempo com sinal: `now` é lido no começo do loop, e uma fala no mesmo loop
+// marca o humor DEPOIS dele. Sem sinal, a conta dava a volta (~49 dias) e ela
+// ficava entediada no instante em que alguém falava com ela.
+static bool passou(unsigned long now, unsigned long desde, unsigned long ms) {
+  return (int32_t)(now - desde) > (int32_t)ms;
+}
+
 void EmotionEngine::tick(unsigned long now) {
-  // Sem interação por 5 min: tédio. Depois de 2 min no mesmo humor
-  // forte, ele esfria em direção a NEUTRA.
-  if (now - state_.lastInteraction > 5UL * 60UL * 1000UL &&
-      state_.current != Emotion::ENTEDIADA &&
-      state_.current != Emotion::SONOLENTA) {
-    setEmotion(Emotion::ENTEDIADA);
+  const bool parada = state_.current == Emotion::ENTEDIADA ||
+                      state_.current == Emotion::SONOLENTA;
+  // Sem interação por 5 min: tédio. Esfriar não conta como interação.
+  if (!parada && passou(now, state_.idleSince, 5UL * 60UL * 1000UL)) {
+    mood(Emotion::ENTEDIADA);
     return;
   }
-  if (now - state_.lastChange > 2UL * 60UL * 1000UL &&
-      state_.current != Emotion::NEUTRA) {
-    setEmotion(Emotion::NEUTRA);
+  // Depois de 2 min no mesmo humor, ele esfria em direção a NEUTRA. Se o que
+  // passou foi o tédio (ou o sono), a contagem de 5 min recomeça daqui.
+  if (state_.current != Emotion::NEUTRA && passou(now, state_.lastChange, 2UL * 60UL * 1000UL)) {
+    mood(Emotion::NEUTRA);
+    if (parada) state_.idleSince = state_.lastChange;
   }
 }
 

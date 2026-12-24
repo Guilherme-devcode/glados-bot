@@ -8,7 +8,7 @@ dois PRs em rascunho da ponte:
 - glados-assistant `feat/ponte-claude` (PR #1): ponte Node que roda `claude -p` com o login da assinatura.
 
 Meta: a GLaDOS vira assistente pessoal completo, com **voz**, falando com o Claude Code no PC e
-recebendo mensagens do **celular** por Cloudflare Tunnel. **Nada pago além da assinatura do Claude.**
+recebendo mensagens do **celular** pelo Tailscale (decisão de 24/12/2026; o plano original era Cloudflare Tunnel, que exige domínio). **Nada pago além da assinatura do Claude.**
 
 ---
 
@@ -49,6 +49,28 @@ Sessão principal (coordenadora):
 
 ---
 
+## 1.1 Hardware confirmado (LAFVIN ESP32-S3 Desktop AI Gimbal Robot)
+
+Fonte: diagrama de componentes e de ligação no repositório público `lafvintech/LAFVIN-Desktop-AI-Gimbal-Robot`
+(`docs/source/_static/Introduction/1.component.png` e `13.wiring.png`), lido em 24/12/2026. Já aplicado em
+`firmware/src/config.h` na branch `frente/hardware-lafvin` (PR em rascunho para `feat/ponte-claude`). As frentes
+partem da `feat/ponte-claude` **depois** desse PR entrar nela.
+
+| Peça | Pinos (GPIO) | Estado no firmware |
+| --- | --- | --- |
+| Módulo ESP32-S3 N16R8 (16 MB flash, 8 MB PSRAM) | — | `platformio.ini`, ambiente `lafvin-gimbal` |
+| Tela SSD1306 0,96" I2C | SDA 13, SCL 14 | Em uso, 400 kHz |
+| Sensor de gestos PAJ7620U2 | I2C próprio (Wire1): SDA 41, SCL 42 | Em uso (`gesto.*`); nunca aprova tarefa |
+| Servo horizontal / vertical | 11 / 12 | Em uso |
+| Microfone I2S | WS 4, SCK 5, SD 6, canal esquerdo | Em uso (`audio.cpp`, `docs/VOZ.md`) |
+| Amplificador MAX98357A | DIN 7, BCLK 15, LRC 16 | Em uso (`audio.cpp`, `docs/VOZ.md`) |
+| Botões | BOOT 0, UP 40, DOWN 39 | Em uso; UP/DOWN mudam o volume |
+| LED RGB WS2812 | 48 | Âmbar piscando enquanto um plano espera o BOOT |
+| Alimentação | Bateria 18650 + USB-C 5 V/2 A | Servos exigem a bateria |
+
+Não publicado: endereço I2C da tela (padrão `0x3C`) e o sentido de giro dos servos. O firmware de fábrica é o
+Xiao Zhi da LAFVIN ("xiaozhi_gimbal" 2.2.6), só em binário; voltar a ele está em `docs/SETUP.md`.
+
 ## 2. Onda 0 (sequencial, 1 agente): abrir espaço para o paralelo
 
 Hoje quase tudo passa pelo `firmware/src/main.cpp` (800 linhas). Sem fatiar, as frentes brigam pelo
@@ -56,7 +78,7 @@ mesmo arquivo.
 
 | Item | O que fazer |
 | --- | --- |
-| Fatiar o `main.cpp` | Mover para arquivos próprios, sem mudar comportamento: `comandos.cpp` (Serial e `processarControle`), `botao.cpp` (BOOT e confirmação da ponte), `ponte_ui.cpp` (`tratarPonte`), `fala.cpp` (`falar`, `animarPor`), `rotinas.cpp` (pomodoro, reunião, madrugada, ícones ambientes). `main.cpp` fica com `setup()`/`loop()` chamando `xxxBegin()`/`xxxTick()` |
+| Fatiar o `main.cpp` | Mover para arquivos próprios, sem mudar comportamento: `comandos.cpp` (Serial e `processarControle`), `botao.cpp` (BOOT, UP/DOWN, gestos e confirmação da ponte), `ponte_ui.cpp` (`tratarPonte` e o LED RGB de espera), `fala.cpp` (`falar`, `animarPor`), `rotinas.cpp` (pomodoro, reunião, madrugada, ícones ambientes). `main.cpp` fica com `setup()`/`loop()` chamando `xxxBegin()`/`xxxTick()` |
 | Ganchos vazios | Criar `rede.h/.cpp` (`redeBegin`, `redeTick`), `audio.h/.cpp` (`audioBegin`, `audioTick`) e `voz_cliente.h/.cpp` com funções vazias já chamadas no loop, para as frentes A e B só preencherem |
 | `.ino` do Arduino IDE | Marcar como legado no README (a ponte e a voz não vão para ele) |
 
@@ -108,9 +130,19 @@ Os 9 problemas da avaliação:
 
 ### Frente B — Voz no robô (glados-bot)
 
-Hardware: confirmar mic e alto-falante do kit LAFVIN. Pista: o firmware Xiao Zhi (`78/xiaozhi-esp32`)
-tem configurações de placa com os pinos I2S de vários kits; procurar a do LAFVIN. Kits assim costumam
-usar mic I2S (tipo INMP441) e amplificador I2S (tipo MAX98357A), mas **só valer o que a placa/manual confirmar**.
+Hardware **confirmado** (diagrama da LAFVIN, 24/12/2026; pinos já em `config.h`, seção áudio):
+
+| Peça | Pinos (GPIO) | Observação |
+| --- | --- | --- |
+| Microfone digital I2S | WS 4, SCK 5, SD 6 | Pino LR no GND: ler o **canal esquerdo** |
+| Amplificador MAX98357A | DIN 7, BCLK 15, LRC 16 | Alto-falante 8 Ω 1 W |
+| Botões UP / DOWN | 40 / 39 | Volume (+/−) |
+| PSRAM | 8 MB octal (módulo N16R8) | Cabe buffer de áudio e modelo de wake word |
+
+O mic e o amplificador são **dois periféricos I2S separados** (I2S0 para o mic, I2S1 para o amplificador).
+O core Arduino 2.0.17 (plataforma fixada em 6.10.0) usa o driver I2S antigo (`driver/i2s.h`). O firmware de
+fábrica (Xiao Zhi, ESP-IDF 5.5.3) usa ESP-SR WakeNet9 para o "Hi, ESP"; o código da placa dele não é público,
+então não há o que copiar além dos pinos.
 
 - `audio.cpp`: captura I2S 16 kHz, 16 bits, mono, em tarefa própria com buffer circular; reprodução I2S do áudio que a ponte manda.
 - Detecção de voz (VAD) simples por energia na placa; envia áudio à ponte só entre início e fim de fala.
@@ -163,29 +195,18 @@ usar mic I2S (tipo INMP441) e amplificador I2S (tipo MAX98357A), mas **só valer
 - **Testes**: cada ação com o `claude` falso; validação recusa `rodar-script` com comando que não esteja na lista; lembrete dispara no horário com relógio falso.
 - **Pronto quando**: as 5 ações passam nos testes e aparecem no `ponte acoes` do robô.
 
-### Frente F — Mensagens pelo celular via Cloudflare Tunnel (glados-assistant)
+### Frente F — Mensagens pelo celular via Tailscale (glados-assistant)
 
-O que é gratuito, pela documentação da Cloudflare (lida em 24/12/2026):
+**Decisão do Guilherme em 24/12/2026:** Tailscale no plano pessoal gratuito, sem domínio e sem expor a ponte
+na internet. Substitui o desenho original (Cloudflare Tunnel e Access).
 
-- Plano Zero Trust **Free: US$ 0, até 50 usuários**, com Access (ZTNA) incluído.
-- Túnel **nomeado** com endereço público exige **um domínio no Cloudflare**. Se `grtechsolucoes.com.br`
-  (ou outro domínio seu) já estiver com DNS na Cloudflare, um subdomínio como `glados.<dominio>` sai de graça.
-  **Sem domínio próprio, registrar um custa dinheiro**: aí a frente para e registra a pendência.
-- Quick Tunnel (`trycloudflare.com`) é grátis e sem conta, mas é para teste, sem Access e com
-  endereço aleatório: **não usar**, porque deixaria a ponte exposta sem login.
-- Alternativa gratuita sem domínio, se ele preferir: Tailscale (plano pessoal), que não expõe nada à internet.
-
-Desenho:
-
-- Servidor HTTP **separado** na ponte, ouvindo só em `127.0.0.1:8788`; o `cloudflared` aponta para ele. A porta 8787 do robô **nunca** passa pelo túnel.
-- **Cloudflare Access** na frente do hostname, política "somente o e-mail do Guilherme", login com código por e-mail ou Google.
-- A ponte também valida o JWT do Access (cabeçalho `Cf-Access-Jwt-Assertion`) contra as chaves públicas do time e o `aud` da aplicação; sem JWT válido, 401. Nenhuma rota sem autenticação, inclusive arquivos estáticos.
-- App do celular: PWA estática servida pela própria ponte (sem build pago, sem loja): campo de mensagem, lista de tarefas, resposta, botão para pedir ação da lista.
-- Ações destrutivas: por padrão continuam esperando o **botão do robô**. Opcional `confirmarPeloCelular: true`, que exige código **TOTP** (RFC 6238, app autenticador grátis) além do Access.
+- Servidor HTTP **separado** na ponte, só em `127.0.0.1:8788`, publicado na tailnet por `tailscale serve`. Nunca `funnel`. A porta 8787 do robô não passa por ele.
+- Toda rota exige a identidade do Tailscale; toda `/api` exige também a chave de um celular pareado (HMAC).
+- App do celular: PWA estática servida pela própria ponte.
+- Ações destrutivas esperam o **botão do robô**. Opcional `confirmarPeloCelular: true`, com código **TOTP**.
 - Limites: 10 mensagens por minuto; texto até 400 caracteres; tudo na auditoria com origem `celular`.
 - **Arquivos**: `ponte/src/remoto/**`, `ponte/web/**`, `ponte/src/config-remoto.ts`, `ponte/config/remoto.example.json`, `docs/CELULAR.md`, `ponte/test/remoto*.test.ts`.
-- **Testes**: sem JWT → 401; JWT com `aud` errado, expirado ou assinado por outra chave → 401; JWT válido (chave de teste) → aceita; servidor recusa ouvir fora de `127.0.0.1`; TOTP errado não confirma; ação destrutiva sem TOTP fica esperando o robô.
-- **Pronto quando**: testes verdes e `docs/CELULAR.md` com o passo a passo do `cloudflared` e do Access, marcando o que é clique do Guilherme no painel da Cloudflare.
+- **Pronto quando**: testes verdes e `docs/CELULAR.md` com o passo a passo, marcando o que é clique do Guilherme.
 
 ### Frente G — Qualidade (os dois repositórios, depois que A–F abrirem PR)
 
@@ -205,7 +226,7 @@ Desenho:
 | `rede.*`, `notifier.*`, `weather.*`, `llm_client.*` | A |
 | `audio.*`, `voz_cliente.*`, `voice.h`, `fala.cpp` | B |
 | `eye.*`, `emotions.*`, `icons*`, `data/**`, `tools/**`, `simulator/**` | D |
-| `ponte.*`, `ponte_proto.h` | ninguém na onda 1 (mudança só na onda 2) |
+| `ponte.*`, `ponte_proto.h`, `gesto.*`, `gesto_logic.h` | ninguém na onda 1 (mudança só na onda 2) |
 | `config.h`, `secrets.example.h` | A e B, cada um só na **sua seção** marcada por comentário |
 | `tests/host/*` | cada frente cria os seus arquivos; `run_all.sh` é do G |
 | glados-assistant `ponte/src/voz/**`, `config-voz.ts` | C |
@@ -228,11 +249,11 @@ Desenho:
   HMAC sobre `tipo ‖ seq ‖ pcm ‖ sessao` (sessao em ASCII), com a chave do pareamento.
   Seq começa em 0 a cada sessão; fora de ordem ou repetido = descarta a sessão.
 
-### 5.2 Celular → ponte (HTTP atrás do Access)
+### 5.2 Celular → ponte (HTTP atrás do Tailscale Serve)
 
 - `POST /api/mensagem` `{ texto, acao?, repo? }` → `{ id }`; `GET /api/tarefas/:id` → estado e fala;
   `POST /api/tarefas/:id/confirmar` `{ totp }` (só com `confirmarPeloCelular`).
-- Toda rota exige JWT do Access válido.
+- Toda rota exige `Tailscale-User-Login` da lista; toda `/api`, menos parear, exige HMAC do celular pareado.
 
 ### 5.3 Ação nova na ponte
 
@@ -256,10 +277,11 @@ Desenho:
 
 | Passo | Por quê |
 | --- | --- |
-| Confirmar no manual/placa os pinos do OLED, servos, botão, mic e alto-falante | Ninguém confirma hardware remotamente |
+| Na placa: conferir o endereço da tela (`0x3C`/`0x3D`) e o sentido dos servos | O diagrama da LAFVIN não publica esses dois |
+| Ligar a bateria 18650 antes de testar os servos | Só no USB a placa reinicia |
 | Gravar o firmware e testar na placa (`pio run -t upload`) | Precisa da placa no USB |
 | `claude auth login` na pasta da ponte e `npm run parear` | Login da sua conta e chave do robô |
-| Domínio na Cloudflare, Access e `cloudflared tunnel login` | Conta e painel são seus |
+| Conta do Tailscale (login pessoal), app no PC e no celular, `tailscale serve --bg 8788` | Conta e painel são seus |
 | Configurar o app autenticador (TOTP), se ligar a confirmação pelo celular | O segredo do TOTP é seu |
 | Revisar e fazer merge dos PRs | Merge na `main` é sempre seu |
 
@@ -269,4 +291,4 @@ Desenho:
 2. Dizer "GLaDOS, roda os testes do painel" (ou duplo toque no BOOT e falar); ouvir a resposta falada.
 3. Pedir `corrigir-testes`; ver `SEGURE BOOT`; recusar; confirmar que nada mudou (`git status`).
 4. Pelo celular, mandar "o que tenho pendente hoje?"; receber a resposta no celular e, se ligado, no robô.
-5. Abrir o hostname do túnel numa janela anônima: tem que cair no login do Access.
+5. Abrir o endereço do celular com o Tailscale desligado: não pode abrir.

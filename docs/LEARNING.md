@@ -13,17 +13,16 @@ A GLaDOS aprende com você — e lembra depois de desligar.
   (elogio, conversa, aprendizado) e cai 1 por interação negativa.
   Com afinidade acima de 20, "você gosta de mim?" tem outra resposta.
 - **Interações:** contador total de conversas.
-- **Últimos tópicos:** os 5 últimos assuntos, que vão como contexto
-  para o LLM (sem expor a flash inteira).
+- **Últimos tópicos:** os 5 últimos assuntos.
 
 ## Como funciona no firmware
 
 `firmware/src/memory.*`, com `Preferences` (NVS, namespace
 `glados`): nome, afinidade, interações, fatos (`fk0`/`fv0`...),
 preferências. `load()` no boot, `save()` a cada mudança.
-Nada sai do aparelho — não há envio de memória para nenhum servidor,
-exceto o resumo curto (`contextSummary()`) que vai junto com a
-pergunta ao LLM, só quando o LLM está configurado.
+Nada sai do aparelho — não há envio de memória para nenhum servidor.
+A memória da `conversa` é outra, no PC: `ponte lembrar` e `ponte esquecer`
+(`docs/PONTE.md`).
 
 ## Como perguntar o que ela sabe
 

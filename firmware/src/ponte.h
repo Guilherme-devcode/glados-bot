@@ -62,6 +62,13 @@ class Ponte {
   void aoConectar();
   void aoDesconectar();
   void aoReceber(const char* dados, size_t n);
+  void aoReceberBinario(const uint8_t* dados, size_t n);
+
+  // usado pela voz (voz_cliente.h): mesmo envelope assinado e a chave do pareamento,
+  // que não sai desta classe
+  bool enviarVoz(const char* tipo, const char* dadosJson);
+  bool enviarBinario(const uint8_t* dados, size_t n);
+  bool hmacBruto(const uint8_t* dados, size_t n, uint8_t saida[32]) const;
 
  private:
   bool chaveOk_ = false;

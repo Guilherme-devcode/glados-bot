@@ -6,12 +6,17 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # traz o Mbed TLS 2.28, a mesma série do robô; o 26.04 traz a 3.6
+    defaults:
+      run:
+        shell: bash # com pipefail
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+          cache: pip
+          cache-dependency-path: platformio.ini
       - uses: actions/cache@v4
         with:
           path: ~/.platformio
@@ -19,8 +24,12 @@ jobs:
       - name: Instalar PlatformIO e pytest
         run: pip install platformio pytest
       - name: Compilar para o ESP32-S3
-        run: pio run
-      - name: Testes de PC do firmware (olho, ícones, NLU, protocolo da ponte)
+        run: pio run | tee build.log
+      - name: Conferir o tamanho (falha acima de 90% da flash)
+        run: bash tools/checar_tamanho.sh build.log 90
+      - name: Instalar o mbedtls 2.28 (teste da cadeia TLS no PC)
+        run: sudo apt-get update -q && sudo apt-get install -y -q libmbedtls-dev
+      - name: Testes de PC do firmware (rosto, NLU, rede, TLS, ponte, voz)
         run: bash tests/host/run_all.sh
       - name: Testes do simulador e da personalidade
         run: python -m pytest tests -q

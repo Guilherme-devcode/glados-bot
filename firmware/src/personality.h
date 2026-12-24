@@ -1,6 +1,7 @@
 #pragma once
 // personality.h — a personalidade da GLaDOS, em pt-BR.
-// Prompt de sistema para o LLM + seleção de frases para o modo offline.
+// Seleção de frases para o que o robô fala sozinho. A conversa livre é do
+// Claude Code no PC, com a persona de ponte/persona/glados.md (glados-assistant).
 //
 // As frases ficam em data/personality.json e viram personality_data.h
 // (gerado por tools/gen_personality.py). Nada aqui é copiado do roteiro
@@ -12,28 +13,10 @@
 #include <string.h>
 #include "personality_data.h"
 
-// ---------- prompt de sistema (LLM) ----------
-// O texto do prompt e a orientação por humor vivem em data/personality.json.
-#define GLADOS_SYSTEM_PROMPT G_PROMPT_SISTEMA
-
-static const char* gladosOrientacaoHumor(const char* chave) {
-  for (int i = 0; i < G_HUMOR_N; i++)
-    if (!strcmp(G_HUMOR[i].nome, chave)) return G_HUMOR[i].texto;
-  return G_HUMOR[0].texto;  // neutra
-}
-
-static String gladosBuildPrompt(const char* emocao, int afinidade) {
-  String p(GLADOS_SYSTEM_PROMPT);
-  p += "\n";
-  p += gladosOrientacaoHumor(emocao);
-  if (afinidade > 40) p += String(" ") + gladosOrientacaoHumor("afinidade_alta");
-  else if (afinidade < -10) p += String(" ") + gladosOrientacaoHumor("afinidade_baixa");
-  return p;
-}
-
 // ---------- seleção de frases ----------
 // Sorteia uma frase do banco, sem repetir a anterior (qualquer banco).
-static const char* gladosPick(const char* const* bank, int n) {
+// inline: a "última frase" é uma só para todos os .cpp.
+inline const char* gladosPick(const char* const* bank, int n) {
   static const char* ultima = nullptr;
   if (n <= 0) return "";
   const char* r = bank[random(n)];
@@ -42,6 +25,19 @@ static const char* gladosPick(const char* const* bank, int n) {
   return r;
 }
 #define GLADOS_DIZ(BANCO) gladosPick(BANCO, BANCO##_N)
+
+// Frase de espera, enquanto a ponte trabalha. Com 1, 1 em cada 3 vezes quem
+// fala é o tom "Wheatley" (tagarela e inseguro). Desligado por padrão, e só
+// para espera: resultado de tarefa é sempre com ela.
+#ifndef GLADOS_ESPERA_WHEATLEY
+#define GLADOS_ESPERA_WHEATLEY 0
+#endif
+static inline const char* gladosEspera() {
+#if GLADOS_ESPERA_WHEATLEY
+  if (random(3) == 0) return GLADOS_DIZ(G_ESPERA_WHEATLEY);
+#endif
+  return GLADOS_DIZ(G_PONTE_PENSANDO);
+}
 
 // Substitui o primeiro "{}" do modelo pelo valor.
 static String gladosFmt(const char* modelo, const String& valor) {
@@ -71,7 +67,7 @@ static const char* gladosSaudacao() {
 }
 
 // Reação de dev por palavra-chave (só usada no fallback offline, para
-// não atropelar o LLM quando ele está disponível). nullptr = nada a dizer.
+// não atropelar a ponte quando ela está conectada). nullptr = nada a dizer.
 static const char* gladosReacaoDev(const String& baixa) {
   if (baixa.indexOf("bug") >= 0 || baixa.indexOf("erro") >= 0) return GLADOS_DIZ(G_DEV_BUG);
   if (baixa.indexOf("git") >= 0 || baixa.indexOf("commit") >= 0 ||
