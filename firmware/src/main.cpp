@@ -19,7 +19,7 @@ Ponte ponte;
 void setup() {
   Serial.begin(SERIAL_BAUD);
   delay(500);
-  randomSeed(analogRead(0));
+  randomSeed(esp_random());
   botaoBegin();
 
   memory.begin();
