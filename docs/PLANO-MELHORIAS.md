@@ -49,6 +49,28 @@ Sessão principal (coordenadora):
 
 ---
 
+## 1.1 Hardware confirmado (LAFVIN ESP32-S3 Desktop AI Gimbal Robot)
+
+Fonte: diagrama de componentes e de ligação no repositório público `lafvintech/LAFVIN-Desktop-AI-Gimbal-Robot`
+(`docs/source/_static/Introduction/1.component.png` e `13.wiring.png`), lido em 24/12/2026. Já aplicado em
+`firmware/src/config.h` na branch `frente/hardware-lafvin` (PR em rascunho para `feat/ponte-claude`). As frentes
+partem da `feat/ponte-claude` **depois** desse PR entrar nela.
+
+| Peça | Pinos (GPIO) | Estado no firmware |
+| --- | --- | --- |
+| Módulo ESP32-S3 N16R8 (16 MB flash, 8 MB PSRAM) | — | `platformio.ini`, ambiente `lafvin-gimbal` |
+| Tela SSD1306 0,96" I2C | SDA 13, SCL 14 | Em uso, 400 kHz |
+| Sensor de gestos PAJ7620U2 | I2C próprio (Wire1): SDA 41, SCL 42 | Em uso (`gesto.*`); nunca aprova tarefa |
+| Servo horizontal / vertical | 11 / 12 | Em uso |
+| Microfone I2S | WS 4, SCK 5, SD 6, canal esquerdo | Só definido (frente B) |
+| Amplificador MAX98357A | DIN 7, BCLK 15, LRC 16 | Só definido (frente B) |
+| Botões | BOOT 0, UP 40, DOWN 39 | BOOT em uso; UP/DOWN livres |
+| LED RGB WS2812 | 48 | Âmbar piscando enquanto um plano espera o BOOT |
+| Alimentação | Bateria 18650 + USB-C 5 V/2 A | Servos exigem a bateria |
+
+Não publicado: endereço I2C da tela (padrão `0x3C`) e o sentido de giro dos servos. O firmware de fábrica é o
+Xiao Zhi da LAFVIN ("xiaozhi_gimbal" 2.2.6), só em binário; voltar a ele está em `docs/SETUP.md`.
+
 ## 2. Onda 0 (sequencial, 1 agente): abrir espaço para o paralelo
 
 Hoje quase tudo passa pelo `firmware/src/main.cpp` (800 linhas). Sem fatiar, as frentes brigam pelo
@@ -56,7 +78,7 @@ mesmo arquivo.
 
 | Item | O que fazer |
 | --- | --- |
-| Fatiar o `main.cpp` | Mover para arquivos próprios, sem mudar comportamento: `comandos.cpp` (Serial e `processarControle`), `botao.cpp` (BOOT e confirmação da ponte), `ponte_ui.cpp` (`tratarPonte`), `fala.cpp` (`falar`, `animarPor`), `rotinas.cpp` (pomodoro, reunião, madrugada, ícones ambientes). `main.cpp` fica com `setup()`/`loop()` chamando `xxxBegin()`/`xxxTick()` |
+| Fatiar o `main.cpp` | Mover para arquivos próprios, sem mudar comportamento: `comandos.cpp` (Serial e `processarControle`), `botao.cpp` (BOOT, UP/DOWN, gestos e confirmação da ponte), `ponte_ui.cpp` (`tratarPonte` e o LED RGB de espera), `fala.cpp` (`falar`, `animarPor`), `rotinas.cpp` (pomodoro, reunião, madrugada, ícones ambientes). `main.cpp` fica com `setup()`/`loop()` chamando `xxxBegin()`/`xxxTick()` |
 | Ganchos vazios | Criar `rede.h/.cpp` (`redeBegin`, `redeTick`), `audio.h/.cpp` (`audioBegin`, `audioTick`) e `voz_cliente.h/.cpp` com funções vazias já chamadas no loop, para as frentes A e B só preencherem |
 | `.ino` do Arduino IDE | Marcar como legado no README (a ponte e a voz não vão para ele) |
 
@@ -108,9 +130,19 @@ Os 9 problemas da avaliação:
 
 ### Frente B — Voz no robô (glados-bot)
 
-Hardware: confirmar mic e alto-falante do kit LAFVIN. Pista: o firmware Xiao Zhi (`78/xiaozhi-esp32`)
-tem configurações de placa com os pinos I2S de vários kits; procurar a do LAFVIN. Kits assim costumam
-usar mic I2S (tipo INMP441) e amplificador I2S (tipo MAX98357A), mas **só valer o que a placa/manual confirmar**.
+Hardware **confirmado** (diagrama da LAFVIN, 24/12/2026; pinos já em `config.h`, seção áudio):
+
+| Peça | Pinos (GPIO) | Observação |
+| --- | --- | --- |
+| Microfone digital I2S | WS 4, SCK 5, SD 6 | Pino LR no GND: ler o **canal esquerdo** |
+| Amplificador MAX98357A | DIN 7, BCLK 15, LRC 16 | Alto-falante 8 Ω 1 W |
+| Botões UP / DOWN | 40 / 39 | Livres: usar para volume (+/−) |
+| PSRAM | 8 MB octal (módulo N16R8) | Cabe buffer de áudio e modelo de wake word |
+
+O mic e o amplificador são **dois periféricos I2S separados** (I2S0 para o mic, I2S1 para o amplificador).
+O core Arduino 2.0.17 (plataforma fixada em 6.10.0) usa o driver I2S antigo (`driver/i2s.h`). O firmware de
+fábrica (Xiao Zhi, ESP-IDF 5.5.3) usa ESP-SR WakeNet9 para o "Hi, ESP"; o código da placa dele não é público,
+então não há o que copiar além dos pinos.
 
 - `audio.cpp`: captura I2S 16 kHz, 16 bits, mono, em tarefa própria com buffer circular; reprodução I2S do áudio que a ponte manda.
 - Detecção de voz (VAD) simples por energia na placa; envia áudio à ponte só entre início e fim de fala.
@@ -205,7 +237,7 @@ Desenho:
 | `rede.*`, `notifier.*`, `weather.*`, `llm_client.*` | A |
 | `audio.*`, `voz_cliente.*`, `voice.h`, `fala.cpp` | B |
 | `eye.*`, `emotions.*`, `icons*`, `data/**`, `tools/**`, `simulator/**` | D |
-| `ponte.*`, `ponte_proto.h` | ninguém na onda 1 (mudança só na onda 2) |
+| `ponte.*`, `ponte_proto.h`, `gesto.*`, `gesto_logic.h` | ninguém na onda 1 (mudança só na onda 2) |
 | `config.h`, `secrets.example.h` | A e B, cada um só na **sua seção** marcada por comentário |
 | `tests/host/*` | cada frente cria os seus arquivos; `run_all.sh` é do G |
 | glados-assistant `ponte/src/voz/**`, `config-voz.ts` | C |
@@ -256,7 +288,8 @@ Desenho:
 
 | Passo | Por quê |
 | --- | --- |
-| Confirmar no manual/placa os pinos do OLED, servos, botão, mic e alto-falante | Ninguém confirma hardware remotamente |
+| Na placa: conferir o endereço da tela (`0x3C`/`0x3D`) e o sentido dos servos | O diagrama da LAFVIN não publica esses dois |
+| Ligar a bateria 18650 antes de testar os servos | Só no USB a placa reinicia |
 | Gravar o firmware e testar na placa (`pio run -t upload`) | Precisa da placa no USB |
 | `claude auth login` na pasta da ponte e `npm run parear` | Login da sua conta e chave do robô |
 | Domínio na Cloudflare, Access e `cloudflared tunnel login` | Conta e painel são seus |

@@ -22,6 +22,7 @@
 #include "voice.h"
 #include "nlu.h"
 #include "ponte.h"
+#include "gesto.h"
 
 enum Modo { MODO_PET, MODO_GLADOS };
 static Modo modo = MODO_GLADOS;
@@ -35,6 +36,14 @@ static OfflineAssistant offline;
 static GladosMemory memory;
 static Notifier notifier;
 static Ponte ponte;  // tarefas no PC pelo Claude Code (ver ponte.h)
+static SensorGesto sensorGesto;
+
+// LED WS2812 da placa (GPIO 48). neopixelWrite vem do core Arduino 2.0.x.
+static void ledRgb(uint8_t r, uint8_t g, uint8_t b) {
+#ifdef RGB_LED_PIN
+  neopixelWrite(RGB_LED_PIN, r, g, b);
+#endif
+}
 static unsigned long proximoAmbiente = 0;
 static int ultimoMarco = 0;
 static bool afinidadeAvisada = false;
@@ -677,13 +686,16 @@ void setup() {
   delay(500);
   randomSeed(analogRead(0));
   pinMode(BUTTON_PIN, INPUT_PULLUP);
-  if (GESTURE_PIN >= 0) pinMode(GESTURE_PIN, INPUT);
+  ledRgb(0, 0, 0);
 
   memory.begin();
   if (!eye.begin()) {
     Serial.println(F("OLED nao encontrado. Confira SDA/SCL e o endereco 0x3C/0x3D em config.h."));
   }
   gimbal.begin();
+  if (!sensorGesto.begin()) {
+    Serial.println(F("Sensor de gestos PAJ7620 nao respondeu (SDA 41 / SCL 42). Sigo sem gestos."));
+  }
   emotions.trigger(EmotionTrigger::ACORDAR);
 
   // Wi-Fi opcional: sem SSID, pula — a assistente continua offline.
@@ -759,10 +771,23 @@ void loop() {
     botaoSegurando = false;
   }
 
-  // Gesto (se ligado): aceno troca de modo
-  if (GESTURE_PIN >= 0 && digitalRead(GESTURE_PIN) == HIGH) {
-    trocarModo();
-    delay(500);
+  // Gesto (PAJ7620): aceno troca de modo. Nunca aprova tarefa da ponte.
+  switch (sensorGesto.tick(agora)) {
+    case gesto::Acao::TROCAR_MODO: trocarModo(); break;
+    case gesto::Acao::CONCORDAR: gimbal.gesture(GimbalGesture::CONCORDAR); break;
+    case gesto::Acao::CURIOSA: gimbal.gesture(GimbalGesture::CURIOSA); break;
+    case gesto::Acao::NADA: break;
+  }
+
+  // LED RGB: âmbar piscando enquanto um plano da ponte espera o BOOT.
+  {
+    static bool ledAceso = false;
+    bool deveAcender = ponte.aguardandoConfirmacao() && (agora / 500) % 2 == 0;
+    if (deveAcender != ledAceso) {
+      ledAceso = deveAcender;
+      if (ledAceso) ledRgb(RGB_LED_BRILHO, RGB_LED_BRILHO * 6 / 10, 0);
+      else ledRgb(0, 0, 0);
+    }
   }
 
   emotions.tick(agora);

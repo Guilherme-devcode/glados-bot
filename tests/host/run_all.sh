@@ -13,3 +13,4 @@ g++ $FLAGS icons_compile_test.cpp -o "$OUT/icons" && "$OUT/icons" | head -1
 g++ $FLAGS nlu_test.cpp ../../firmware/src/nlu.cpp -o "$OUT/nlu" && "$OUT/nlu" | tail -1
 # ponte_test usa o HMAC do OpenSSL (pacote libssl-dev no Ubuntu/Debian)
 g++ $FLAGS ponte_test.cpp -lcrypto -o "$OUT/ponte" && "$OUT/ponte"
+g++ $FLAGS gesto_test.cpp -o "$OUT/gesto" && "$OUT/gesto"

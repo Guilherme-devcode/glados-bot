@@ -16,10 +16,10 @@ API da OpenAI.
 
 ## Hardware
 
-- Kit LAFVIN ESP32-S3 Desktop AI Robot, Wi-Fi + Bluetooth
+- Kit LAFVIN ESP32-S3 Desktop AI Gimbal Robot (ESP32-S3 N16R8), Wi-Fi + Bluetooth
 - Tela OLED 0,96" SSD1306 128x64 I2C
 - Gimbal 2-DOF, 2x servo MG90S
-- Módulo de reconhecimento de gestos (do kit)
+- Sensor de gestos PAJ7620U2 (I2C), microfone I2S, amplificador MAX98357A, LED RGB, bateria 18650
 - Assistente original do kit: Xiao Zhi (ver `docs/ARCHITECTURE.md`)
 
 ## O que ela faz
@@ -34,30 +34,36 @@ API da OpenAI.
 | **Aprendizado** | `lembre que...` / `aprenda que...` salva fatos na flash (Preferences), com nome do usuário, preferências, afinidade e contagem de interações. Persiste entre reinícios. Ver `docs/LEARNING.md` |
 | **Gimbal** | Servos seguem o olhar, com movimento suave, e centralizam ao ligar. |
 | **Voz** | Interface por Serial por enquanto (digite como se falasse). TODOs marcados para microfone I2S e integração com o Xiao Zhi, sem implementação falsa. Ver `firmware/src/voice.h` |
-| **Modos** | `GLADOS` e `PET`, sem reflash. Troca por Serial, gesto ou segurando BOOT por 2 s. |
+| **Modos** | `GLADOS` e `PET`, sem reflash. Troca por Serial, aceno no sensor de gestos ou segurando BOOT por 2 s. |
 
 ## Início rápido
 
-### 1. Confira os pinos — LEIA ANTES DE GRAVAR
+### 1. Placa e pinos
 
-O anúncio da LAFVIN **não publica o pinout deste kit**, e o manual
-que vem na caixa é a fonte final. Todos os pinos estão em um só
-lugar, em `firmware/src/config.h`, com os padrões mais comuns:
+O firmware é feito para o **LAFVIN ESP32-S3 Desktop AI Gimbal Robot**.
 
-```cpp
-OLED_SDA_PIN  8
-OLED_SCL_PIN  9
-OLED_ADDR     0x3C   // se a tela ficar apagada, tente 0x3D
-SERVO_PAN_PIN  5
-SERVO_TILT_PIN 6
-BUTTON_PIN    0      // BOOT
-GESTURE_PIN   -1     // -1 = desativado até confirmar o pino
-```
+| Peça | Pinos (GPIO) |
+|---|---|
+| Módulo | ESP32-S3 N16R8 (16 MB flash, 8 MB PSRAM) |
+| Tela OLED SSD1306 0,96" I2C | SDA 13, SCL 14 (endereço não publicado: `0x3C`, ou `0x3D`) |
+| Sensor de gestos PAJ7620U2 | I2C próprio: SDA 41, SCL 42 |
+| Servo horizontal (pan) | 11 |
+| Servo vertical (tilt) | 12 |
+| Microfone I2S (canal esquerdo) | WS 4, SCK 5, SD 6 |
+| Amplificador MAX98357A | DIN 7, BCLK 15, LRC 16 |
+| Botões | BOOT 0, UP 40, DOWN 39 |
+| LED RGB WS2812 | 48 |
 
-Se a tela ficar apagada: 1) troque `0x3C` por `0x3D`, 2) confira
-SDA/SCL impressos na placa, 3) rode um scanner I2C. Servos com
-5 V externo se tremerem ou reiniciarem a placa. Detalhes em
-`docs/SETUP.md`.
+Fonte: diagrama de componentes da LAFVIN, no repositório público
+`lafvintech/LAFVIN-Desktop-AI-Gimbal-Robot` (lido em 24/12/2026).
+Todos os pinos ficam em `firmware/src/config.h`.
+
+Antes de gravar:
+
+- Ligue a bateria 18650 (de topo plano) e a chave POWER. Só no USB a placa
+  reinicia quando os dois servos mexem juntos.
+- Tela apagada: troque `OLED_ADDR` para `0x3D` em `config.h`.
+- Para voltar ao firmware de fábrica (Xiao Zhi), veja `docs/SETUP.md`.
 
 ### 2. Segredos (Wi-Fi e LLM)
 
