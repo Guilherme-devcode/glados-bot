@@ -52,7 +52,8 @@ class GladosEye {
   void clearIcons();  // limpa fila e devolve o olho
 
  private:
-  enum { LT, LB, AN, BR, PU, GL, RS, LX, LY, NPARAM };
+  // BRL, e não BR: o SDK do ESP32-S3 define a macro BR (registrador Xtensa).
+  enum { LT, LB, AN, BRL, PU, GL, RS, LX, LY, NPARAM };
   struct Blink {
     bool active = false;
     unsigned long t0 = 0;

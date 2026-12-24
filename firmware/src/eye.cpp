@@ -24,7 +24,7 @@ const Alvo kExpr[] = {
     /* CARINHOSA */ {0.05f, 0.38f, 0, 0, 10.0f, 1, 1.00f, 0, 0},
 };
 
-// Rigidez (k) e amortecimento (zeta) de cada parâmetro: LT LB AN BR PU GL RS LX LY.
+// Rigidez (k) e amortecimento (zeta) de cada parâmetro: LT LB AN BRL PU GL RS LX LY.
 const float kK[] = {220, 220, 200, 260, 260, 200, 220, 170, 170};
 const float kZ[] = {0.8f, 0.8f, 0.8f, 0.7f, 0.75f, 0.9f, 0.55f, 0.85f, 0.85f};
 
@@ -56,7 +56,7 @@ bool GladosEye::begin() {
 
 void GladosEye::applyTargets() {
   const Alvo& e = kExpr[(int)expression_];
-  t_[LT] = e.lt; t_[LB] = e.lb; t_[AN] = e.an; t_[BR] = e.br;
+  t_[LT] = e.lt; t_[LB] = e.lb; t_[AN] = e.an; t_[BRL] = e.br;
   t_[PU] = e.pu; t_[GL] = e.gl; t_[RS] = e.rs;
   t_[LX] = clampf((float)lookX_, -10, 10) + e.bx + jitX_;
   t_[LY] = clampf((float)lookY_, -8, 8) + e.by + jitY_;
@@ -267,8 +267,8 @@ void GladosEye::render() {
   if (p_[GL] > 0.5f) display_->fillCircle(cx + 6, cy + 5, 1, W);
 
   // Sobrancelha (curiosa): linha solta acima do anel; some ao piscar.
-  if (p_[BR] > 0.25f && blink_ < 0.25f) {
-    int off = rnd((1.0f - p_[BR]) * 5.0f);
+  if (p_[BRL] > 0.25f && blink_ < 0.25f) {
+    int off = rnd((1.0f - p_[BRL]) * 5.0f);
     display_->drawLine(cx - 16, cy - R - 1 + off, cx + 4, cy - R - 4 + off, W);
   }
 
