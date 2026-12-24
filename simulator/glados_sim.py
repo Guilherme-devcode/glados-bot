@@ -3,14 +3,12 @@
 
 A mesma assistente do firmware ESP32-S3, rodada no seu computador:
 intenções offline estilo Alexa, emoções, aprendizado persistente
-em JSON e, se houver OPENAI_API_KEY, conversa com um LLM
-compatível com OpenAI — senão, fica offline, sem drama.
+em JSON. Tudo local: sem rede e sem chave de API. A conversa livre
+do robô de verdade passa pela ponte com o Claude Code no PC, que não
+é simulada aqui.
 
 Uso:
     python3 glados_sim.py
-    # com LLM:
-    OPENAI_API_KEY=... OPENAI_BASE_URL=https://api.openai.com/v1 \
-        OPENAI_MODEL=gpt-4o-mini python3 glados_sim.py
 
 Comandos: falar, modo, olhar, emocao, aprenda, lembre, timer, hora.
 Digite `ajuda` dentro do simulador para ver todos.
@@ -19,12 +17,9 @@ Dados salvos em: glados_memory.json (ao lado deste arquivo).
 from __future__ import annotations
 
 import json
-import os
 import random
 import re
-import sys
 import time
-import urllib.request
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -38,7 +33,6 @@ def _carregar_personalidade() -> dict:
 
 
 P = _carregar_personalidade()
-SYSTEM_PROMPT = P["prompt_sistema"]
 _ultima_frase: str | None = None
 
 
@@ -53,16 +47,6 @@ def diz(banco: str) -> str:
         r = random.choice(frases)
     _ultima_frase = r
     return r
-
-
-def prompt_com_humor(emocao: str, afinidade: int) -> str:
-    h = P["orientacao_humor"]
-    texto = SYSTEM_PROMPT + "\n" + h.get(emocao, h["neutra"])
-    if afinidade > 40:
-        texto += " " + h["afinidade_alta"]
-    elif afinidade < -10:
-        texto += " " + h["afinidade_baixa"]
-    return texto
 
 
 def reacao_dev(s: str) -> str | None:
@@ -186,34 +170,6 @@ class GladosSim:
         if time.time() - self.ultima_interacao > 300 and self.emocao not in ("entediada", "sonolenta"):
             self.emocao = "entediada"
 
-    # ----- LLM -----
-    def perguntar_llm(self, texto: str) -> str:
-        chave = os.environ.get("OPENAI_API_KEY", "")
-        if not chave:
-            return ""
-        base = os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
-        modelo = os.environ.get("OPENAI_MODEL", "gpt-4o-mini")
-        contexto = f"Usuário: {self.nome}. Interações: {self.interacoes}. Afinidade: {self.afinidade}."
-        if self.fatos:
-            contexto += " Fatos: " + "; ".join(f"{k}: {v}" for k, v in self.fatos.items()) + "."
-        corpo = json.dumps({
-            "model": modelo, "max_tokens": 220, "temperature": 0.8,
-            "messages": [
-                {"role": "system", "content": prompt_com_humor(self.emocao, self.afinidade) + "\n" + contexto},
-                {"role": "user", "content": texto},
-            ],
-        }).encode()
-        req = urllib.request.Request(base + "/chat/completions", data=corpo,
-                                     headers={"Content-Type": "application/json",
-                                              "Authorization": f"Bearer {chave}"},
-                                     method="POST")
-        try:
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                dados = json.loads(resp.read())
-            return dados["choices"][0]["message"]["content"].strip()
-        except Exception:
-            return ""
-
     # ----- intenções offline -----
     def offline(self, texto: str):
         s = normalizar(texto)
@@ -335,10 +291,6 @@ class GladosSim:
             self.registrar(True)
             return off
 
-        r = self.perguntar_llm(texto)
-        if r:
-            self.registrar(True)
-            return r
         self.registrar(True)
         return reacao_dev(s) or diz("desconhecido")
 

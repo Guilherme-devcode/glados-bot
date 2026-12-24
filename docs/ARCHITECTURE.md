@@ -64,6 +64,6 @@ falar() -> Serial + eye.setSpeaking() (pupila dilata)
 ## Simulador
 
 `simulator/glados_sim.py` replica o mesmo fluxo em Python: offline
--> LLM (se `OPENAI_API_KEY`) -> fallback, com as mesmas emoções e
+-> fallback (sem rede e sem chave; a ponte não é simulada), com as mesmas emoções e
 o mesmo formato de memória (JSON em vez de Preferences). Serve para
 testar a conversa sem gravar nada no robô.

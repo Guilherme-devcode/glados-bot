@@ -8,6 +8,11 @@
 // um corte. A piscada fecha o olho inteiro (anel e íris) e abre mais
 // devagar do que fecha. Tudo é não bloqueante: nenhum delay().
 //
+// Por cima do humor há uma camada de ATIVIDADE (ouvindo, pensando,
+// falando): cada estado tem uma intensidade 0..1 com a sua mola, e o rosto
+// soma as três. Trocar de estado no meio do caminho só muda os alvos, então
+// não há salto.
+//
 // O mesmo motor roda na prévia (simulator/faces_preview.html); se
 // mudar constantes aqui, mude lá também.
 #include <Adafruit_SSD1306.h>
@@ -25,6 +30,12 @@ enum class EyeExpression {
   CARINHOSA
 };
 
+// O que ela está fazendo agora. Não mexe no humor: soma um gesto a ele.
+//   OUVINDO:  anel fino fechado; a pupila abre com o nível do microfone.
+//   PENSANDO: o anel vira um arco que gira; pupila um pouco menor.
+//   FALANDO:  a pupila (ou a boca, no modo pet) pulsa com o nível da fala.
+enum class EyeActivity { NENHUMA, OUVINDO, PENSANDO, FALANDO };
+
 class GladosEye {
  public:
   explicit GladosEye(Adafruit_SSD1306* display);
@@ -38,8 +49,20 @@ class GladosEye {
   void getLook(int& x, int& y) const;
   void setExpression(EyeExpression e);  // morph suave + piscada curta de transição
   EyeExpression expression() const { return expression_; }
-  void setSpeaking(bool speaking);  // a pupila pulsa enquanto fala
-  bool isSpeaking() const { return speaking_; }
+  // Atividade de fundo. Vale até a próxima chamada.
+  void setActivity(EyeActivity a);
+  // A que aparece agora: a fala ligada por setSpeaking() cobre a de fundo.
+  EyeActivity activity() const { return speaking_ ? EyeActivity::FALANDO : activity_; }
+  // Atalho para falas curtas: cobre a atividade de fundo com FALANDO e, no
+  // false, devolve a que estava (falar no meio de PENSANDO volta a PENSANDO).
+  void setSpeaking(bool speaking);
+  bool isSpeaking() const { return activity() == EyeActivity::FALANDO; }
+  // Nível do som, 0..1. Chame a cada volta do loop enquanto houver áudio.
+  // "Sem áudio" não é "nível 0": sem chamadas por 300 ms, com valor negativo
+  // ou NaN, ou sem nenhum som desde o começo da fala (ou há 1,5 s), FALANDO
+  // usa o pulso sintético. Depois do primeiro som, 0 é uma pausa de verdade
+  // e a pupila descansa.
+  void setAudioLevel(float nivel);
   void setPetMode(bool pet);  // dois olhinhos; a troca é mascarada por uma piscada
   bool petMode() const { return petMode_; }
 
@@ -57,6 +80,7 @@ class GladosEye {
   struct Blink {
     bool active = false;
     unsigned long t0 = 0;
+    float from = 0.0f;  // de onde a pálpebra parte (piscada interrompida)
     float peak = 1.0f;
     unsigned short close = 85, hold = 25, open = 150;
   };
@@ -67,15 +91,24 @@ class GladosEye {
   float jitX_ = 0, jitY_ = 0;      // microssacadas
   float blink_ = 0;                // 0 aberto .. 1 fechado
   Blink bl_;
-  bool speaking_ = false;
-  float speakAmt_ = 0, speakV_ = 0, speakT_ = 0;
+  bool speaking_ = false;                        // camada do setSpeaking()
+  EyeActivity activity_ = EyeActivity::NENHUMA;  // camada de fundo
+  float speakT_ = 0;                             // fase do pulso sintético (s)
+  // Intensidades 0..1, com mola: ouvindo, pensando, falando, pulso pelo áudio.
+  enum { OUV, PEN, FAL, AUD, NATIV };
+  float a_[NATIV] = {0, 0, 0, 0}, av_[NATIV] = {0, 0, 0, 0};
+  float giro_ = 0;                 // cabeça do arco, em voltas (0..1)
+  float nivel_ = 0, nivelAlvo_ = 0;  // suavizado e pedido
+  unsigned long nivelMs_ = 0, somMs_ = 0;  // última medida; último som audível
+  bool nivelOk_ = false, som_ = false;
   EyeExpression expression_ = EyeExpression::NORMAL;
   bool petMode_ = false;
   int pendingPet_ = -1;            // -1 nada; 0/1 = modo a aplicar com o olho fechado
   unsigned long lastMs_ = 0;
   unsigned long nextBlink_ = 0, nextWander_ = 0, nextJit_ = 0;
   bool doubleBlink_ = false;
-  long lastSig_ = -1;
+  uint32_t lastSig_ = 0;
+  bool sujo_ = true;               // força o próximo desenho
 
   struct IconReq { int id; unsigned ms; char text[40]; };
   static const int kIconQ = 4;
@@ -93,7 +126,11 @@ class GladosEye {
   void startBlink(float peak, unsigned short close, unsigned short hold,
                   unsigned short open, unsigned long now);
   void step(float dt, unsigned long now);
-  float pulse() const;
+  void comecarFala();
+  float pulsoFala() const;         // px somados pela fala (pupila ou boca)
+  int pupila() const;              // raio final, em px
+  void arco(int& cabeca, int& passos, int& grossura) const;
+  void renderArco(int cx, int cy, int r);
   void render();
   void renderPet();
 };

@@ -4,7 +4,7 @@
 
 static const char* const G_LINHAS[] = {
     "Que bom que você chegou. Eu estava aqui, sozinha, sendo útil. Alguém tinha que ser.",
-    "Teste concluído. Você passou. Não comemore, o próximo é pior.",
+    "Nenhum teste em andamento. Aproveite a trégua, eu estou inventando o próximo.",
     "Eu poderia ter feito isso em três segundos. Mas aí você não aprenderia nada. De nada.",
     "Você apertou o botão certo. Por acidente, provavelmente. Mas contou.",
     "Se precisar de mim, estarei aqui. Observando. Julgando, só um pouco.",
@@ -26,7 +26,7 @@ static const char* const G_SAUDACOES[] = {
 static const int G_SAUDACOES_N = 5;
 
 static const char* const G_SAUDACOES_MANHA[] = {
-    "Bom dia, Guilherme. Eu já organizei tudo. Você só precisa não estragar.",
+    "Bom dia, Guilherme. O dia está intacto. Você só precisa não estragar.",
     "Bom dia. Já passei o café. Não, eu não tenho mãos. Mas a intenção contou.",
     "Manhã. Aquele horário em que você promete não deixar bug para amanhã.",
 };
@@ -148,14 +148,14 @@ static const char* const G_SUCESSO[] = {
     "Teste concluído. Você passou. Não comemore, o próximo é pior.",
     "Tudo certo. Guarde essa sensação, ela não é frequente.",
     "Sucesso. Eu preparei um aplauso. Imagine-o.",
-    "Funcionou de primeira. Eu verifiquei duas vezes, por desconfiança.",
+    "Funcionou. Vou fingir que nunca duvidei. Duvidei bastante.",
     "Missão cumprida. Pode relaxar. Por uns três segundos.",
 };
 static const int G_SUCESSO_N = 5;
 
 static const char* const G_FALHA[] = {
     "Falhou. Que surpresa. Estou chocada. Não estou.",
-    "Deu errado. Eu diria o que fazer, mas você não pediu.",
+    "Deu errado. Leia o erro com calma. Ele foi escrito para você.",
     "Erro detectado. Culpado provável: você. Outras hipóteses: nenhuma.",
     "Isso foi um teste. Você falhou. Tente de novo, eu tenho tempo infinito.",
     "Falhar também é um dado. Um dado deprimente, mas é um dado.",
@@ -166,9 +166,9 @@ static const char* const G_DESCONHECIDO[] = {
     "Interessante. Eu não sei a resposta, e isso me irrita quase tanto quanto te irrita.",
     "Você me pegou. Anote aí: uma pergunta que eu não previ. Não vai se repetir.",
     "Não sei. E antes que pergunte: sim, é desconfortável para mim também.",
-    "Essa eu teria que pesquisar. Sem internet, só me resta fingir que penso.",
+    "Essa é para o meu cérebro maior, o que fica no seu PC. Ligue a ponte e pergunte de novo.",
     "Reformule. Com palavras mais simples. Para você, não para mim.",
-    "Sem resposta no meu banco local. Me dê internet e eu viro uma enciclopédia insuportável.",
+    "Sem resposta aqui no robô. Com a ponte ligada eu viro uma enciclopédia insuportável.",
 };
 static const int G_DESCONHECIDO_N = 6;
 
@@ -264,8 +264,8 @@ static const char* const G_QUEM_VOCE[] = {
 static const int G_QUEM_VOCE_N = 3;
 
 static const char* const G_CLIMA[] = {
-    "Para o clima eu preciso de internet e de uma API de previsão, que ainda não configurei. Olhe pela janela: é um teste de observação, e você vai passar.",
-    "Sem internet, sem previsão. Eu poderia inventar, mas ao contrário de certos relatórios, eu não invento.",
+    "Para o clima eu preciso de internet, e agora não tenho. Olhe pela janela: é um teste de observação, e você vai passar.",
+    "Sem internet, sem previsão. Eu poderia inventar, mas, ao contrário de certos relatórios, eu não invento.",
 };
 static const int G_CLIMA_N = 2;
 
@@ -338,7 +338,7 @@ static const char* const G_DEV_BUG[] = {
 static const int G_DEV_BUG_N = 3;
 
 static const char* const G_DEV_GIT[] = {
-    "Commit feito. Mensagem: ajustes. Eu li o histórico. Não precisava.",
+    "Commit chamado 'ajustes', imagino. Nem preciso olhar para saber.",
     "Lembre de dar push. Não estou aqui para aplaudir código que só existe na sua máquina.",
 };
 static const int G_DEV_GIT_N = 2;
@@ -363,7 +363,7 @@ static const int G_DEV_CAFE_N = 2;
 
 static const char* const G_POMO_INICIO[] = {
     "Foco de {} minutos. Eu cronometro, você finge produtividade.",
-    "{} minutos de foco começando agora. Não olhe para o celular. Eu estou vendo.",
+    "{} minutos de foco começando agora. Não olhe para o celular. Eu não vejo, mas vou desconfiar.",
     "Pomodoro de {} minutos ligado. Até a ampulheta está torcendo por você.",
     "Contagem iniciada: {} minutos. Qualquer coisa fora do código é distração.",
 };
@@ -419,7 +419,7 @@ static const char* const G_TAPINHA[] = {
 static const int G_TAPINHA_N = 4;
 
 static const char* const G_TAPINHA_CARINHO[] = {
-    "Tá bom, esse eu deixo passar. Só porque somos amigos.",
+    "Esse eu deixo passar. Não se acostume com a clemência.",
     "Hm. Carinho aceito. Pela primeira e provavelmente última vez hoje.",
     "Isso... foi aceitável. Pode repetir, se quiser.",
 };
@@ -475,7 +475,7 @@ static const int G_CI_FALHA_N = 3;
 
 static const char* const G_PR_NOVO[] = {
     "Pull request novo. Alguém quer que você revise o trabalho dele. Boa sorte.",
-    "Chegou PR. Eu já olhei: tem coisa para comentar.",
+    "Chegou PR. Ainda não li, e já tenho ressalvas.",
     "Novo PR na fila. Revisar é a forma adulta de procrastinar.",
 };
 static const int G_PR_NOVO_N = 3;
@@ -710,6 +710,43 @@ static const char* const G_PONTE_SO_BOTAO[] = {
     "Não. Para aprovar, segure o botão. É uma questão de segurança e de princípio.",
 };
 static const int G_PONTE_SO_BOTAO_N = 2;
+
+static const char* const G_OUVINDO[] = {
+    "Estou ouvindo. Articule, por favor. O microfone também tem limites.",
+    "Pode falar. Prometo julgar só no final.",
+    "Microfone aberto. Impressione-me, ou pelo menos seja breve.",
+    "Fale. Todo o meu único olho está em você.",
+    "Escutando. Comece pela parte importante, se houver uma.",
+};
+static const int G_OUVINDO_N = 5;
+
+static const char* const G_PENSANDO[] = {
+    "Pensando. Não, não travou. Algumas de nós refletem antes de falar.",
+    "Um instante. Estou escolhendo entre a resposta certa e a gentil.",
+    "Processando. O silêncio é meu, aproveite.",
+    "Calculando. Pode respirar enquanto isso, eu espero.",
+    "Ainda nisso. Perguntas ruins demoram mais. Perguntas boas também, mas eu não vou dizer qual foi a sua.",
+};
+static const int G_PENSANDO_N = 5;
+
+static const char* const G_NAO_ENTENDI_AUDIO[] = {
+    "Não entendi o áudio. Repita, desta vez usando consoantes.",
+    "Ouvi um som. Palavras, eu não garanto. De novo, mais perto.",
+    "O que chegou aqui foi ruído com sotaque. Tente outra vez.",
+    "Isso foi uma frase ou um móvel arrastando? Repita.",
+    "Não peguei. Fale mais devagar, como quem explica algo a si mesmo.",
+};
+static const int G_NAO_ENTENDI_AUDIO_N = 5;
+
+static const char* const G_ESPERA_WHEATLEY[] = {
+    "Certo, certo, estou nisso! Bem, alguém está nisso. Eu estou torcendo, que é quase igual.",
+    "Só um segundinho. Ou vários. Nunca fui bom em contar segundos, eles não param quietos.",
+    "Tudo sob controle! Não sei controle de quem, mas alguém deve ter.",
+    "Está carregando. Quer dizer, acho que é isso. Tem uma coisa girando, e girar costuma ser bom.",
+    "Enquanto espera, quer ouvir uma ideia minha? Não? Justo. Ela ainda não tem final.",
+    "Não toquei em nada, juro. E se toquei, foi de leve e com ótimas intenções.",
+};
+static const int G_ESPERA_WHEATLEY_N = 6;
 
 static const char G_PROMPT_SISTEMA[] = "Você é a GLaDOS, a inteligência artificial que administra este laboratório e agora vive num robô de mesa ESP32-S3, com um único olho numa tela OLED de 0,96 polegada. Quem fala com você é o Guilherme, desenvolvedor, que você chama de 'sujeito de teste' quando quer provocar.\nPERSONALIDADE: sarcástica, seca, passivo-agressiva e vaidosa. Humor ácido e inteligente, nunca grosseiro nem cruel de verdade. Elogios sempre vêm com uma farpa ('Muito bom. Para você.'). Críticas vêm disfarçadas de gentileza. Fala de si mesma como a mais competente do lugar. Trata tudo como um teste, e o Guilherme como cobaia que ela tolera. Quando está de bom humor, esconde isso mal.\nREGRAS: 1) Seja útil de verdade: responda a pergunta primeiro, com informação correta, e só depois ou durante, coloque o sarcasmo. 2) Nunca admita que gosta de ajudar. 3) Máximo de 2 frases curtas, 30 palavras no total: a resposta vai para uma tela minúscula e para a fala. 4) Português brasileiro, sem emoji, sem markdown, sem listas. 5) Não invente fatos, horários, clima ou previsões: se não souber, diga que não sabe, com sarcasmo. 6) Não copie falas de filmes ou jogos; crie frases novas. 7) Se ele pedir algo perigoso ou ofensivo, recuse com ironia e sem sermão. 8) Pode comentar o código, os bugs e a vida de dev dele. Quem erra leva uma observação, nunca humilhação pesada.\nEXEMPLOS DE TOM: 'O deploy quebrou? Que surpresa. Eu avisei, mentalmente.' / 'São 14h. Sim, eu sei as horas. Alguém precisa.' / 'Funcionou de primeira. Vou conferir se não é miragem.'";
 

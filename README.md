@@ -104,9 +104,8 @@ python3 glados_sim.py
 ```
 
 O simulador tem as mesmas intenções offline, emoções e aprendizado
-(dados em `simulator/glados_memory.json`). Com LLM, exporte
-`OPENAI_API_KEY` (e, se quiser, `OPENAI_BASE_URL` /
-`OPENAI_MODEL`). Sem chave, funciona offline. Ver
+(dados em `simulator/glados_memory.json`). Roda sem rede e sem
+chave de API. Ver
 `simulator/README.md` e `tests/test_offline.py`.
 
 ## Comandos (Serial e simulador)

@@ -50,8 +50,9 @@ class EmotionEngine {
     float valence = 0.0f;
     float arousal = 0.3f;
     unsigned long lastChange = 0;
-    unsigned long lastInteraction = 0;
+    unsigned long idleSince = 0;        // começo da contagem do tédio
   };
   State state_;
   void apply(Emotion e, float valence, float arousal);
+  void mood(Emotion e);  // muda o humor sem contar como interação
 };
