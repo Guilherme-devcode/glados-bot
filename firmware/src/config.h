@@ -106,3 +106,13 @@
 #define WEATHER_LON "-40.35"
 #endif
 // Botão: toque curto (<0,7 s) = tapinha; segurar 2 s = troca de modo.
+
+// ---------- Ponte com o PC (Claude Code, repositório glados-assistant) ----------
+// Vazio = acha o PC por mDNS (_glados-ponte._tcp). A chave NÃO fica aqui: entra
+// uma vez pelo Serial com "ponte chave <hex>" e fica na NVS.
+#ifndef PONTE_HOST
+#define PONTE_HOST ""
+#endif
+#ifndef PONTE_PORTA
+#define PONTE_PORTA 8787
+#endif

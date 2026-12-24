@@ -1,0 +1,26 @@
+name: firmware
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ hashFiles('platformio.ini') }}
+      - name: Instalar PlatformIO e pytest
+        run: pip install platformio pytest
+      - name: Compilar para o ESP32-S3
+        run: pio run
+      - name: Testes de PC do firmware (olho, ícones, NLU, protocolo da ponte)
+        run: bash tests/host/run_all.sh
+      - name: Testes do simulador e da personalidade
+        run: python -m pytest tests -q

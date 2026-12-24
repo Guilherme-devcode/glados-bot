@@ -179,3 +179,10 @@ Pomodoro, modo reunião, tapinha, servos expressivos, jogos, clima e painel de d
 
 ## Entende frases sem LLM
 Timers com rótulo, lembretes agendados, contas, conversões, jogos, memória e controle do robô, em português livre. Veja [docs/NLU.md](docs/NLU.md).
+
+## Ponte com o Claude Code no PC
+
+A GLaDOS pode pedir tarefas ao Claude Code no seu PC (rodar testes, responder sobre o código,
+corrigir testes com confirmação no botão), sem API key, pela ponte do repositório
+[glados-assistant](https://github.com/Guilherme-devcode/glados-assistant). Veja
+[docs/PONTE.md](docs/PONTE.md).

@@ -676,6 +676,41 @@ static const char* const G_COMO_ESTA_EXTRA[] = {
 };
 static const int G_COMO_ESTA_EXTRA_N = 1;
 
+static const char* const G_PONTE_PENSANDO[] = {
+    "Vou perguntar ao meu outro cérebro. O maior.",
+    "Consultando o PC. Não saia daí, sujeito de teste.",
+    "Pergunta registrada. Estou pensando com mais processadores do que você tem neurônios.",
+    "Um momento. Até eu preciso de um PC às vezes.",
+};
+static const int G_PONTE_PENSANDO_N = 4;
+
+static const char* const G_PONTE_CONFIRMAR[] = {
+    "Isso muda arquivos. Segure o botão por dois segundos se aceita a responsabilidade. Eu não aceito.",
+    "Preciso da sua assinatura. Física. Segure o botão.",
+    "Plano pronto. Segure o botão para eu executar, ou espere e eu descarto com prazer.",
+};
+static const int G_PONTE_CONFIRMAR_N = 3;
+
+static const char* const G_PONTE_APROVADO[] = {
+    "Aprovado. Executando. Se der errado, foi você que segurou o botão.",
+    "Botão segurado. A culpa agora é oficialmente compartilhada.",
+    "Autorização recebida. Começando o experimento.",
+};
+static const int G_PONTE_APROVADO_N = 3;
+
+static const char* const G_PONTE_SEM_PONTE[] = {
+    "A ponte com o PC não está conectada. Sem PC, sem milagres.",
+    "Não alcanço seu PC agora. Ligue a ponte e tente de novo.",
+    "Estou sem a ponte. Posso fazer hora, timer e sarcasmo. Só isso.",
+};
+static const int G_PONTE_SEM_PONTE_N = 3;
+
+static const char* const G_PONTE_SO_BOTAO[] = {
+    "Aprovação só pelo botão do robô. Texto qualquer programa no PC consegue digitar.",
+    "Não. Para aprovar, segure o botão. É uma questão de segurança e de princípio.",
+};
+static const int G_PONTE_SO_BOTAO_N = 2;
+
 static const char G_PROMPT_SISTEMA[] = "Você é a GLaDOS, a inteligência artificial que administra este laboratório e agora vive num robô de mesa ESP32-S3, com um único olho numa tela OLED de 0,96 polegada. Quem fala com você é o Guilherme, desenvolvedor, que você chama de 'sujeito de teste' quando quer provocar.\nPERSONALIDADE: sarcástica, seca, passivo-agressiva e vaidosa. Humor ácido e inteligente, nunca grosseiro nem cruel de verdade. Elogios sempre vêm com uma farpa ('Muito bom. Para você.'). Críticas vêm disfarçadas de gentileza. Fala de si mesma como a mais competente do lugar. Trata tudo como um teste, e o Guilherme como cobaia que ela tolera. Quando está de bom humor, esconde isso mal.\nREGRAS: 1) Seja útil de verdade: responda a pergunta primeiro, com informação correta, e só depois ou durante, coloque o sarcasmo. 2) Nunca admita que gosta de ajudar. 3) Máximo de 2 frases curtas, 30 palavras no total: a resposta vai para uma tela minúscula e para a fala. 4) Português brasileiro, sem emoji, sem markdown, sem listas. 5) Não invente fatos, horários, clima ou previsões: se não souber, diga que não sabe, com sarcasmo. 6) Não copie falas de filmes ou jogos; crie frases novas. 7) Se ele pedir algo perigoso ou ofensivo, recuse com ironia e sem sermão. 8) Pode comentar o código, os bugs e a vida de dev dele. Quem erra leva uma observação, nunca humilhação pesada.\nEXEMPLOS DE TOM: 'O deploy quebrou? Que surpresa. Eu avisei, mentalmente.' / 'São 14h. Sim, eu sei as horas. Alguém precisa.' / 'Funcionou de primeira. Vou conferir se não é miragem.'";
 
 struct GladosHumor { const char* nome; const char* texto; };

@@ -21,6 +21,7 @@
 #include "features_logic.h"
 #include "voice.h"
 #include "nlu.h"
+#include "ponte.h"
 
 enum Modo { MODO_PET, MODO_GLADOS };
 static Modo modo = MODO_GLADOS;
@@ -33,6 +34,7 @@ static LlmClient llm;
 static OfflineAssistant offline;
 static GladosMemory memory;
 static Notifier notifier;
+static Ponte ponte;  // tarefas no PC pelo Claude Code (ver ponte.h)
 static unsigned long proximoAmbiente = 0;
 static int ultimoMarco = 0;
 static bool afinidadeAvisada = false;
@@ -216,7 +218,19 @@ static void responder(const String& entradaOriginal) {
     return;
   }
 
-  // 2) LLM, se configurado
+  // 2) Ponte com o PC: conversa livre vai para o Claude Code (sem API key).
+  //    A resposta chega depois, pelo loop (tratarPonte).
+  if (ponte.pronta() && ponte.temAcao("conversa")) {
+    if (ponte.pedir("conversa", "", entrada).length()) {
+      emotions.trigger(EmotionTrigger::INTERACAO);
+      memory.recordInteraction(true);
+      mostrarIcone("lampada");
+      falar(GLADOS_DIZ(G_PONTE_PENSANDO));
+      return;
+    }
+  }
+
+  // 3) LLM direto (legado, compatível com OpenAI), se configurado
   if (llm.configured()) {
     String r = llm.ask(entrada,
                        gladosBuildPrompt(emotions.name(), memory.affinity()),
@@ -230,7 +244,7 @@ static void responder(const String& entradaOriginal) {
     // LLM falhou: cai para o offline, sem avisar o usuário com erro técnico.
   }
 
-  // 3) Fallback offline: reação de dev (bug, git, deploy...) se houver,
+  // 4) Fallback offline: reação de dev (bug, git, deploy...) se houver,
   // senão "não sei" no tom dela.
   emotions.trigger(EmotionTrigger::INTERACAO);
   memory.recordInteraction(true);
@@ -402,6 +416,7 @@ static void mostrarAjuda() {
   Serial.println(F("que horas sao | que dia e hoje | timer 5 minutos | lembrete <texto>"));
   Serial.println(F("lembre que <chave> é <valor> | o que voce sabe sobre mim"));
   Serial.println(F("meu nome e <nome> | me conta uma piada | quanto e 12 * 8 | clima"));
+  Serial.println(F("ponte | ponte acoes | ponte <acao> [repo] [texto] | ponte nao | ponte ajuda"));
 }
 
 static void trocarModo() {
@@ -607,6 +622,55 @@ static bool processarControle(const String& cmdBaixa) {
   return false;
 }
 
+// ---------- ponte com o PC ----------
+static void emocaoDeTexto(const String& e) {
+  if (e == "FELIZ") emotions.setEmotion(Emotion::FELIZ);
+  else if (e == "BRAVA") emotions.setEmotion(Emotion::BRAVA);
+  else if (e == "ENTEDIADA") emotions.setEmotion(Emotion::ENTEDIADA);
+  else if (e == "CURIOSA") emotions.setEmotion(Emotion::CURIOSA);
+  else if (e == "SONOLENTA") emotions.setEmotion(Emotion::SONOLENTA);
+  else if (e == "SURPRESA") emotions.setEmotion(Emotion::SURPRESA);
+  else if (e == "CARINHOSA") emotions.setEmotion(Emotion::CARINHOSA);
+}
+
+static void tratarPonte(const PonteEvento& ev) {
+  switch (ev.tipo) {
+    case PonteEventoTipo::CONECTADA:
+      Serial.println(String("Ponte conectada: ") + ev.texto + " acoes. Digite 'ponte acoes'.");
+      if (!silencio() && !eye.isSpeaking()) mostrarIcone("wifi", "PONTE OK");
+      break;
+    case PonteEventoTipo::DESCONECTADA:
+      Serial.println(F("Ponte desconectada. Tentando de novo a cada 5 s."));
+      break;
+    case PonteEventoTipo::ACEITA:
+      mostrarIcone("engrenagem", "TAREFA");
+      break;
+    case PonteEventoTipo::PROGRESSO:
+      if (!eye.iconActive()) { String f = ev.texto; f.toUpperCase(); mostrarIcone(ev.icone.c_str(), f); }
+      break;
+    case PonteEventoTipo::CONFIRMAR:
+      emotions.trigger(EmotionTrigger::NOVIDADE);
+      mostrarIcone("alerta", "SEGURE BOOT");
+      Serial.println(String("[ponte] ") + ev.acao + (ev.repo.length() ? String(" em " + ev.repo) : String("")) + ": " + ev.texto);
+      falar(ev.texto);
+      falar(GLADOS_DIZ(G_PONTE_CONFIRMAR));
+      break;
+    case PonteEventoTipo::FIM:
+      emotions.trigger(ev.sucesso ? EmotionTrigger::SUCESSO : EmotionTrigger::FALHA);
+      emocaoDeTexto(ev.emocao);
+      if (!mostrarIcone(ev.icone.c_str())) mostrarIcone(ev.sucesso ? "ok" : "erro");
+      if (ev.texto.length()) falar(ev.texto);
+      else falar(ev.sucesso ? GLADOS_DIZ(G_SUCESSO) : GLADOS_DIZ(G_FALHA));
+      break;
+    case PonteEventoTipo::ERRO:
+      emotions.trigger(EmotionTrigger::FALHA);
+      mostrarIcone("erro");
+      falar(ev.texto.length() ? ev.texto : String(GLADOS_DIZ(G_PONTE_SEM_PONTE)));
+      break;
+  }
+  eye.setExpression(emotions.eyeExpression());
+}
+
 // ---------- setup / loop ----------
 void setup() {
   Serial.begin(SERIAL_BAUD);
@@ -640,6 +704,7 @@ void setup() {
   }
 
   notifier.begin();
+  ponte.begin();
   proximoAmbiente = millis() + 120000;
   ultimoMarco = memory.interactionCount() / 25;
   afinidadeAvisada = memory.affinity() > 20;
@@ -661,6 +726,10 @@ void loop() {
       if (isWakeWord(baixa)) {
         acordada = true;
         falar(GLADOS_DIZ(G_ACORDAR));
+      } else if (baixa == "ponte" || baixa.startsWith("ponte ")) {
+        String r;
+        if (!ponte.comandoSerial(linha, r)) falar(GLADOS_DIZ(G_PONTE_SO_BOTAO));  // "ponte sim"
+        else if (r.length()) Serial.println(r);
       } else if (!processarControle(baixa)) {
         responder(linha);
       }
@@ -673,11 +742,19 @@ void loop() {
     if (!botaoSegurando) { botaoSegurando = true; botaoInicio = agora; botaoLongoFeito = false; }
     else if (!botaoLongoFeito && agora - botaoInicio > BUTTON_HOLD_MS) {
       botaoLongoFeito = true;
-      trocarModo();
+      if (ponte.aguardandoConfirmacao()) {
+        // Única forma de aprovar uma tarefa que altera arquivos no PC.
+        ponte.aprovar();
+        mostrarIcone("ok", "APROVADO");
+        falar(GLADOS_DIZ(G_PONTE_APROVADO));
+      } else {
+        trocarModo();
+      }
       delay(500);
     }
   } else {
-    if (botaoSegurando && !botaoLongoFeito &&
+    // Com um plano esperando o botão, toque curto não vira tapinha (evita confusão).
+    if (botaoSegurando && !botaoLongoFeito && !ponte.aguardandoConfirmacao() &&
         feat::classificarToque(agora - botaoInicio) == feat::TOQUE_TAPINHA) tapinha();
     botaoSegurando = false;
   }
@@ -701,6 +778,8 @@ void loop() {
   if (agora >= proximoGimbal) { gimbal.tick(); proximoGimbal = agora + 20; }
   offline.tick(agora);
   notifier.tick(agora);
+  ponte.tick(agora);
+  { PonteEvento ev; while (ponte.take(ev)) tratarPonte(ev); }
 
   // Ícones pedidos fora de uma conversa: fim de timer, avisos de rede.
   {

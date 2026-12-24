@@ -16,3 +16,8 @@
 #define NOTIFY_TOKEN ""  // ex.: "troque-esta-senha"; habilita http://<ip>/notify
 #define GITHUB_REPO ""   // ex.: "Guilherme-devcode/glados-bot"
 #define GITHUB_TOKEN ""  // opcional
+
+// Ponte com o Claude Code no PC (opcional). Vazio = acha por mDNS.
+// A chave da ponte não fica aqui: use "ponte chave <hex>" no Serial.
+#define PONTE_HOST ""  // ex.: "192.168.0.10"
+#define PONTE_PORTA 8787
