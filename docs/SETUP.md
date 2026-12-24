@@ -57,8 +57,6 @@ Monitor Serial em 115200, digite `ajuda`.
 ```bash
 cd simulator
 python3 glados_sim.py
-# com LLM:
-OPENAI_API_KEY=sua_chave python3 glados_sim.py
 ```
 
 ## 6. Testes

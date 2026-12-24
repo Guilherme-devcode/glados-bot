@@ -13,16 +13,16 @@ python3 glados_sim.py
 
 Requer só Python 3.8+ (só biblioteca padrão, sem instalar nada).
 
-## Com LLM
+Tudo roda local: sem rede e sem chave de API. No robô, a frase que ele não
+entende sozinho vai para a ponte com o Claude Code no PC
+([docs/PONTE.md](../docs/PONTE.md)); o simulador não tem ponte e responde
+com as frases dela.
 
-```bash
-OPENAI_API_KEY=sua_chave python3 glados_sim.py
-# opcional:
-OPENAI_BASE_URL=https://api.openai.com/v1 OPENAI_MODEL=gpt-4o-mini python3 glados_sim.py
-```
+## Rosto
 
-Sem `OPENAI_API_KEY`, funciona só offline — e avisa nada, só usa as
-intenções locais e as frases da GLaDOS.
+`faces_preview.html` (abra no navegador) roda o mesmo motor do `eye.cpp`:
+humores, estados (ouvindo, pensando, falando) com nível de som simulado ou no
+controle, transições quadro a quadro, piscada e ícones.
 
 ## Comandos
 
