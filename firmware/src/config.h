@@ -42,10 +42,10 @@
 #define DEFAULT_USER_NAME "Guilherme"
 
 // ===== SEÇÃO REDE (frente A): daqui até o fim do clima =====
-// ---------- Wi-Fi / LLM ----------
+// ---------- Wi-Fi ----------
 // Os valores reais ficam em secrets.h (copie secrets.example.h).
 // Sem secrets.h, tudo abaixo fica vazio e a assistente funciona
-// offline — sem Wi-Fi, sem LLM, sem drama.
+// offline — sem Wi-Fi, sem drama.
 #if __has_include("secrets.h")
 #include "secrets.h"
 #endif
@@ -55,32 +55,11 @@
 #ifndef WIFI_PASS
 #define WIFI_PASS ""
 #endif
-#ifndef LLM_API_KEY
-#define LLM_API_KEY ""
-#endif
-#ifndef LLM_BASE_URL
-#define LLM_BASE_URL "https://api.openai.com/v1"
-#endif
-#ifndef LLM_MODEL
-#define LLM_MODEL "gpt-4o-mini"
-#endif
-#ifndef LLM_ENDPOINT
-#define LLM_ENDPOINT "https://api.openai.com/v1/chat/completions"
-#endif
-#ifndef LLM_TIMEOUT_MS
-#define LLM_TIMEOUT_MS 15000
-#endif
-#ifndef LLM_MAX_TOKENS
-#define LLM_MAX_TOKENS 220
-#endif
 
 // ---------- Notificações (ícones no lugar do olho) ----------
-// NOTIFY_TOKEN: senha do endpoint HTTP /notify (vazio = endpoint desligado).
+// O POST /notify não tem senha aqui: usa a chave da ponte, que fica na NVS.
 // GITHUB_REPO ("dono/repo"): avisa com o ícone de PR quando abrir um PR novo.
 // GITHUB_TOKEN é opcional (repo privado / limite maior de requisições).
-#ifndef NOTIFY_TOKEN
-#define NOTIFY_TOKEN ""
-#endif
 #ifndef GITHUB_REPO
 #define GITHUB_REPO ""
 #endif
