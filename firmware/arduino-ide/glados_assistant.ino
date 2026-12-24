@@ -1,7 +1,7 @@
 /*
   GLaDOS Mode — versão de UM SÓ ARQUIVO, para o Arduino IDE.
   Esta é a versão simples do modo GLaDOS. A versão completa, com
-  emoções, memória, LLM e assistente offline, está em
+  emoções, memória, voz e ponte com o PC, está em
   firmware/src/main.cpp (PlatformIO) — este .ino é a mesma ideia,
   condensada, e usa os mesmos pinos de config.h (SDA 8 / SCL 9,
   OLED 0x3C, servos 5 e 6). Pinout NÃO confirmado: confira o manual.
@@ -9,7 +9,7 @@
   Rosto = o olho da GLaDOS, na tela OLED 0,96" (SSD1306 128x64).
   Personalidade GLaDOS em pt-BR, com gimbal 2-DOF acompanhando o olhar.
 
-  PERSONALIDADE (use este mesmo texto se ligar uma LLM depois):
+  PERSONALIDADE (referência do tom):
   "Você é a GLaDOS, do Portal. Sarcástica, seca e passivo-agressiva,
   com humor seco e comentários irônicos sobre testes. Sempre útil de
   verdade, nunca deixa de fazer o trabalho, e nunca admite que gosta
@@ -187,7 +187,7 @@ void trocarModo() {
   else falar(falasPet[2]);
 }
 
-// Resposta local por palavra-chave (base; troque por LLM depois)
+// Resposta local por palavra-chave (base)
 void responder(const String& entrada) {
   String s = entrada;
   s.toLowerCase();

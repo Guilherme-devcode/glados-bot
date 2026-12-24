@@ -7,8 +7,8 @@ Rosto = o olho da GLaDOS, desenhado na tela OLED 0,96" (SSD1306,
 128x64, monocromática). Personalidade sarcástica em pt-BR, emoções
 que mudam com a interação, memória que aprende com você, gimbal
 2-DOF que acompanha o olhar, assistente local estilo Alexa quando
-não há internet e, quando há, conexão com um LLM compatível com a
-API da OpenAI.
+não há internet e conversa livre pelo Claude Code no seu PC, com a
+assinatura que você já tem. Nenhuma chave de API de IA.
 
 > Este repositório é a versão completa do modo GLaDOS. A primeira
 > versão, de um só arquivo, continua em
@@ -28,12 +28,13 @@ API da OpenAI.
 |---|---|
 | **Olho** | Um olho grande no OLED, com transições suaves entre os humores (molas + piscada de transição), olhar que desliza e pupila que pulsa ao falar. Ver `firmware/src/eye.*` e `docs/EMOTIONS.md` |
 | **Emoções** | NEUTRA, FELIZ, BRAVA, ENTEDIADA, CURIOSA, SONOLENTA, SURPRESA, CARINHOSA. O humor decai com o tempo e muda com elogios, insultos, acertos e erros. Ver `docs/EMOTIONS.md` |
-| **Personalidade** | Prompt de sistema GLaDOS em pt-BR, ~175 frases originais (nada copiado do roteiro de Portal), por emoção e situação. Editáveis em `data/personality.json`. Ver `docs/PERSONALITY.md` |
-| **LLM** | Cliente HTTP compatível com OpenAI (`/v1/chat/completions`). Sem LLM configurado, cai para o assistente offline. Ver `firmware/src/llm_client.*` |
+| **Personalidade** | Frases originais (nada copiado do roteiro de Portal), por emoção e situação. Editáveis em `data/personality.json`. Ver `docs/PERSONALITY.md` |
+| **Conversa e tarefas** | Vão pela ponte para o Claude Code no PC. Sem a ponte, ela responde só o que sabe offline. Ver `docs/PONTE.md` |
+| **Celular** | Mensagens e pedidos pelo Tailscale, sem expor nada à internet. Ver `docs/CELULAR.md` no [glados-assistant](https://github.com/Guilherme-devcode/glados-assistant) |
 | **Offline (estilo Alexa)** | Hora, data, timer/alarme, lembrete, piada, cálculo, modo, "quem é você", "o que você sabe sobre mim". Tudo sem internet. Clima precisa de internet — diz isso, em vez de inventar. |
 | **Aprendizado** | `lembre que...` / `aprenda que...` salva fatos na flash (Preferences), com nome do usuário, preferências, afinidade e contagem de interações. Persiste entre reinícios. Ver `docs/LEARNING.md` |
 | **Gimbal** | Servos seguem o olhar, com movimento suave, e centralizam ao ligar. |
-| **Voz** | Interface por Serial por enquanto (digite como se falasse). TODOs marcados para microfone I2S e integração com o Xiao Zhi, sem implementação falsa. Ver `firmware/src/voice.h` |
+| **Voz** | Duplo toque no BOOT e fale; a resposta sai no alto-falante. Vem desligada até você confirmar os pinos I2S. O Serial continua valendo. Ver `docs/VOZ.md` |
 | **Modos** | `GLADOS` e `PET`, sem reflash. Troca por Serial, gesto ou segurando BOOT por 2 s. |
 
 ## Início rápido
@@ -59,16 +60,16 @@ SDA/SCL impressos na placa, 3) rode um scanner I2C. Servos com
 5 V externo se tremerem ou reiniciarem a placa. Detalhes em
 `docs/SETUP.md`.
 
-### 2. Segredos (Wi-Fi e LLM)
+### 2. Segredos (Wi-Fi)
 
 ```bash
 cp config.example.json config.json        # não commite config.json
 cp firmware/src/secrets.example.h firmware/src/secrets.h
 ```
 
-Edite `secrets.h` com seu Wi-Fi e, se quiser LLM, a chave. **Nunca**
-commite `secrets.h` nem `config.json` — já estão no `.gitignore`.
-Sem chave, a GLaDOS funciona offline, só com menos conversa.
+Edite `secrets.h` com seu Wi-Fi. **Nunca** commite `secrets.h` nem
+`config.json` — já estão no `.gitignore`. Não há chave de IA: a conversa
+vai pela ponte. Sem Wi-Fi, a GLaDOS funciona offline, só com menos conversa.
 
 ### 3. Gravar — PlatformIO (recomendado)
 
@@ -78,7 +79,7 @@ pio device monitor -b 115200
 ```
 
 Placa: ESP32S3 Dev Module. Bibliotecas: Adafruit SSD1306/GFX,
-ESP32Servo, ArduinoJson (já no `platformio.ini`).
+ESP32Servo, ArduinoJson e WebSockets (já no `platformio.ini`).
 
 ### 4. Gravar — Arduino IDE (legado)
 
@@ -116,7 +117,8 @@ modo glados | modo pet   troca o modo
 olhar esquerda|direita|cima|baixo|centro
 piscar                   pisca agora
 falar                    GLaDOS diz uma frase
-falar <texto>            conversa (LLM se houver, offline se não)
+voz | voz bipe           estado do áudio | testa o alto-falante
+ponte ...                Claude Code no PC (docs/PONTE.md)
 que horas sao            hora atual
 que dia e hoje           data atual
 timer 5 minutos          contagem regressiva (fala quando acaba)
@@ -145,38 +147,37 @@ clima                    precisa de internet — ela avisa
 │   │   ├── app.h              estado e funções compartilhados
 │   │   ├── comandos.cpp       Serial, controle, NLU e responder()
 │   │   ├── botao.cpp          BOOT e gesto
-│   │   ├── fala.cpp           falar() e animação durante a fala
+│   │   ├── fala.*, fala_fila.h  fila de falas, sem travar o loop
 │   │   ├── rotinas.cpp        ícones, pomodoro, reunião, madrugada
 │   │   ├── ponte_ui.cpp       eventos da ponte viram rosto e fala
-│   │   ├── rede.h/.cpp        Wi-Fi e NTP
-│   │   ├── audio.h/.cpp, voz_cliente.h/.cpp  ganchos da voz
+│   │   ├── ponte.*, ponte_proto.h  WebSocket assinado com o PC
+│   │   ├── rede.*, rede_estado.h   Wi-Fi com reconexão, NTP, watchdog
+│   │   ├── http_tarefa.*, tls_raizes.h  HTTPS fora do loop, com certificado conferido
+│   │   ├── notifier.*, notify_proto.h   POST /notify assinado
+│   │   ├── audio*.*, vad.h, voz_*.*     microfone, alto-falante e sessões de voz
+│   │   ├── nlu.h/.cpp         entende frases em português, sem internet
 │   │   ├── config.h           TODOS os pinos e configurações
 │   │   ├── secrets.example.h  modelo de segredos (copie para secrets.h)
 │   │   ├── eye.h/.cpp         olho da GLaDOS no OLED
 │   │   ├── emotions.h/.cpp    sistema de emoções
-│   │   ├── personality.h      prompt + frases em pt-BR
-│   │   ├── llm_client.h/.cpp  cliente OpenAI-compatível
+│   │   ├── personality.h      escolha das frases (personality_data.h é gerado)
 │   │   ├── offline_assistant.h/.cpp  intenções locais (Alexa-like)
 │   │   ├── memory.h/.cpp      aprendizado persistente
 │   │   ├── gimbal.h/.cpp      servos do gimbal
-│   │   └── voice.h            interface de voz / Serial + TODOs
+│   │   └── voice.h            palavras de ativação no Serial
 │   └── arduino-ide/
 │       └── glados_assistant.ino  versão de um só arquivo (Arduino IDE)
 ├── simulator/
 │   ├── glados_sim.py
 │   └── README.md
-├── tests/
-│   └── test_offline.py
+├── tests/                     test_offline.py e host/ (firmware no PC)
+├── tools/                     geradores e notificar.py
 └── docs/
-    ├── ARCHITECTURE.md
-    ├── SETUP.md
-    ├── EMOTIONS.md
-    └── LEARNING.md
 ```
 
 ## Licença
 
-MIT — ver `LICENSE`.
+MIT — ver `LICENSE`. Bibliotecas e programas de terceiros: `docs/LICENCAS.md`.
 
 ## Ícones animados
 
@@ -187,12 +188,12 @@ O olho dá lugar, de vez em quando, a ícones animados (agenda, troféu, PR, sin
 Pomodoro, modo reunião, tapinha, servos expressivos, jogos, clima e painel de dev: veja [docs/FEATURES.md](docs/FEATURES.md).
 
 
-## Entende frases sem LLM
+## Entende frases sem internet
 Timers com rótulo, lembretes agendados, contas, conversões, jogos, memória e controle do robô, em português livre. Veja [docs/NLU.md](docs/NLU.md).
 
 ## Ponte com o Claude Code no PC
 
 A GLaDOS pode pedir tarefas ao Claude Code no seu PC (rodar testes, responder sobre o código,
-corrigir testes com confirmação no botão), sem API key, pela ponte do repositório
+corrigir testes com confirmação no botão, guardar lembretes e notas), sem API key, pela ponte do repositório
 [glados-assistant](https://github.com/Guilherme-devcode/glados-assistant). Veja
 [docs/PONTE.md](docs/PONTE.md).

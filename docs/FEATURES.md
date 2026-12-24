@@ -27,14 +27,14 @@ python3 tools/notificar.py <ip-do-robo> --icone chat --texto "LEAD NOVO" --falar
 
 O GitHub Actions roda na nuvem e **não alcança** o IP da sua casa; por isso o painel de dev usa a consulta do próprio robô à API do GitHub.
 
-## Ainda não feito: voz
+## Voz
 
-Microfone e alto-falante não vêm no kit. Para "ei glados" falado e resposta em áudio, o caminho é um microfone I2S (INMP441) e um amplificador I2S (MAX98357A) com alto-falante, cerca de R$ 30 no total. Quando tiver, o ponto de encaixe é `voice.h`.
+Duplo toque no BOOT e fale. Precisa da ponte no PC e dos pinos I2S confirmados: veja [VOZ.md](VOZ.md).
 
 ## Música
 
-O ícone `musica` já existe (`icone musica NOME DA FAIXA` ou `tools/notificar.py <ip> --icone musica --texto ...`). Ele pulsa por animação, não pelo som: o robô não tem microfone para ouvir o ritmo.
+O ícone `musica` já existe (`icone musica NOME DA FAIXA` ou `tools/notificar.py <ip> --icone musica --texto ...`). Ele pulsa por animação, não pelo som.
 
 ## O que foi testado
 
-No PC: a lógica de pomodoro, reunião, jogos, toque e clima (`tests/host/features_test.cpp`) e o movimento dos gestos do gimbal. **Não testado na placa:** `main.cpp`, `weather.cpp` e `notifier.cpp` (só checados quanto à sintaxe). Teste no hardware, começando por `pomodoro 1 1` e `jogo dado`.
+No PC: a lógica de pomodoro, reunião, jogos, toque e clima (`tests/host/features_test.cpp`) e o movimento dos gestos do gimbal. O firmware inteiro compila no CI. **Nada foi testado na placa.** Teste no hardware, começando por `pomodoro 1 1` e `jogo dado`.

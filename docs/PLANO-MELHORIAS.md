@@ -8,7 +8,7 @@ dois PRs em rascunho da ponte:
 - glados-assistant `feat/ponte-claude` (PR #1): ponte Node que roda `claude -p` com o login da assinatura.
 
 Meta: a GLaDOS vira assistente pessoal completo, com **voz**, falando com o Claude Code no PC e
-recebendo mensagens do **celular** por Cloudflare Tunnel. **Nada pago além da assinatura do Claude.**
+recebendo mensagens do **celular** pelo Tailscale (decisão de 24/12/2026; o plano original era Cloudflare Tunnel, que exige domínio). **Nada pago além da assinatura do Claude.**
 
 ---
 
@@ -163,29 +163,18 @@ usar mic I2S (tipo INMP441) e amplificador I2S (tipo MAX98357A), mas **só valer
 - **Testes**: cada ação com o `claude` falso; validação recusa `rodar-script` com comando que não esteja na lista; lembrete dispara no horário com relógio falso.
 - **Pronto quando**: as 5 ações passam nos testes e aparecem no `ponte acoes` do robô.
 
-### Frente F — Mensagens pelo celular via Cloudflare Tunnel (glados-assistant)
+### Frente F — Mensagens pelo celular via Tailscale (glados-assistant)
 
-O que é gratuito, pela documentação da Cloudflare (lida em 24/12/2026):
+**Decisão do Guilherme em 24/12/2026:** Tailscale no plano pessoal gratuito, sem domínio e sem expor a ponte
+na internet. Substitui o desenho original (Cloudflare Tunnel e Access).
 
-- Plano Zero Trust **Free: US$ 0, até 50 usuários**, com Access (ZTNA) incluído.
-- Túnel **nomeado** com endereço público exige **um domínio no Cloudflare**. Se `grtechsolucoes.com.br`
-  (ou outro domínio seu) já estiver com DNS na Cloudflare, um subdomínio como `glados.<dominio>` sai de graça.
-  **Sem domínio próprio, registrar um custa dinheiro**: aí a frente para e registra a pendência.
-- Quick Tunnel (`trycloudflare.com`) é grátis e sem conta, mas é para teste, sem Access e com
-  endereço aleatório: **não usar**, porque deixaria a ponte exposta sem login.
-- Alternativa gratuita sem domínio, se ele preferir: Tailscale (plano pessoal), que não expõe nada à internet.
-
-Desenho:
-
-- Servidor HTTP **separado** na ponte, ouvindo só em `127.0.0.1:8788`; o `cloudflared` aponta para ele. A porta 8787 do robô **nunca** passa pelo túnel.
-- **Cloudflare Access** na frente do hostname, política "somente o e-mail do Guilherme", login com código por e-mail ou Google.
-- A ponte também valida o JWT do Access (cabeçalho `Cf-Access-Jwt-Assertion`) contra as chaves públicas do time e o `aud` da aplicação; sem JWT válido, 401. Nenhuma rota sem autenticação, inclusive arquivos estáticos.
-- App do celular: PWA estática servida pela própria ponte (sem build pago, sem loja): campo de mensagem, lista de tarefas, resposta, botão para pedir ação da lista.
-- Ações destrutivas: por padrão continuam esperando o **botão do robô**. Opcional `confirmarPeloCelular: true`, que exige código **TOTP** (RFC 6238, app autenticador grátis) além do Access.
+- Servidor HTTP **separado** na ponte, só em `127.0.0.1:8788`, publicado na tailnet por `tailscale serve`. Nunca `funnel`. A porta 8787 do robô não passa por ele.
+- Toda rota exige a identidade do Tailscale; toda `/api` exige também a chave de um celular pareado (HMAC).
+- App do celular: PWA estática servida pela própria ponte.
+- Ações destrutivas esperam o **botão do robô**. Opcional `confirmarPeloCelular: true`, com código **TOTP**.
 - Limites: 10 mensagens por minuto; texto até 400 caracteres; tudo na auditoria com origem `celular`.
 - **Arquivos**: `ponte/src/remoto/**`, `ponte/web/**`, `ponte/src/config-remoto.ts`, `ponte/config/remoto.example.json`, `docs/CELULAR.md`, `ponte/test/remoto*.test.ts`.
-- **Testes**: sem JWT → 401; JWT com `aud` errado, expirado ou assinado por outra chave → 401; JWT válido (chave de teste) → aceita; servidor recusa ouvir fora de `127.0.0.1`; TOTP errado não confirma; ação destrutiva sem TOTP fica esperando o robô.
-- **Pronto quando**: testes verdes e `docs/CELULAR.md` com o passo a passo do `cloudflared` e do Access, marcando o que é clique do Guilherme no painel da Cloudflare.
+- **Pronto quando**: testes verdes e `docs/CELULAR.md` com o passo a passo, marcando o que é clique do Guilherme.
 
 ### Frente G — Qualidade (os dois repositórios, depois que A–F abrirem PR)
 
@@ -228,11 +217,11 @@ Desenho:
   HMAC sobre `tipo ‖ seq ‖ pcm ‖ sessao` (sessao em ASCII), com a chave do pareamento.
   Seq começa em 0 a cada sessão; fora de ordem ou repetido = descarta a sessão.
 
-### 5.2 Celular → ponte (HTTP atrás do Access)
+### 5.2 Celular → ponte (HTTP atrás do Tailscale Serve)
 
 - `POST /api/mensagem` `{ texto, acao?, repo? }` → `{ id }`; `GET /api/tarefas/:id` → estado e fala;
   `POST /api/tarefas/:id/confirmar` `{ totp }` (só com `confirmarPeloCelular`).
-- Toda rota exige JWT do Access válido.
+- Toda rota exige `Tailscale-User-Login` da lista; toda `/api`, menos parear, exige HMAC do celular pareado.
 
 ### 5.3 Ação nova na ponte
 
@@ -259,7 +248,7 @@ Desenho:
 | Confirmar no manual/placa os pinos do OLED, servos, botão, mic e alto-falante | Ninguém confirma hardware remotamente |
 | Gravar o firmware e testar na placa (`pio run -t upload`) | Precisa da placa no USB |
 | `claude auth login` na pasta da ponte e `npm run parear` | Login da sua conta e chave do robô |
-| Domínio na Cloudflare, Access e `cloudflared tunnel login` | Conta e painel são seus |
+| Conta do Tailscale (login pessoal), app no PC e no celular, `tailscale serve --bg 8788` | Conta e painel são seus |
 | Configurar o app autenticador (TOTP), se ligar a confirmação pelo celular | O segredo do TOTP é seu |
 | Revisar e fazer merge dos PRs | Merge na `main` é sempre seu |
 
@@ -269,4 +258,4 @@ Desenho:
 2. Dizer "GLaDOS, roda os testes do painel" (ou duplo toque no BOOT e falar); ouvir a resposta falada.
 3. Pedir `corrigir-testes`; ver `SEGURE BOOT`; recusar; confirmar que nada mudou (`git status`).
 4. Pelo celular, mandar "o que tenho pendente hoje?"; receber a resposta no celular e, se ligado, no robô.
-5. Abrir o hostname do túnel numa janela anônima: tem que cair no login do Access.
+5. Abrir o endereço do celular com o Tailscale desligado: não pode abrir.

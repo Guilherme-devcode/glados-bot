@@ -45,11 +45,6 @@ Com `GLADOS_ESPERA_WHEATLEY` em 1, 1 em cada 3 frases de espera
 (`gladosEspera()`) sai no tom tagarela e inseguro. Só espera: resultado de
 tarefa é sempre dela. Na ponte, o equivalente é `ponte/persona/wheatley-espera.md`.
 
-## Reserva
-
-`prompt_sistema` e `orientacao_humor` (`gladosBuildPrompt`) são do cliente de LLM
-antigo. A ponte não usa.
-
 ## Regra de ouro
 
 Frases originais. Não copie falas do jogo.

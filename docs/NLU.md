@@ -1,8 +1,8 @@
-# Entendimento de frases (sem LLM)
+# Entendimento de frases (sem internet)
 
 `firmware/src/nlu.cpp` transforma uma frase livre em português em uma intenção
-com parâmetros, 100% local. Ele roda antes do LLM; o LLM só é chamado quando
-nada é entendido.
+com parâmetros, 100% local. Ele roda antes da ponte; a ação `conversa` do
+Claude no PC só é chamada quando nada é entendido.
 
 ## Como funciona
 1. Normaliza: minúsculas, sem acento, gírias (`vc`, `pra`, `vlw`), `10min` → `10 min`.
@@ -36,7 +36,7 @@ g++ -std=c++17 -O1 -Ifirmware/src tests/host/nlu_test.cpp firmware/src/nlu.cpp -
 ```
 
 ## Limites
-- Não conversa livremente nem entende contexto de várias frases: isso é o LLM.
+- Não conversa livremente nem entende contexto de várias frases: isso é a ponte (`docs/PONTE.md`).
 - Sem relógio sincronizado (sem Wi-Fi), horários absolutos não funcionam; durações sim.
 - O simulador Python ainda usa as intenções antigas.
 - Integração com o hardware (main.cpp) só foi checada por compilação, não no ESP32.
