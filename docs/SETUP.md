@@ -24,14 +24,16 @@ Todos os pinos ficam em `firmware/src/config.h`.
 O que não está publicado e fica para conferir na placa:
 
 - **Endereço da tela.** `0x3C` é o padrão do SSD1306 de 0,96". Tela apagada:
-  troque para `0x3D` em `config.h`.
+  troque `OLED_ADDR` para `0x3D` em `config.h` (no Arduino IDE, no topo do
+  `.ino`) e grave de novo.
 - **Sentido dos servos.** Se a cabeça olhar para o lado contrário do olho,
   troque o sinal em `Gimbal::look` (`gimbal.cpp`).
 - **Clock da tela.** Fica em 400 kHz (o máximo da folha de dados). 800 kHz
   costuma funcionar e deixa a animação mais fluida.
 
-Alimentação: os servos precisam da bateria 18650 ligada e da chave POWER em
-ON. Só no USB a placa reinicia quando os dois servos mexem juntos.
+Alimentação: use uma bateria 18650 de topo plano (não vem no kit) e a chave
+POWER em ON. A USB-C serve para gravar e carregar; sozinha não dá conta dos
+dois servos, e o robô trava ou reinicia.
 
 Gestos: aceno troca PET/GLADOS, cima/baixo faz que sim, esquerda/direita
 deixa a GLaDOS curiosa. Gesto nunca aprova tarefa da ponte; isso é só o
@@ -46,7 +48,8 @@ imagem pronta.
 1. Abra o LAFVIN Web Flasher no Chrome ou no Edge:
    https://lafvintech.github.io/Lafvin_Web_Flasher/
 2. Escolha **LAFVIN Desktop AI Gimbal Robot** e a versão 2.2.6.
-3. Conecte o robô pelo USB-C segurando o BOOT, e grave.
+3. Conecte o robô pelo USB-C, clique em **Connect**, escolha a porta e grave.
+   Se a porta não aparecer, use o [modo de gravação](#modo-de-gravação).
 
 Sem o site: a mesma imagem (`LA076_261014.bin`, 9 MB, imagem completa) fica
 no repositório `lafvintech/Lafvin_Web_Flasher`, em
@@ -108,10 +111,48 @@ Código novo que espere mais que isso de propósito deve chamar
 
 ## 3. PlatformIO (recomendado)
 
+**Gravar substitui o Xiao Zhi de fábrica.** Dá para restaurar pelo web
+flasher da LAFVIN: veja
+[Voltar ao firmware de fábrica](#voltar-ao-firmware-de-fábrica).
+
 ```bash
 pio run -t upload
 pio device monitor -b 115200
 ```
+
+### Porta USB
+
+A USB-C é o USB nativo do ESP32-S3, sem conversor CH340/CP2102. No Windows
+ela aparece como `USB Serial Device (COMx)` ou
+`USB JTAG/serial debug unit (COMx)`.
+
+Por isso o `platformio.ini` liga `ARDUINO_USB_CDC_ON_BOOT=1`. Sem essa opção
+o Serial sai nos pinos da UART0 (GPIO 43/44), o monitor fica mudo e não dá
+para colar a `ponte chave <hex>` (`docs/PONTE.md`).
+
+O robô liga normalmente sem monitor aberto. O que ele escreveu antes de você
+abrir o monitor pode se perder: digite `ajuda` para conferir a conexão.
+
+### Modo de gravação
+
+Use quando a porta não aparece, fica sumindo e voltando, ou a gravação não
+conecta.
+
+Com bateria:
+
+1. Desligue a chave POWER.
+2. Ligue o cabo USB-C no PC.
+3. Segure o botão BOOT.
+4. Ligue a chave POWER.
+5. Solte o BOOT.
+
+Sem bateria (só para gravar): ligue a chave POWER, segure o BOOT, conecte o
+cabo USB-C e solte o BOOT.
+
+O número da porta COM pode mudar nesse modo. Se o robô continuar parado
+depois de gravar, aperte RST.
+
+### Placa e bibliotecas
 
 - Placa: ESP32S3 Dev Module
 - Bibliotecas (já no `platformio.ini`): Adafruit SSD1306, Adafruit
@@ -122,7 +163,20 @@ pio device monitor -b 115200
 Abra `firmware/arduino-ide/glados_assistant.ino` (versão de um só
 arquivo, mesma ideia, condensada). Placa ESP32S3 Dev Module.
 Bibliotecas: Adafruit SSD1306, Adafruit GFX, ESP32Servo.
-Monitor Serial em 115200, digite `ajuda`.
+
+No menu **Ferramentas**, antes de gravar:
+
+| Opção | Valor |
+|---|---|
+| USB CDC On Boot | **Enabled** (o padrão é Disabled, e o Monitor Serial fica mudo) |
+| USB Mode | Hardware CDC and JTAG |
+| Flash Size | 16MB (128Mb) |
+| PSRAM | OPI PSRAM |
+
+Monitor Serial em 115200, digite `ajuda`. Esta versão não tem a ponte: para
+usar `ponte chave`, grave pelo PlatformIO. O
+[modo de gravação](#modo-de-gravação) é o mesmo, e gravar por aqui também
+substitui o Xiao Zhi.
 
 ## 5. Simulador (sem hardware)
 

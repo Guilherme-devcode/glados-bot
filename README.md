@@ -95,6 +95,7 @@ A versão de um só arquivo está em
 `firmware/arduino-ide/glados_assistant.ino`, e a anterior
 em `../glados-esp32-firmware/`. Placa ESP32S3 Dev Module,
 bibliotecas Adafruit SSD1306, Adafruit GFX e ESP32Servo.
+Ligue **USB CDC On Boot: Enabled** no menu Ferramentas (`docs/SETUP.md`).
 
 ### 5. Ver os rostos sem a placa
 
