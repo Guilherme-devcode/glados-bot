@@ -3,9 +3,8 @@
   Esta é a versão simples do modo GLaDOS. A versão completa, com
   emoções, memória, voz e ponte com o PC, está em
   firmware/src/main.cpp (PlatformIO) — este .ino é a mesma ideia,
-  condensada, e usa os mesmos pinos de config.h (SDA 8 / SCL 9,
-  OLED 0x3C, servos 5 e 6). Pinout NÃO confirmado: confira o manual.
-*/
+  condensada, e usa os mesmos pinos de config.h.
+
   Rosto = o olho da GLaDOS, na tela OLED 0,96" (SSD1306 128x64).
   Personalidade GLaDOS em pt-BR, com gimbal 2-DOF acompanhando o olhar.
 
@@ -15,10 +14,10 @@
   verdade, nunca deixa de fazer o trabalho, e nunca admite que gosta
   de ajudar. Responda em português brasileiro, em frases curtas."
 
-  Pinos: ajuste aqui quando o kit chegar. O anúncio não publica o
-  pinout; o manual da caixa é a fonte final.
   Bibliotecas: Adafruit SSD1306, Adafruit GFX, ESP32Servo
   Placa: ESP32S3 Dev Module — Monitor Serial: 115200
+  Ferramentas > USB CDC On Boot: Enabled (sem isso o Monitor Serial fica
+  mudo) e USB Mode: Hardware CDC and JTAG. Veja docs/SETUP.md.
 */
 
 #include <Wire.h>
