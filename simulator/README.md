@@ -22,7 +22,8 @@ com as frases dela.
 
 `faces_preview.html` (abra no navegador) roda o mesmo motor do `eye.cpp`:
 humores, estados (ouvindo, pensando, falando) com nível de som simulado ou no
-controle, transições quadro a quadro, piscada e ícones.
+controle, transições quadro a quadro, piscada, ícones, modo pet com qualquer humor,
+soneca e anel de foco.
 
 ## Comandos
 
@@ -31,6 +32,7 @@ ajuda                    lista os comandos
 falar                    GLaDOS diz uma frase
 modo glados | modo pet   troca o modo (muda o olho ASCII)
 olhar esquerda|direita|cima|baixo|centro
+expressao triste         muda o humor (os 14 do robô)
 emocao                   emoção atual, afinidade e interações
 aprenda comida favorita = pizza
 lembre que minha comida favorita é pizza

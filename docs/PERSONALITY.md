@@ -19,8 +19,9 @@ python3 -m pytest tests -q         # confere a sincronia
 
 ## Bancos
 
-- `emocao_*`: 6 frases por humor (neutra, feliz, brava, entediada, curiosa, sonolenta, surpresa, carinhosa)
+- `emocao_*`: 6 frases por humor (neutra, feliz, brava, entediada, curiosa, sonolenta, surpresa, carinhosa, triste, desconfiada, apaixonada, tonta, assustada, convencida)
 - reações: `elogio`, `insulto`, `sucesso`, `falha`, `desconhecido`, `obrigado`, `despedida`
+- `acordou_susto`: tapinha enquanto ela dorme
 - `idle`: fala espontânea quando o tédio chega (e a cada 1,5 a 3 min enquanto durar)
 - intenções offline: `hora`, `data`, `timer_*`, `lembrete`, `piada`, `clima`, `calculo`...
 - `dev_*`: reações a bug, git, deploy, build e café (só no fallback offline)

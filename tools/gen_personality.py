@@ -18,7 +18,8 @@ HEADER_PATH = ROOT / "firmware" / "src" / "personality_data.h"
 PREVIEW_PATH = ROOT / "simulator" / "faces_preview.html"
 
 EMOCOES = ["neutra", "feliz", "brava", "entediada", "curiosa",
-           "sonolenta", "surpresa", "carinhosa"]
+           "sonolenta", "surpresa", "carinhosa", "triste", "desconfiada", "apaixonada",
+           "tonta", "assustada", "convencida"]
 MARK_BEGIN = "/*PERSONALITY_JSON_BEGIN*/"
 MARK_END = "/*PERSONALITY_JSON_END*/"
 

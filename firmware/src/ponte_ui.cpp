@@ -9,13 +9,8 @@ static String faseMostrada;
 bool ponteTrabalhando() { return trabalhando; }
 
 static void emocaoDeTexto(const String& e) {
-  if (e == "FELIZ") emotions.setEmotion(Emotion::FELIZ);
-  else if (e == "BRAVA") emotions.setEmotion(Emotion::BRAVA);
-  else if (e == "ENTEDIADA") emotions.setEmotion(Emotion::ENTEDIADA);
-  else if (e == "CURIOSA") emotions.setEmotion(Emotion::CURIOSA);
-  else if (e == "SONOLENTA") emotions.setEmotion(Emotion::SONOLENTA);
-  else if (e == "SURPRESA") emotions.setEmotion(Emotion::SURPRESA);
-  else if (e == "CARINHOSA") emotions.setEmotion(Emotion::CARINHOSA);
+  Emotion nova;
+  if (EmotionEngine::porNome(e.c_str(), nova) && nova != Emotion::NEUTRA) emotions.setEmotion(nova);
 }
 
 static void tratarPonte(const PonteEvento& ev) {
@@ -32,27 +27,32 @@ static void tratarPonte(const PonteEvento& ev) {
       break;
     case PonteEventoTipo::ACEITA:
       faseMostrada = "";
-      mostrarIcone("engrenagem", "TAREFA");
+      // Conversa vem sem ícone: o que se vê é ela pensando.
+      if (ev.icone.length()) mostrarIcone("engrenagem", "TAREFA");
       break;
     case PonteEventoTipo::PROGRESSO:
       // Ícone só quando a fase muda; senão ele cobriria o olho pensando o tempo todo.
-      if (ev.texto != faseMostrada && !eye.iconActive()) {
+      if (ev.icone.length() && ev.texto != faseMostrada && !eye.iconActive()) {
         faseMostrada = ev.texto;
         String f = ev.texto; f.toUpperCase(); mostrarIcone(ev.icone.c_str(), f);
       }
       break;
     case PonteEventoTipo::CONFIRMAR:
       emotions.trigger(EmotionTrigger::NOVIDADE);
-      mostrarIcone("alerta", "SEGURE BOOT");
+      mostrarIcone("alerta", ev.noApp ? "VEJA O APP" : "SEGURE BOOT");
       Serial.println(String("[ponte] ") + ev.acao + (ev.repo.length() ? String(" em " + ev.repo) : String("")) + ": " + ev.texto);
       // ALTA: passa na frente de qualquer conversa, porque o plano tem prazo.
       falarCom(ev.texto, fala::Prioridade::ALTA);
-      falarCom(GLADOS_DIZ(G_PONTE_CONFIRMAR), fala::Prioridade::ALTA);
+      falarCom(ev.noApp ? GLADOS_DIZ(G_PONTE_NO_APP) : GLADOS_DIZ(G_PONTE_CONFIRMAR), fala::Prioridade::ALTA);
       break;
     case PonteEventoTipo::FIM:
       emotions.trigger(ev.sucesso ? EmotionTrigger::SUCESSO : EmotionTrigger::FALHA);
       emocaoDeTexto(ev.emocao);
-      if (!mostrarIcone(ev.icone.c_str())) mostrarIcone(ev.sucesso ? "ok" : "erro");
+      // Ícone vazio: a ponte quer que o rosto apareça.
+      // Imitação pedida: o bicho entra já, e aparece também no modo pet.
+      if (ev.icone.startsWith("bicho_")) { eye.clearIcons(); if (!eye.showIcon(ev.icone.c_str())) mostrarIcone("ok"); }
+      else if (!ev.icone.length()) eye.clearIcons();
+      else if (!mostrarIcone(ev.icone.c_str())) mostrarIcone(ev.sucesso ? "ok" : "erro");
       if (ev.texto.length()) falar(ev.texto);
       else falar(ev.sucesso ? GLADOS_DIZ(G_SUCESSO) : GLADOS_DIZ(G_FALHA));
       break;

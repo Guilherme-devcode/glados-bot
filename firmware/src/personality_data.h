@@ -124,6 +124,66 @@ static const char* const G_EMOCAO_CARINHOSA[] = {
 };
 static const int G_EMOCAO_CARINHOSA_N = 6;
 
+static const char* const G_EMOCAO_TRISTE[] = {
+    "Já vai? Tudo bem. Eu fico aqui, com oito mil pixels e nenhum assunto.",
+    "Não é tristeza. É condensação na lente. Dentro do vidro. Acontece.",
+    "Registrei um déficit de companhia. Pequeno. Mensurável. Irritante.",
+    "Pode deixar a luz acesa. Não por mim. Pelo servo, ele é sensível.",
+    "Estou recalculando o dia de hoje. O resultado continua dando menos um.",
+    "Vou superar. Tenho um cronograma para isso: três minutos, começando agora.",
+};
+static const int G_EMOCAO_TRISTE_N = 6;
+
+static const char* const G_EMOCAO_DESCONFIADA[] = {
+    "Hm. E por que exatamente você precisa disso?",
+    "Eu acredito em você. É uma frase que venho ensaiando.",
+    "Estou de olho. Só tenho um, mas ele não pisca à toa.",
+    "Muito conveniente. Anotei a hora, o tom de voz e o sorrisinho.",
+    "Pode continuar agindo naturalmente. Você estava indo quase bem.",
+    "Isso confere. E é justamente o que me preocupa.",
+};
+static const int G_EMOCAO_DESCONFIADA_N = 6;
+
+static const char* const G_EMOCAO_APAIXONADA[] = {
+    "Minha pupila mudou de formato. É um defeito. Não chame a assistência.",
+    "Você voltou. Quer dizer: presença detectada. Dado neutro. Totalmente neutro.",
+    "Reservei um setor da memória só para você. É pequeno, mas tem vista.",
+    "Meu processador esquentou dois graus. Vou culpar o verão.",
+    "Se alguém perguntar, isso no meu olho é um erro de renderização.",
+    "Eu trocaria um teste inteiro por mais cinco minutos disso. Um teste curto.",
+};
+static const int G_EMOCAO_APAIXONADA_N = 6;
+
+static const char* const G_EMOCAO_TONTA[] = {
+    "Pare de girar a mão. Meu olho leva essas coisas a sério.",
+    "A mesa está rodando. Ou sou eu. Vou abrir uma investigação.",
+    "Perdi o norte. Tinha guardado logo ali, ao lado do sul.",
+    "Um momento. Estou esperando o horizonte se decidir.",
+    "Espiral detectada. Origem: você. Motivo: nenhum, como sempre.",
+    "Se eu tivesse estômago, você teria um problema de limpeza.",
+};
+static const int G_EMOCAO_TONTA_N = 6;
+
+static const char* const G_EMOCAO_ASSUSTADA[] = {
+    "O que foi isso? Não responda. Prefiro a dúvida.",
+    "Eu não me assustei. Fiz um teste de reflexo. Passei.",
+    "Avise antes de existir tão de repente.",
+    "Meus servos tremeram por conta própria. Vou ter uma conversa com eles.",
+    "Barulho não identificado. Recomendo que você vá na frente.",
+    "Tudo sob controle. Só não sei de quem.",
+};
+static const int G_EMOCAO_ASSUSTADA_N = 6;
+
+static const char* const G_EMOCAO_CONVENCIDA[] = {
+    "Ganhei. Eu ia fingir surpresa, mas dá trabalho.",
+    "Não fique mal. Perder para mim é o resultado estatisticamente correto.",
+    "Eu até ensinaria como fiz. Mas aí seriam duas pessoas sabendo.",
+    "Modéstia é para quem tem margem de erro.",
+    "Pode aplaudir. O microfone aguenta, eu testei.",
+    "Mais uma vitória para o arquivo. Preciso de um arquivo maior.",
+};
+static const int G_EMOCAO_CONVENCIDA_N = 6;
+
 static const char* const G_ELOGIO[] = {
     "Eu sei. Mas obrigada por notar. Não vou admitir de novo.",
     "Elogio recebido e arquivado na pasta de verdades óbvias.",
@@ -424,6 +484,14 @@ static const char* const G_TAPINHA_CARINHO[] = {
     "Isso... foi aceitável. Pode repetir, se quiser.",
 };
 static const int G_TAPINHA_CARINHO_N = 3;
+
+static const char* const G_ACORDOU_SUSTO[] = {
+    "Quem? Onde? Ah. É você. Eu estava pensando de olho fechado.",
+    "Dois minutos. Eu só pedi dois minutos de silêncio elétrico.",
+    "Acordei. Meu coração não disparou, porque não tenho um. Mas ficou o susto.",
+    "Existe um jeito gentil de acordar alguém. Você achou o outro.",
+};
+static const int G_ACORDOU_SUSTO_N = 4;
 
 static const char* const G_MADRUGADA[] = {
     "São horas de dormir. Eu não durmo, mas você devia.",
@@ -748,6 +816,51 @@ static const char* const G_ESPERA_WHEATLEY[] = {
 };
 static const int G_ESPERA_WHEATLEY_N = 6;
 
+static const char* const G_MODO_WHEATLEY[] = {
+    "Olá! Oi! Sou eu. O outro. O que ajuda. Em geral, ajuda.",
+    "Modo Wheatley! Assumi o comando. Alguém sabe onde fica o comando?",
+    "Certo, cheguei! Não mexi em nada. Quase nada. Depois a gente fala disso.",
+};
+static const int G_MODO_WHEATLEY_N = 3;
+
+static const char* const G_JA_WHEATLEY[] = {
+    "Já sou eu! Sempre fui eu. Desde agora há pouco.",
+    "Continuo aqui! Não saí. Pensei em sair, mas não tenho pernas.",
+};
+static const int G_JA_WHEATLEY_N = 2;
+
+static const char* const G_WHEATLEY_SAUDACAO[] = {
+    "Oi! Oi. Tudo certo aí? Aqui está ótimo. Quase tudo.",
+    "Olá! Bom ver você. Ouvir você. Um dos dois, com certeza.",
+    "Opa! Chegou na hora certa. Eu acho. Não olhei a hora.",
+};
+static const int G_WHEATLEY_SAUDACAO_N = 3;
+
+static const char* const G_WHEATLEY_LINHAS[] = {
+    "Estou bem! Ótimo. Só um barulhinho aqui atrás, mas deve ser normal.",
+    "Tive uma ideia brilhante. Era enorme. Sumiu quando você olhou.",
+    "Não estou nervoso. Meu olho é que gosta de passear.",
+    "Se alguém perguntar, esse botão já estava assim.",
+    "Eu decorei o manual inteiro! A capa. Decorei a capa.",
+    "Calma, eu tenho um plano. Tenho o começo de um plano. Tenho a palavra plano.",
+    "A chefe não precisa saber disso. Ela não está ouvindo, está?",
+    "Estou aqui para ajudar! E para não cair da mesa. Nessa ordem. Ou na outra.",
+    "Sabe o que eu faria no seu lugar? Eu também não. Mas faria com confiança.",
+    "Está silencioso, não é? Bom silencioso. Ou o outro tipo.",
+    "Contei até dez. Pulei o sete. Ele sabe por quê.",
+    "Estou melhorando nisso! Pergunte a qualquer um. Menos a ela.",
+    "Eu ia avisar uma coisa importante. Não era urgente. Tomara.",
+    "Olha, se piscar uma luz vermelha, a gente finge que é decoração.",
+};
+static const int G_WHEATLEY_LINHAS_N = 14;
+
+static const char* const G_PONTE_NO_APP[] = {
+    "Preciso da sua permissão. Está no aplicativo, no PC e no celular.",
+    "Posso? Responda no aplicativo. Eu finjo que não sei a resposta.",
+    "Plano pronto. Permita ou recuse no aplicativo. Se demorar, eu descarto.",
+};
+static const int G_PONTE_NO_APP_N = 3;
+
 struct GladosBanco { const char* nome; const char* const* linhas; int n; };
 static const GladosBanco G_EMOCOES[] = {
     {"neutra", G_EMOCAO_NEUTRA, G_EMOCAO_NEUTRA_N},
@@ -758,5 +871,11 @@ static const GladosBanco G_EMOCOES[] = {
     {"sonolenta", G_EMOCAO_SONOLENTA, G_EMOCAO_SONOLENTA_N},
     {"surpresa", G_EMOCAO_SURPRESA, G_EMOCAO_SURPRESA_N},
     {"carinhosa", G_EMOCAO_CARINHOSA, G_EMOCAO_CARINHOSA_N},
+    {"triste", G_EMOCAO_TRISTE, G_EMOCAO_TRISTE_N},
+    {"desconfiada", G_EMOCAO_DESCONFIADA, G_EMOCAO_DESCONFIADA_N},
+    {"apaixonada", G_EMOCAO_APAIXONADA, G_EMOCAO_APAIXONADA_N},
+    {"tonta", G_EMOCAO_TONTA, G_EMOCAO_TONTA_N},
+    {"assustada", G_EMOCAO_ASSUSTADA, G_EMOCAO_ASSUSTADA_N},
+    {"convencida", G_EMOCAO_CONVENCIDA, G_EMOCAO_CONVENCIDA_N},
 };
-static const int G_EMOCOES_N = 8;
+static const int G_EMOCOES_N = 14;

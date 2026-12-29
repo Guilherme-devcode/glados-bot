@@ -332,8 +332,14 @@ static void testeSessaoMic() {
   CHECA(e.estado() == Escuta::Estado::ENVIANDO && e.terminarJa(t) == Escuta::Ev::TERMINOU);
   CHECA(srv.fins == 1 && srv.prometidos == srv.quadros && srv.erros == 0);
 
-  srv = Servidor();                                 // rede cai no quadro 10
+  srv = Servidor();                                 // rede cai já no pré-roll (15 quadros): não chega a começar
   srv.falharNoQuadro = 10;
+  e.armar(false);
+  ev = alimentar(e, t, p);
+  CHECA(ev.size() == 1 && ev[0] == Escuta::Ev::FALHOU && srv.fins == 0 && e.estado() == Escuta::Estado::PARADA);
+
+  srv = Servidor();                                 // rede cai no meio da fala
+  srv.falharNoQuadro = 30;
   e.armar(false);
   ev = alimentar(e, t, p);
   CHECA(ev.size() == 2 && ev[1] == Escuta::Ev::FALHOU && srv.fins == 0 && e.estado() == Escuta::Estado::PARADA);

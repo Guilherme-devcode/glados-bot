@@ -27,15 +27,15 @@ assinatura que você já tem. Nenhuma chave de API de IA.
 | Recurso | Como funciona |
 |---|---|
 | **Olho** | Um olho grande no OLED, com transições suaves entre os humores (molas + piscada de transição), olhar que desliza e pupila que pulsa ao falar. Ver `firmware/src/eye.*` e `docs/EMOTIONS.md` |
-| **Emoções** | NEUTRA, FELIZ, BRAVA, ENTEDIADA, CURIOSA, SONOLENTA, SURPRESA, CARINHOSA. O humor decai com o tempo e muda com elogios, insultos, acertos e erros. Ver `docs/EMOTIONS.md` |
+| **Emoções** | NEUTRA, FELIZ, BRAVA, ENTEDIADA, CURIOSA, SONOLENTA, SURPRESA, CARINHOSA, TRISTE, DESCONFIADA, APAIXONADA, TONTA, ASSUSTADA, CONVENCIDA, cada uma com rosto próprio, e uma soneca depois de 20 min sem ninguém. O humor decai com o tempo e muda com elogios, insultos, acertos e erros. Ver `docs/EMOTIONS.md` |
 | **Personalidade** | Frases originais (nada copiado do roteiro de Portal), por emoção e situação. Editáveis em `data/personality.json`. Ver `docs/PERSONALITY.md` |
 | **Conversa e tarefas** | Vão pela ponte para o Claude Code no PC. Sem a ponte, ela responde só o que sabe offline. Ver `docs/PONTE.md` |
 | **Celular** | Mensagens e pedidos pelo Tailscale, sem expor nada à internet. Ver `docs/CELULAR.md` no [glados-assistant](https://github.com/Guilherme-devcode/glados-assistant) |
 | **Offline (estilo Alexa)** | Hora, data, timer/alarme, lembrete, piada, cálculo, modo, "quem é você", "o que você sabe sobre mim". Tudo sem internet. Clima precisa de internet — diz isso, em vez de inventar. |
 | **Aprendizado** | `lembre que...` / `aprenda que...` salva fatos na flash (Preferences), com nome do usuário, preferências, afinidade e contagem de interações. Persiste entre reinícios. Ver `docs/LEARNING.md` |
-| **Gimbal** | Servos seguem o olhar, com movimento suave, e centralizam ao ligar. |
+| **Gimbal** | 16 gestos, postura por humor e movimento de mola; três tamanhos de movimento, ajustados no app. |
 | **Voz** | Duplo toque no BOOT e fale; a resposta sai no alto-falante. Precisa da ponte no PC. UP e DOWN mudam o volume. O Serial continua valendo. Ver `docs/VOZ.md` |
-| **Modos** | `GLADOS` e `PET`, sem reflash. Troca por Serial, aceno no sensor de gestos ou segurando BOOT por 2 s. |
+| **Modos** | `GLADOS`, `PET` e `WHEATLEY`, sem reflash. Troca por Serial, aceno no sensor de gestos ou segurando BOOT por 2 s. |
 
 ## Início rápido
 
@@ -119,9 +119,11 @@ chave de API. Ver
 
 ```
 ajuda                    lista os comandos
-modo glados | modo pet   troca o modo
+modo glados | modo pet | modo wheatley   troca o modo
 olhar esquerda|direita|cima|baixo|centro
 piscar                   pisca agora
+expressao triste         muda o humor (14; lista em docs/EMOTIONS.md)
+demo rostos | soneca     passa por todos os rostos | dorme já
 falar                    GLaDOS diz uma frase
 voz | voz bipe           estado do áudio | testa o alto-falante
 ponte ...                Claude Code no PC (docs/PONTE.md)
@@ -170,7 +172,8 @@ clima                    precisa de internet — ela avisa
 │   │   ├── personality.h      escolha das frases (personality_data.h é gerado)
 │   │   ├── offline_assistant.h/.cpp  intenções locais (Alexa-like)
 │   │   ├── memory.h/.cpp      aprendizado persistente
-│   │   ├── gimbal.h/.cpp      servos do gimbal
+│   │   ├── gimbal.h/.cpp      servos do gimbal (gimbal_logic.h: gestos e limites)
+│   │   ├── tela_codec.h       a tela comprimida, para o app espelhar
 │   │   └── voice.h            palavras de ativação no Serial
 │   └── arduino-ide/
 │       └── glados_assistant.ino  versão de um só arquivo (Arduino IDE)

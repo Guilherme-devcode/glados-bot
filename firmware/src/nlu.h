@@ -37,7 +37,7 @@ enum class Tipo {
   // memória
   NOME_DEFINIR, NOME_PERGUNTAR, APRENDER, MEMORIA_PERGUNTAR, ESQUECER, O_QUE_SABE,
   // controle do robô
-  MODO_PET, MODO_GLADOS, OLHAR, PISCAR, EXPRESSAO, BRILHO, GESTO,
+  MODO_PET, MODO_WHEATLEY, MODO_GLADOS, OLHAR, PISCAR, EXPRESSAO, BRILHO, GESTO,
   // conversa
   SAUDACAO, DESPEDIDA, OBRIGADO, ELOGIO, INSULTO, QUEM_VOCE, AJUDA,
   COMO_ESTA, AFINIDADE, PIADA, CURIOSIDADE, BOLO
@@ -80,7 +80,7 @@ const char* nomeTipo(Tipo t);
 //  DATA: a = deslocamento em dias (0 hoje, 1 amanhã, -1 ontem)
 //  DIAS_ATE: a = mês, b = dia (data fixa) | a = 0, b = dia da semana
 //  OLHAR: a = 0 esq, 1 dir, 2 cima, 3 baixo, 4 centro
-//  EXPRESSAO: texto = brava|feliz|curiosa|sonolenta|surpresa|entediada|carinhosa|neutra
+//  EXPRESSAO: texto = nome da emoção em minúsculas (EmotionEngine::porNome entende)
 //  BRILHO: a = porcentagem absoluta (ou -1), b = +1/-1 relativo
 //  GESTO: a = 0 concordar, 1 negar
 //  SAUDACAO: a = 0 oi, 1 dia, 2 tarde, 3 noite

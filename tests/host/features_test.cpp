@@ -15,6 +15,25 @@ int main() {
   CHECK(p.focosFeitos == 4);
   p.stop(); CHECK(!p.ativo()); CHECK(p.tick(t + 10000000UL) == feat::Pomodoro::NENHUM);
 
+  // Anel de foco: 1 no começo, metade na metade, 0 no fim; nas pausas também.
+  {
+    feat::Pomodoro q;
+    CHECK(q.fracaoRestante(0) == -1.0f);
+    auto perto = [](float a, float b) { return a - b < 0.001f && b - a < 0.001f; };
+    unsigned long ini = 5000;
+    q.start(ini, 25, 5);
+    for (int fase = 0; fase < 8; fase++) {  // foco/pausa x3, foco, pausa longa
+      const unsigned long dur = (fase % 2 == 0 ? 25 : fase == 7 ? 15 : 5) * 60000UL;
+      CHECK(perto(q.fracaoRestante(ini), 1.0f)); CHECK(perto(q.fracaoRestante(ini + dur / 2), 0.5f));
+      CHECK(q.fracaoRestante(ini + dur) == 0.0f);
+      ini += dur; q.tick(ini);
+    }
+    q.stop(); CHECK(q.fracaoRestante(ini) == -1.0f);
+  }
+  CHECK(feat::brilhoAlvo(100, false, false) == 100); CHECK(feat::brilhoAlvo(100, true, false) == 10);
+  CHECK(feat::brilhoAlvo(100, false, true) == 40); CHECK(feat::brilhoAlvo(100, true, true) == 10);
+  CHECK(feat::brilhoAlvo(5, true, true) == 5); CHECK(feat::brilhoAlvo(30, false, true) == 30);
+
   feat::Reuniao r; r.start(1000, 30);
   CHECK(!r.tick(1000 + 30 * 60000UL - 1)); CHECK(r.tick(1000 + 30 * 60000UL)); CHECK(!r.ativa);
 

@@ -12,7 +12,10 @@ int main() {
   assert(gesto::acaoDoGesto(2) == Acao::CONCORDAR);
   assert(gesto::acaoDoGesto(3) == Acao::CURIOSA);
   assert(gesto::acaoDoGesto(4) == Acao::CURIOSA);
-  for (int c : {5, 6, 7, 8, 10, -1}) assert(gesto::acaoDoGesto(c) == Acao::NADA);
+  // Mão girando, nos dois sentidos, deixa ela tonta.
+  assert(gesto::acaoDoGesto(7) == Acao::TONTA);
+  assert(gesto::acaoDoGesto(8) == Acao::TONTA);
+  for (int c : {5, 6, 10, -1}) assert(gesto::acaoDoGesto(c) == Acao::NADA);
   // Nenhum gesto existe que aprove tarefa: a enum nem tem essa ação.
   assert(gesto::podeAceitar(100, 0, false));
   assert(!gesto::podeAceitar(1000, 500, true));

@@ -29,4 +29,5 @@ void audioParar();                          // cala agora
 bool audioTocando();
 uint32_t audioSpkPerdidas();
 int audioVolume();                          // 0 a 100
+void audioFixarVolume(int v);
 void audioMudarVolume(int passo);           // vale até desligar

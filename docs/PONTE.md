@@ -96,3 +96,28 @@ serial, então aprovação só pelo botão físico.
 - `ponte cancelar` só conhece a tarefa que está esperando o botão.
 - A busca por mDNS bloqueia o loop por até ~3 s, a cada 30 s, só enquanto a ponte não foi achada.
 - O `.ino` de arquivo único do Arduino IDE não tem a ponte.
+
+## Mensagens novas do painel
+
+| op | sentido | o que faz |
+| --- | --- | --- |
+| `humor` `{v}` | app → robô | humor de fundo |
+| `bocejo`, `sonho` `{icone, texto}` | app → robô | não acordam o robô |
+| `despertador` `{lista?, toca?, galo?, cala?}` | app → robô | `lista`: até 7 horários (segundos desde 1970), gravados; `toca`: o app está tocando; `galo: "07:00"`: mostra o galo; `cala`: para o canto da placa |
+| `despertei` | robô → app | tocaram no botão ou no sensor com o galo do app cantando |
+| `seguir` `{v?, x?, y?}` | app → robô | segue o que chega perto (`v`), inverte lados (`x`) e altura (`y`); fica gravado |
+| `movimento` `{v: 0..2}` | app → robô | tamanho dos movimentos; fica gravado |
+| `tela` `{v, nova}` | app → robô | liga o espelho por 12 s; o app renova a cada 4 s |
+| `susto` | robô → app | barulho súbito |
+
+A tela volta em binário pelo Wi-Fi: `[0x54][seq u32 BE][1 = quadro inteiro][trechos][HMAC-SHA256 do que veio antes]`, no máximo a cada 80 ms. Pelo cabo, sem ponte, sai como `@tela <base64>`, sem HMAC, a cada 160 ms. O formato dos trechos está em `tela_codec.h`. Com ninguém olhando, nada é enviado.
+
+## Despertador sem o PC
+
+O app canta na hora e tira o horário da lista. Se 15 segundos depois o horário ainda está lá, o PC está desligado, suspenso ou fora da rede: o robô canta sozinho, por até 3 minutos. Precisa estar ligado na tomada e ter acertado o relógio pela internet desde que ligou. Lógica em `despertador_logic.h`, teste em `tests/host/t_despertador.sh`.
+
+Com som saindo da placa, os gestos ficam com metade do tamanho e da velocidade (`COM_SOM`, em `gimbal_logic.h`): motor e alto-falante no máximo juntos derrubavam a tensão e reiniciavam a placa.
+
+## PC desligado
+
+Conectar a um PC desligado parava o robô por 5 s a cada tentativa. Agora `ponte.cpp` testa a porta sem esperar e só conecta quando ela responde; a busca por mDNS roda em tarefa própria.

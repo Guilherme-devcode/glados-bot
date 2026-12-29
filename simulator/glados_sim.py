@@ -64,7 +64,8 @@ def reacao_dev(s: str) -> str | None:
     return None
 
 
-EMOCOES = ["neutra", "feliz", "brava", "entediada", "curiosa", "sonolenta", "surpresa", "carinhosa"]
+EMOCOES = ["neutra", "feliz", "brava", "entediada", "curiosa", "sonolenta", "surpresa", "carinhosa",
+           "triste", "desconfiada", "apaixonada", "tonta", "assustada", "convencida"]
 
 # Olho em ASCII, por emoção (o OLED de verdade desenha círculos; aqui é texto).
 OLHOS = {
@@ -76,6 +77,12 @@ OLHOS = {
     "sonolenta": "(  _●  )",
     "surpresa": "(  ◎  )",
     "carinhosa": "(  ♥●  )",
+    "triste": "(  ●╷ )",
+    "desconfiada": "(  ─●─ )",
+    "apaixonada": "(  ♥  )",
+    "tonta": "(  @  )",
+    "assustada": "(  ·  )'",
+    "convencida": "(  ◡● )",
 }
 
 
@@ -165,6 +172,10 @@ class GladosSim:
         self.ultima_interacao = time.time()
         self.salvar()
 
+    def reagir_elogio(self):
+        """Carinhosa; apaixonada se a afinidade passa de 50 (como no firmware)."""
+        self.emocao = "apaixonada" if self.afinidade > 50 else "carinhosa"
+
     def emocao_tick(self):
         """Decaimento: 5 min sem falar = tédio; humor forte esfria."""
         if time.time() - self.ultima_interacao > 300 and self.emocao not in ("entediada", "sonolenta"):
@@ -217,7 +228,7 @@ class GladosSim:
 
         if s in ("ajuda", "help"):
             return ("Comandos: falar | modo glados/pet | olhar esquerda/direita/cima/baixo/centro | "
-                    "emocao | aprenda <chave> = <valor> | lembre que ... | o que voce sabe sobre mim | "
+                    "emocao | expressao <humor> | aprenda <chave> = <valor> | lembre que ... | o que voce sabe sobre mim | "
                     "meu nome e <nome> | que horas sao | timer 5 minutos | lembrete <texto> | "
                     "me conta uma piada | quanto e 12 * 8 | clima | sair")
         if s == "sair":
@@ -237,6 +248,7 @@ class GladosSim:
             return f"Olhando para {s[6:]}. O gimbal foi junto, é claro."
         if s.startswith("expressao "):
             e = s[10:].strip()
+            e = "sonolenta" if e == "sono" else e
             self.emocao = e if e in EMOCOES else "neutra"
             return diz("emocao_" + self.emocao)
         if s == "falar":
@@ -273,11 +285,11 @@ class GladosSim:
             return f"Eu sei que: {fatos}. E que você fala comigo {self.interacoes} vezes. Afinidade: {self.afinidade}."
         if "voce gosta de mim" in s or "você gosta de mim" in s:
             if self.afinidade > 20:
-                self.emocao = "carinhosa"
+                self.reagir_elogio()
                 return diz("afinidade_alta")
             return diz("afinidade_baixa")
         if any(x in s for x in ("voce e otima", "você é ótima", "voce e incrivel", "te amo")):
-            self.emocao = "carinhosa"
+            self.reagir_elogio()
             self.registrar(True)
             return diz("elogio")
         if any(x in s for x in ("voce e chata", "você é chata", "voce e burra", "cale a boca")):

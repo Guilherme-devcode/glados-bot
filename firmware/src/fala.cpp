@@ -2,6 +2,7 @@
 // dura o áudio da ponte ou, sem áudio, um tempo proporcional ao texto (ver fala_fila.h).
 #include "app.h"
 #include "fala.h"
+#include "painel.h"
 #include "voz_cliente.h"
 
 static fala::Fila<String, 6> fila;
@@ -19,6 +20,7 @@ void falaTick(unsigned long agora) {
   if (fila.tick(agora, audio, texto, cortar)) {
     if (cortar) { vozPararFala(); audio = false; }
     Serial.println(texto);
+    painelFala(texto);
     eye.setExpression(emotions.eyeExpression());
   }
   // O áudio pode chegar sem texto (ou depois dele): o olho fala do mesmo jeito.
@@ -40,6 +42,6 @@ void falar(const String& texto) { falarCom(texto, fala::Prioridade::NORMAL); }
 
 // Frase solta: 2 em 3 vezes combina com o humor atual, senão uma genérica.
 void falarAleatoria() {
-  if (random(3) < 2) falar(gladosLinhaPorEmocao(emotions.name()));
+  if (gladosTomWheatley() || random(3) < 2) falar(gladosLinhaPorEmocao(emotions.name()));
   else falar(GLADOS_DIZ(G_LINHAS));
 }

@@ -70,7 +70,8 @@ static audiobuf::BufferCircular<AUDIO_MIC_BUFFER> bufMic;
 static void tarefaMic(void*) {
   static int32_t cru[BLOCO * 2];
   static int16_t pcm[BLOCO];
-  bool ligado = false;
+  static audiobuf::PassaAltas filtro;
+  bool ligado = false, novo = true;
   int pular = 0;
   for (;;) {
     if (!micAberto) {
@@ -78,12 +79,18 @@ static void tarefaMic(void*) {
       vTaskDelay(pdMS_TO_TICKS(10));
       continue;
     }
-    if (!ligado) { usar(PORTA_MIC, 1, true); ligado = true; pular = 5; }  // 4 blocos velhos do DMA + partida
+    if (!ligado) { usar(PORTA_MIC, 1, true); ligado = true; novo = true; pular = 5; }  // 4 blocos velhos do DMA + partida
     size_t lidos = 0;
     if (i2s_read(PORTA_MIC, cru, sizeof cru, &lidos, pdMS_TO_TICKS(100)) != ESP_OK) { vTaskDelay(1); continue; }
     if (pular > 0) { pular--; continue; }
     size_t n = lidos / 8;
-    for (size_t i = 0; i < n; i++) pcm[i] = audiobuf::de32(cru[2 * i + AUDIO_MIC_CANAL_DIREITO], AUDIO_MIC_DESLOC);
+    const float escala = 1.0f / (float)(1L << AUDIO_MIC_DESLOC);
+    for (size_t i = 0; i < n; i++) {
+      float x = (float)cru[2 * i + AUDIO_MIC_CANAL_DIREITO] * escala;
+      if (novo) { filtro.comecar(x); novo = false; }
+      x = filtro.passo(x);
+      pcm[i] = x > 32767 ? 32767 : (x < -32768 ? -32768 : (int16_t)x);
+    }
     if (!n || !micAberto) continue;
     nivelMic = audiobuf::nivelDeRms(audiobuf::rms(pcm, n));
     size_t foi = bufMic.escrever(pcm, n);
@@ -203,8 +210,8 @@ bool audioSpkOk() { return false; }
 #endif
 
 int audioVolume() { return volume; }
-void audioMudarVolume(int passo) {
-  int v = volume + passo;
+void audioMudarVolume(int passo) { audioFixarVolume(volume + passo); }
+void audioFixarVolume(int v) {
   volume = v < 0 ? 0 : v > 100 ? 100 : v;
 }
 

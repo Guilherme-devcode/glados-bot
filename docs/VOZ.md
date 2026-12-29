@@ -48,7 +48,7 @@ com aviso, em vez de brigar com a outra peça.
 
 0. UP e DOWN mudam o volume de 10 em 10. Ao religar, volta ao `AUDIO_VOLUME`.
 1. **Duplo toque no BOOT.** O Serial diz "pode falar". Você tem 7 s para começar.
-2. Fale. O robô fecha o microfone sozinho após 0,7 s de silêncio, ou em 15 s.
+2. Fale. O robô fecha o microfone sozinho após 0,9 s de silêncio, ou em 15 s.
 3. Outro duplo toque enquanto fala = "terminei". Antes de falar = desistir.
 4. Duplo toque enquanto ela fala: ela se cala e escuta.
 
@@ -70,8 +70,9 @@ microfone pelo Serial, porque um programa no PC poderia usá-lo.
 
 ## 4. Privacidade
 
-- Padrão (`VOZ_ESCUTA_CONTINUA 0`): o microfone só é lido depois do duplo toque, e nada sai do robô antes de haver fala.
-- Com `1`: fica sempre aberto e **toda fala detectada na sala vai para o seu PC**, onde a palavra de ativação é procurada. Fecha em modo reunião.
+- O app GLaDOS liga e desliga a escuta contínua, e o robô guarda a escolha. `VOZ_ESCUTA_CONTINUA` é só o valor de fábrica.
+- Desligada (padrão): o microfone só é lido depois do duplo toque, e nada sai do robô antes de haver fala.
+- Ligada: fica sempre aberto e **toda fala detectada na sala vai para o seu PC**, onde a palavra de ativação é procurada. Fecha em modo reunião.
 - O áudio vai assinado, mas **não cifrado**: quem estiver na sua rede Wi-Fi consegue ouvir a captura. Use só em rede de confiança.
 - O robô não grava áudio.
 
@@ -81,7 +82,7 @@ Contrato 5.1 do `PLANO-MELHORIAS.md`. Detalhes fixados na implementação:
 
 - PCM em **little-endian**, 16 kHz, mono. Quadros de 1280 bytes (40 ms); o último pode ser menor, nunca vazio.
 - `sessao`: `^[a-z0-9-]{1,16}$`, sorteada a cada fala.
-- `voz.inicio` só sai quando a fala começa. Os 320 ms anteriores vão juntos, para não cortar a primeira sílaba.
+- `voz.inicio` só sai quando a fala começa. Os 600 ms anteriores vão juntos, para não cortar a primeira sílaba.
 - Se a ponte cair no meio, não há `voz.fim`: a sessão deve expirar do lado dela.
 - Quadro com assinatura, tipo, ordem ou tamanho errado descarta a sessão inteira. O texto da resposta não se perde.
 - Buffer do alto-falante cheio: o robô para de ler o WebSocket até abrir espaço, e o TCP segura a ponte. Ideal é a ponte mandar no ritmo da fala, com até ~0,8 s de folga.

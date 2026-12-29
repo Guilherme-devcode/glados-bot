@@ -30,7 +30,7 @@
 #define SERVO_TILT_CENTER 90
 #define SERVO_MIN_ANGLE 20
 #define SERVO_MAX_ANGLE 160
-#define SERVO_STEP_DEG 2  // movimento suave: graus por tick
+// Amplitude, velocidade e gestos: gimbal_logic.h.
 
 // ---------- Botões ----------
 #define BUTTON_PIN 0      // BOOT — segurar 2 s troca PET / GLADOS
@@ -40,7 +40,7 @@
 
 // ---------- Sensor de gestos PAJ7620U2 (I2C próprio) ----------
 // Barramento separado da tela (Wire1). Aceno troca de modo; cima/baixo
-// faz que sim; esquerda/direita deixa a GLaDOS curiosa. Gesto NUNCA aprova
+// faz que sim; esquerda/direita deixa a GLaDOS curiosa; mão girando, tonta. Gesto NUNCA aprova
 // tarefa da ponte: isso é só o botão BOOT. 0 = desliga o sensor.
 #define GESTURE_ENABLED 1
 #define GESTURE_SDA_PIN 41

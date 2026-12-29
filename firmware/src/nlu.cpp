@@ -674,9 +674,15 @@ int indiceEmocao(const F& f, char* nome, size_t cap) {
     {"feliz|alegre|contente|sorrindo|sorriso|animada|empolgada", "feliz"},
     {"curiosa|curiosidade|intrigada", "curiosa"},
     {"sonolenta|sono|cansada|dormindo|sonolento", "sonolenta"},
-    {"surpresa|surpreso|susto|assustada|chocada", "surpresa"},
+    {"surpresa|surpreso|chocada", "surpresa"},
     {"entediada|tedio|entediado|de saco cheio|cansada de tudo", "entediada"},
-    {"carinhosa|fofa|amorosa|carinho|apaixonada", "carinhosa"},
+    {"carinhosa|fofa|amorosa|carinho", "carinhosa"},
+    {"triste|tristeza|tristonha|chateada", "triste"},
+    {"desconfiada|desconfiado|desconfianca", "desconfiada"},
+    {"apaixonada|apaixonado", "apaixonada"},
+    {"tonta|tonto|zonza", "tonta"},
+    {"assustada|assustado|susto", "assustada"},
+    {"convencida|convencido|metida", "convencida"},
     {"neutra|normal|seria|serio", "neutra"},
   };
   for (const E& e : es) if (has(f, e.spec)) { copiar(nome, cap, e.nome); return 1; }
@@ -815,6 +821,7 @@ bool entender(const char* frase, const Contexto& ctx, Resultado& r) {
 
   // ---------- controle do robô ----------
   if (has(f, "modo pet|vira pet|vire pet|modo fofo|fica fofa|olhinhos")) { r.tipo = Tipo::MODO_PET; return true; }
+  if (has(f, "modo wheatley|modo whitley|modo wheatly|vira wheatley|vire wheatley|chama o wheatley")) { r.tipo = Tipo::MODO_WHEATLEY; return true; }
   if (has(f, "modo glados|modo normal|volta ao normal|modo sarcastico|volta glados")) { r.tipo = Tipo::MODO_GLADOS; return true; }
   if (has(f, "olha pra mim|olha para mim|olha aqui|olha pra ca|olhe pra mim")) { r.tipo = Tipo::OLHAR; r.a = 4; return true; }
   if (has(f, "olha|olhe|olhar|vira|vire|aponta|mira") && has(f, "esquerda|direita|cima|baixo|frente|centro|aqui|meio")) {
@@ -1062,7 +1069,7 @@ const char* nomeTipo(Tipo t) {
     "LEMBRETES_LISTAR", "LEMBRETES_LIMPAR", "CRONOMETRO_INICIAR", "CRONOMETRO_PARAR", "POMODORO_INICIAR",
     "POMODORO_PARAR", "POMODORO_STATUS", "REUNIAO_INICIAR", "REUNIAO_FIM", "CALCULO", "CONVERSAO", "SORTEIO",
     "ESCOLHER", "SENHA", "JOGO_DADO", "JOGO_PPT", "JOGO_PARIMPAR", "CARA_COROA", "CLIMA", "NOME_DEFINIR",
-    "NOME_PERGUNTAR", "APRENDER", "MEMORIA_PERGUNTAR", "ESQUECER", "O_QUE_SABE", "MODO_PET", "MODO_GLADOS",
+    "NOME_PERGUNTAR", "APRENDER", "MEMORIA_PERGUNTAR", "ESQUECER", "O_QUE_SABE", "MODO_PET", "MODO_WHEATLEY", "MODO_GLADOS",
     "OLHAR", "PISCAR", "EXPRESSAO", "BRILHO", "GESTO", "SAUDACAO", "DESPEDIDA", "OBRIGADO", "ELOGIO", "INSULTO",
     "QUEM_VOCE", "AJUDA", "COMO_ESTA", "AFINIDADE", "PIADA", "CURIOSIDADE", "BOLO"};
   int i = (int)t;

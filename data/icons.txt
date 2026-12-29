@@ -14,7 +14,7 @@
 #   formas pretas (apagam): kc kr kl tk(linha grossa) kt kx(texto)
 #   rt(ang,px,py) gira o que vem depois (rt(0,0,0) desliga) · zm(f) amplia tudo o que vem depois
 #   ajudantes: PIF, clamp01, lerp, ease, ph(t,a,b) progresso 0..1, spring(u) (passa do ponto e volta),
-#     rnd01(i) pseudoaleatório fixo, fract, clk() segundos desde 0h (ou -1)
+#     rnd01(i) pseudoaleatório fixo, fract, clk() segundos desde 0h (ou -1), voz() boca aberta 0..1
 
 @icon trofeu | trofeu,trophy,conquista,achievement,vitoria | 4200
 float b = fabsf(sinf(t * 4.0f)) * 1.5f;
@@ -619,4 +619,285 @@ fc(4.0f + dx, -2.0f, 13.0f);
 fc(17.0f + dx, 6.0f, 10.0f);
 fr(-9.0f + dx, 6.0f, 27.0f, 10.0f);
 dc(-14.0f, -14.0f, 6.0f);
+@end
+
+# ---- animais: só aparecem quando a pessoa pede a imitação (prefixo bicho_) ----
+# voz() = boca aberta, 0..1, junto com o som.
+
+@icon bicho_cachorro | bicho_cao | 6000
+float m = voz();
+float b = -2.0f * m;
+zm(0.85f + 0.15f * spring(ph(t, 0.0f, 0.4f)));
+float e = 3.0f * m;
+fc(0.0f, -8.0f + b, 17.0f);
+fc(0.0f, 4.0f + b, 13.0f);
+for (int i = 0; i < 6; i++) { kc(-15.0f - i * 1.2f - e * i * 0.2f, -17.0f + i * 5.0f + b, 6.0f + i * 0.4f); kc(15.0f + i * 1.2f + e * i * 0.2f, -17.0f + i * 5.0f + b, 6.0f + i * 0.4f); }
+for (int i = 0; i < 6; i++) { fc(-16.0f - i * 1.2f - e * i * 0.2f, -17.0f + i * 5.0f + b, 4.0f + i * 0.5f); fc(16.0f + i * 1.2f + e * i * 0.2f, -17.0f + i * 5.0f + b, 4.0f + i * 0.5f); }
+if (fmodf(t, 2.7f) < 0.12f) { tk(-9.0f, -10.0f + b, -5.0f, -10.0f + b); tk(5.0f, -10.0f + b, 9.0f, -10.0f + b); }
+else { kc(-7.0f, -10.0f + b, 3.0f); kc(7.0f, -10.0f + b, 3.0f); dp(-8.0f, -11.0f + b); dp(6.0f, -11.0f + b); }
+kc(0.0f, -1.0f + b, 4.0f);
+kl(0.0f, 2.0f + b, 0.0f, 7.0f + b);
+kl(0.0f, 7.0f + b, -6.0f, 9.0f + b); kl(0.0f, 7.0f + b, 6.0f, 9.0f + b);
+if (m > 0.12f) {
+  fc(0.0f, 11.0f + 7.0f * m + b, 9.0f);
+  kc(0.0f, 10.0f + 4.0f * m + b, 2.0f + 5.0f * m);
+  fc(0.0f, 12.0f + 7.0f * m + b, 1.0f + 2.5f * m);
+}
+@end
+
+@icon bicho_gato | bicho_gata | 6000
+float m = voz();
+zm(0.85f + 0.15f * spring(ph(t, 0.0f, 0.4f)));
+ft(-21.0f, -28.0f, -20.0f, -4.0f, -4.0f, -16.0f);
+ft(21.0f, -28.0f, 20.0f, -4.0f, 4.0f, -16.0f);
+kt(-18.0f, -22.0f, -17.0f, -11.0f, -9.0f, -16.0f);
+kt(18.0f, -22.0f, 17.0f, -11.0f, 9.0f, -16.0f);
+fc(-5.0f, 2.0f, 18.0f); fc(5.0f, 2.0f, 18.0f);
+float o = fmodf(t, 3.1f) < 0.14f ? 0.0f : 1.0f;
+kc(-10.0f, -2.0f, 5.0f); kc(10.0f, -2.0f, 5.0f);
+if (o > 0.5f) { fr(-11.0f, -6.0f, 2.0f, 9.0f); fr(9.0f, -6.0f, 2.0f, 9.0f); }
+else { fr(-15.0f, -7.0f, 10.0f, 4.0f); fr(5.0f, -7.0f, 10.0f, 4.0f); }
+kt(-3.0f, 5.0f, 3.0f, 5.0f, 0.0f, 8.0f);
+kl(0.0f, 8.0f, -4.0f, 11.0f); kl(0.0f, 8.0f, 4.0f, 11.0f);
+if (m > 0.12f) { kc(0.0f, 12.0f + m, 1.0f + 5.0f * m); fc(0.0f, 14.0f + 3.0f * m, 2.0f * m); }
+float w = 1.5f * sinf(t * 9.0f) * m;
+ln(-25.0f, 4.0f - w, -37.0f, 1.0f - w); ln(-25.0f, 8.0f, -37.0f, 9.0f + w);
+ln(25.0f, 4.0f - w, 37.0f, 1.0f - w); ln(25.0f, 8.0f, 37.0f, 9.0f + w);
+@end
+
+@icon bicho_vaca | bicho_boi | 6000
+float m = voz();
+zm(0.85f + 0.15f * spring(ph(t, 0.0f, 0.4f)));
+ft(-10.0f, -20.0f, -20.0f, -30.0f, -16.0f, -16.0f);
+ft(10.0f, -20.0f, 20.0f, -30.0f, 16.0f, -16.0f);
+float e = 2.0f * sinf(t * 3.0f);
+ft(-13.0f, -16.0f, -33.0f, -13.0f + e, -14.0f, -6.0f);
+ft(13.0f, -16.0f, 33.0f, -13.0f - e, 14.0f, -6.0f);
+fr(-14.0f, -20.0f, 28.0f, 28.0f);
+kc(9.0f, -9.0f, 6.0f); fc(8.0f, -8.0f, 4.0f);
+kc(-7.0f, -8.0f, 3.0f); kc(8.0f, -8.0f, 2.0f);
+dp(-8.0f, -9.0f); dp(7.0f, -9.0f);
+kc(-9.0f, 11.0f, 11.0f); kc(9.0f, 11.0f, 11.0f); kr(-9.0f, 1.0f, 18.0f, 22.0f);
+if (m > 0.12f) {
+  fc(-7.0f, 15.0f + 9.0f * m, 6.0f); fc(7.0f, 15.0f + 9.0f * m, 6.0f); fr(-7.0f, 9.0f + 9.0f * m, 14.0f, 13.0f);
+  kr(-10.0f, 14.0f, 20.0f, 7.0f * m);
+}
+fc(-9.0f, 10.0f, 9.0f); fc(9.0f, 10.0f, 9.0f); fr(-9.0f, 2.0f, 18.0f, 16.0f);
+kc(-7.0f, 9.0f, 2.5f); kc(7.0f, 9.0f, 2.5f);
+if (m <= 0.12f) kl(-7.0f, 15.0f, 7.0f, 15.0f);
+@end
+
+@icon bicho_galo | bicho_galinha | 6000
+float m = voz();
+zm(0.85f + 0.15f * spring(ph(t, 0.0f, 0.4f)));
+rt(-0.22f * m, 0.0f, 20.0f);
+fc(-9.0f, -21.0f, 5.0f); fc(-1.0f, -25.0f, 6.0f); fc(7.0f, -21.0f, 5.0f);
+kc(-1.0f, -5.0f, 17.0f);
+fc(-1.0f, -5.0f, 15.0f);
+ft(-15.0f, 0.0f, -22.0f, 32.0f, 14.0f, 32.0f); ft(-15.0f, 0.0f, 12.0f, 0.0f, 14.0f, 32.0f);
+kl(-12.0f, 20.0f, -9.0f, 25.0f); kl(-4.0f, 17.0f, -1.0f, 22.0f); kl(3.0f, 23.0f, 6.0f, 28.0f);
+kc(4.0f, -8.0f, 4.0f); fc(4.0f, -8.0f, 1.5f);
+kr(12.0f, -9.0f, 20.0f, 16.0f);
+ft(13.0f, -8.0f, 13.0f, -2.0f - m, 30.0f, -4.0f - 9.0f * m);
+ft(13.0f, 0.0f + m, 13.0f, 5.0f, 26.0f, 1.0f + 9.0f * m);
+fc(13.0f, 11.0f + m, 4.0f); fc(13.0f, 16.0f + m, 3.0f);
+rt(0.0f, 0.0f, 0.0f);
+@end
+
+@icon bicho_pato | bicho_pata | 6000
+float m = voz();
+zm(0.85f + 0.15f * spring(ph(t, 0.0f, 0.4f)));
+float b = -2.0f * m;
+fc(-6.0f, -10.0f + b, 15.0f);
+ft(-16.0f, -4.0f, -26.0f, 32.0f, 12.0f, 32.0f); ft(-16.0f, -4.0f, 5.0f, -2.0f, 12.0f, 32.0f);
+kr(-24.0f, 11.0f, 34.0f, 3.0f);
+ft(-10.0f, -23.0f + b, -16.0f, -31.0f + b, -5.0f, -24.0f + b);
+kc(-1.0f, -13.0f + b, 4.0f); fc(0.0f, -14.0f + b, 1.5f);
+kr(7.0f, -14.0f + b, 26.0f, 14.0f);
+for (int i = 0; i < 8; i++) fc(9.0f + i * 2.6f, -7.0f - 0.7f * m * i + b, 4.0f - i * 0.25f);
+kl(9.0f, -2.0f + b, 32.0f, -2.0f - 5.0f * m + b);
+for (int i = 0; i < 7; i++) fc(9.0f + i * 2.3f, 0.0f + 1.1f * m * i + b, 2.3f);
+@end
+
+@icon bicho_ovelha | bicho_cabra | 6000
+float m = voz();
+zm(0.85f + 0.15f * spring(ph(t, 0.0f, 0.4f)));
+float w = 0.8f * sinf(t * 30.0f) * m;
+for (int i = 0; i < 10; i++) {
+  float a = i * 0.62832f;
+  fc(cosf(a) * 20.0f + w, sinf(a) * 18.0f - 3.0f, 8.0f);
+}
+fc(0.0f, -4.0f, 18.0f);
+ft(-11.0f, -6.0f, -33.0f, 1.0f, -14.0f, 5.0f); ft(11.0f, -6.0f, 33.0f, 1.0f, 14.0f, 5.0f);
+kc(0.0f, -4.0f, 13.0f); kc(0.0f, 8.0f + 3.0f * m, 11.0f); kr(-12.0f, -4.0f, 24.0f, 10.0f);
+fc(-5.0f, -14.0f, 5.0f); fc(4.0f, -15.0f, 5.0f);
+fc(-6.0f, -4.0f, 3.5f); fc(6.0f, -4.0f, 3.5f);
+kr(-8.0f, -5.0f, 4.0f, 2.0f); kr(4.0f, -5.0f, 4.0f, 2.0f);
+ln(-3.0f, 6.0f, 0.0f, 8.0f); ln(3.0f, 6.0f, 0.0f, 8.0f);
+if (m > 0.12f) { fc(0.0f, 12.0f + 2.0f * m, 1.0f + 4.5f * m); kc(0.0f, 12.0f + 2.0f * m, 3.0f * m); }
+else ln(-4.0f, 12.0f, 4.0f, 12.0f);
+@end
+
+@icon bicho_porco | bicho_porca | 6000
+float m = voz();
+zm(0.85f + 0.15f * spring(ph(t, 0.0f, 0.4f)));
+ft(-22.0f, -25.0f, -20.0f, -4.0f, -5.0f, -18.0f); ft(22.0f, -25.0f, 20.0f, -4.0f, 5.0f, -18.0f);
+fc(-3.0f, 0.0f, 20.0f); fc(3.0f, 0.0f, 20.0f);
+kt(-19.0f, -20.0f, -14.0f, -11.0f, -10.0f, -14.0f); kt(19.0f, -20.0f, 14.0f, -11.0f, 10.0f, -14.0f);
+if (fmodf(t, 2.9f) < 0.12f) { tk(-12.0f, -7.0f, -8.0f, -7.0f); tk(8.0f, -7.0f, 12.0f, -7.0f); }
+else { kc(-10.0f, -7.0f, 2.5f); kc(10.0f, -7.0f, 2.5f); }
+float n = -2.0f * m;
+kc(-5.0f, 4.0f + n, 8.0f); kc(5.0f, 4.0f + n, 8.0f); kr(-5.0f, -4.0f + n, 10.0f, 17.0f);
+fc(-5.0f, 4.0f + n, 6.5f); fc(5.0f, 4.0f + n, 6.5f); fr(-5.0f, -2.0f + n, 10.0f, 13.0f);
+kc(-4.0f, 4.0f + n, 2.0f + m); kc(4.0f, 4.0f + n, 2.0f + m);
+kl(-6.0f, 15.0f, 6.0f, 15.0f);
+if (m > 0.12f) kc(0.0f, 16.0f, 1.0f + 3.0f * m);
+@end
+
+@icon bicho_leao | bicho_leoa,bicho_tigre | 6000
+float m = voz();
+zm(0.85f + 0.15f * spring(ph(t, 0.0f, 0.4f)));
+float q = 1.5f * sinf(t * 40.0f) * m;
+for (int i = 0; i < 14; i++) {
+  float a = i * 0.4488f + 0.2f;
+  float r = 27.0f + 3.0f * m;
+  ft(cosf(a) * r + q, sinf(a) * r, cosf(a + 0.3f) * 18.0f, sinf(a + 0.3f) * 18.0f, cosf(a - 0.3f) * 18.0f, sinf(a - 0.3f) * 18.0f);
+}
+fc(0.0f, 0.0f, 20.0f);
+kc(0.0f, 0.0f, 17.0f);
+fc(0.0f, 0.0f, 15.0f);
+fc(-12.0f, -12.0f, 4.0f); fc(12.0f, -12.0f, 4.0f);
+tk(-9.0f, -7.0f, -4.0f, -5.0f); tk(8.0f, -7.0f, 3.0f, -5.0f);
+kt(-4.0f, 0.0f, 4.0f, 0.0f, 0.0f, 4.0f);
+if (m > 0.12f) {
+  kc(0.0f, 8.0f + m, 2.0f + 6.0f * m);
+  ft(-5.0f * m - 1.0f, 3.0f, -5.0f * m + 3.0f, 3.0f, -3.5f * m, 4.0f + 5.0f * m); ft(5.0f * m + 1.0f, 3.0f, 5.0f * m - 3.0f, 3.0f, 3.5f * m, 4.0f + 5.0f * m);
+} else { kl(0.0f, 4.0f, -5.0f, 8.0f); kl(0.0f, 4.0f, 5.0f, 8.0f); }
+@end
+
+@icon bicho_lobo | bicho_loba | 6000
+float m = voz();
+zm(0.85f + 0.15f * spring(ph(t, 0.0f, 0.4f)));
+fc(26.0f, -18.0f, 9.0f); kc(30.0f, -21.0f, 8.0f);
+dp(38.0f, -4.0f); dp(-34.0f, -24.0f); dp(-38.0f, 2.0f); dp(36.0f, 14.0f);
+rt(-0.25f - 0.5f * ease(clamp01(t * 2.0f)), -8.0f, 6.0f);
+ft(-22.0f, -14.0f, -10.0f, -14.0f, -24.0f, -30.0f);
+fc(-10.0f, -4.0f, 13.0f);
+ft(-6.0f, -15.0f, 22.0f, -5.0f - 2.0f * m, -4.0f, 0.0f);
+ft(-6.0f, 1.0f, 17.0f, 2.0f + 9.0f * m, -8.0f, 9.0f);
+fc(21.0f, -6.0f - 2.0f * m, 2.5f);
+tk(-7.0f, -8.0f, -2.0f, -7.0f);
+rt(0.0f, 0.0f, 0.0f);
+ft(-26.0f, 0.0f, -32.0f, 32.0f, 6.0f, 32.0f); ft(-26.0f, 0.0f, -2.0f, 6.0f, 6.0f, 32.0f);
+kl(-16.0f, 18.0f, -12.0f, 26.0f); kl(-8.0f, 14.0f, -4.0f, 22.0f);
+@end
+
+@icon bicho_sapo | bicho_ra | 6000
+float m = voz();
+zm(0.85f + 0.15f * spring(ph(t, 0.0f, 0.4f)));
+if (m > 0.1f) { dc(0.0f, 16.0f, 7.0f + 9.0f * m); }
+fc(-13.0f, -14.0f, 9.0f); fc(13.0f, -14.0f, 9.0f);
+fc(-10.0f, 2.0f, 15.0f); fc(10.0f, 2.0f, 15.0f); fr(-10.0f, -10.0f, 20.0f, 27.0f);
+if (fmodf(t, 2.4f) < 0.14f) { tk(-18.0f, -14.0f, -9.0f, -14.0f); tk(8.0f, -14.0f, 17.0f, -14.0f); }
+else { kc(-13.0f, -14.0f, 6.0f); kc(13.0f, -14.0f, 6.0f); fr(-17.0f, -15.0f, 8.0f, 2.0f); fr(9.0f, -15.0f, 8.0f, 2.0f); }
+dp(0.0f, 0.0f); kr(-4.0f, -3.0f, 2.0f, 2.0f); kr(3.0f, -3.0f, 2.0f, 2.0f);
+if (m > 0.12f) {
+  for (int i = 0; i < 9; i++) kc(-14.0f + i * 3.5f, 7.0f, 1.0f + 5.5f * m * (1.0f - 0.055f * (i - 4) * (i - 4)));
+  fc(0.0f, 9.0f + 4.0f * m, 4.0f * m);
+} else { tk(-17.0f, 3.0f, -8.0f, 7.0f); tk(-8.0f, 7.0f, 8.0f, 7.0f); tk(8.0f, 7.0f, 17.0f, 3.0f); }
+@end
+
+@icon bicho_coruja | bicho_corujinha | 6000
+float m = voz();
+zm(0.85f + 0.15f * spring(ph(t, 0.0f, 0.4f)));
+fc(0.0f, -5.0f, 20.0f); fc(0.0f, 12.0f, 18.0f);
+ft(-20.0f, -28.0f, -19.0f, -8.0f, -5.0f, -21.0f); ft(20.0f, -28.0f, 19.0f, -8.0f, 5.0f, -21.0f);
+kc(-9.0f, -7.0f, 9.0f); kc(9.0f, -7.0f, 9.0f);
+if (fmodf(t, 2.2f) < 0.16f) { fc(-9.0f, -7.0f, 7.0f); fc(9.0f, -7.0f, 7.0f); tk(-14.0f, -7.0f, -5.0f, -7.0f); tk(4.0f, -7.0f, 13.0f, -7.0f); }
+else {
+  float ox = 1.5f * sinf(t * 1.7f);
+  fc(-9.0f, -7.0f, 7.0f); fc(9.0f, -7.0f, 7.0f); kc(-9.0f + ox, -7.0f, 3.5f + m); kc(9.0f + ox, -7.0f, 3.5f + m); dp(-10.0f + ox, -8.0f); dp(8.0f + ox, -8.0f);
+}
+kt(-4.0f, -1.0f, 4.0f, -1.0f, 0.0f, 7.0f + 3.0f * m);
+ft(-2.0f, 0.0f, 2.0f, 0.0f, 0.0f, 4.0f);
+for (int r = 0; r < 2; r++) {
+  for (int c = 0; c < 3 - r; c++) {
+    float x = (c - 1.0f) * 9.0f + r * 4.5f;
+    float y = 13.0f + r * 7.0f;
+    kl(x - 3.0f, y, x, y + 3.0f); kl(x, y + 3.0f, x + 3.0f, y);
+  }
+}
+@end
+
+@icon bicho_passaro | bicho_passarinho | 6000
+float m = voz();
+zm(0.85f + 0.15f * spring(ph(t, 0.0f, 0.4f)));
+float b = -3.0f * m;
+fc(-4.0f, 4.0f + b, 16.0f); fc(6.0f, -10.0f + b, 12.0f);
+ft(-16.0f, 0.0f + b, -36.0f, -10.0f + b, -14.0f, 13.0f + b); ft(-16.0f, 6.0f + b, -36.0f, 2.0f + b, -10.0f, 16.0f + b);
+kc(9.0f, -13.0f + b, 3.0f); dp(9.0f, -14.0f + b);
+ft(17.0f, -13.0f + b, 17.0f, -9.0f + b, 28.0f, -12.0f - 5.0f * m + b); ft(17.0f, -8.0f + b, 16.0f, -4.0f + b, 26.0f, -6.0f + 5.0f * m + b);
+kl(-14.0f, 3.0f + b, -4.0f, 11.0f + b); kl(-4.0f, 11.0f + b, 3.0f, 4.0f + b); kl(-10.0f, 0.0f + b, -4.0f, 5.0f + b);
+tl(-6.0f, 19.0f + b, -6.0f, 25.0f); tl(1.0f, 19.0f + b, 1.0f, 25.0f);
+fr(-32.0f, 26.0f, 64.0f, 3.0f);
+if (m > 0.2f) { fc(33.0f, -20.0f - 4.0f * m, 2.0f); ln(35.0f, -20.0f - 4.0f * m, 35.0f, -28.0f - 3.0f * m); ln(35.0f, -28.0f - 3.0f * m, 38.0f, -26.0f - 3.0f * m); }
+@end
+
+@icon bicho_macaco | bicho_macaca,bicho_gorila | 6000
+float m = voz();
+float b = -3.0f * m;
+zm(0.85f + 0.15f * spring(ph(t, 0.0f, 0.4f)));
+fc(-23.0f, -4.0f + b, 8.0f); fc(23.0f, -4.0f + b, 8.0f); kc(-23.0f, -4.0f + b, 5.0f); kc(23.0f, -4.0f + b, 5.0f);
+fc(0.0f, -6.0f + b, 21.0f);
+kc(0.0f, -6.0f + b, 19.0f);
+fc(-7.0f, -8.0f + b, 9.0f); fc(7.0f, -8.0f + b, 9.0f);
+fc(-6.0f, 8.0f + b, 12.0f); fc(6.0f, 8.0f + b, 12.0f); fc(0.0f, 9.0f + 3.0f * m + b, 13.0f);
+if (fmodf(t, 2.5f) < 0.12f) { tk(-9.0f, -8.0f + b, -4.0f, -8.0f + b); tk(4.0f, -8.0f + b, 9.0f, -8.0f + b); }
+else { kc(-7.0f, -8.0f + b, 3.0f); kc(7.0f, -8.0f + b, 3.0f); dp(-8.0f, -9.0f + b); dp(6.0f, -9.0f + b); }
+kr(-3.0f, 1.0f + b, 2.0f, 2.0f); kr(2.0f, 1.0f + b, 2.0f, 2.0f);
+if (m > 0.12f) { kc(0.0f, 11.0f + b + m, 1.5f + 6.0f * m); fr(-3.0f, 5.0f + b, 7.0f, 2.0f * m); }
+else { kl(-8.0f, 8.0f + b, -4.0f, 11.0f + b); kl(-4.0f, 11.0f + b, 4.0f, 11.0f + b); kl(4.0f, 11.0f + b, 8.0f, 8.0f + b); }
+@end
+
+@icon bicho_elefante | bicho_elefanta | 6000
+float m = voz();
+zm(0.85f + 0.15f * spring(ph(t, 0.0f, 0.4f)));
+float e = 3.0f * sinf(t * 6.0f) * (0.3f + m);
+fc(-21.0f - e, -6.0f, 14.0f); fc(21.0f + e, -6.0f, 14.0f);
+kc(-20.0f - e, -6.0f, 10.0f); kc(20.0f + e, -6.0f, 10.0f);
+kc(0.0f, -9.0f, 18.0f);
+fc(0.0f, -10.0f, 16.0f);
+kc(-8.0f, -9.0f, 2.5f); kc(8.0f, -9.0f, 2.5f);
+kr(-7.0f, -2.0f, 14.0f, 8.0f);
+fr(-5.0f, -8.0f, 10.0f, 14.0f);
+ft(-9.0f, 3.0f, -5.0f, 3.0f, -12.0f, 14.0f); ft(9.0f, 3.0f, 5.0f, 3.0f, 12.0f, 14.0f);
+for (int k = 0; k < 2; k++) {
+  float x = 0.0f;
+  float y = 4.0f;
+  for (int i = 0; i < 15; i++) {
+    float u = i / 14.0f;
+    float a = (0.5f + 2.8f * m) * u;
+    if (k == 0 && i > 3) kc(x, y, 6.5f - 1.5f * u);
+    if (k == 1) fc(x, y, 5.0f - 1.8f * u);
+    x += sinf(a) * (1.7f + 0.9f * m);
+    y += cosf(a) * (1.7f + 0.9f * m);
+  }
+}
+kl(-4.0f, 1.0f, 4.0f, 1.0f); kl(-4.0f, 5.0f, 4.0f, 5.0f);
+@end
+
+@icon bicho_cavalo | bicho_egua,bicho_burro | 6000
+float m = voz();
+zm(0.85f + 0.15f * spring(ph(t, 0.0f, 0.4f)));
+rt(-0.18f * m + 0.03f * sinf(t * 22.0f) * m, -10.0f, 10.0f);
+ft(-14.0f, -18.0f, -5.0f, -18.0f, -9.0f, -31.0f); ft(-7.0f, -18.0f, 2.0f, -17.0f, -1.0f, -29.0f);
+fc(-6.0f, -10.0f, 12.0f);
+ft(-10.0f, -21.0f, 24.0f, 4.0f, -4.0f, 2.0f); ft(-4.0f, -20.0f, 27.0f, -1.0f, 20.0f, 7.0f);
+fc(21.0f, 3.0f, 6.0f);
+ft(-2.0f, 2.0f, 16.0f, 7.0f + 6.0f * m, 6.0f, 9.0f + 6.0f * m); fc(14.0f, 7.0f + 6.0f * m, 3.0f);
+ft(-17.0f, -8.0f, -30.0f, 32.0f, 6.0f, 32.0f); ft(-17.0f, -8.0f, 3.0f, 0.0f, 6.0f, 32.0f);
+for (int i = 0; i < 5; i++) kt(-15.0f - i * 3.0f, -14.0f + i * 9.0f, -9.0f - i * 2.5f, -11.0f + i * 9.0f, -14.0f - i * 3.0f, -5.0f + i * 9.0f);
+for (int i = 0; i < 5; i++) ft(-17.0f - i * 3.0f, -16.0f + i * 9.0f, -11.0f - i * 2.5f, -12.0f + i * 9.0f, -20.0f - i * 3.0f, -5.0f + i * 9.0f);
+kc(-1.0f, -11.0f, 2.5f); kc(23.0f, 1.0f, 1.5f);
+rt(0.0f, 0.0f, 0.0f);
 @end

@@ -1,5 +1,7 @@
 // emotions.cpp — humor que reage e depois esfria.
 #include "emotions.h"
+#include <string.h>
+#include <strings.h>
 
 EmotionEngine::EmotionEngine() {}
 
@@ -12,7 +14,25 @@ void EmotionEngine::apply(Emotion e, float valence, float arousal) {
 
 void EmotionEngine::setEmotion(Emotion e) {
   mood(e);
-  state_.idleSince = state_.lastChange;
+  state_.idleSince = acordadaDesde_ = state_.lastChange;
+  dormindo_ = false;
+}
+
+void EmotionEngine::dormir() {
+  mood(Emotion::SONOLENTA);
+  dormindo_ = true;
+}
+
+void EmotionEngine::setFundo(Emotion e) {
+  const bool descansando = state_.current == fundo_;
+  fundo_ = e;
+  if (descansando && !dormindo_) mood(e);
+}
+
+bool EmotionEngine::despertar() {
+  if (dormindo_) { setEmotion(Emotion::CURIOSA); return true; }
+  acordadaDesde_ = millis();
+  return false;
 }
 
 void EmotionEngine::mood(Emotion e) {
@@ -24,6 +44,12 @@ void EmotionEngine::mood(Emotion e) {
     case Emotion::SONOLENTA: apply(e, 0.0f, 0.1f); break;
     case Emotion::SURPRESA: apply(e, 0.3f, 0.9f); break;
     case Emotion::CARINHOSA: apply(e, 0.9f, 0.4f); break;
+    case Emotion::TRISTE: apply(e, -0.6f, 0.2f); break;
+    case Emotion::DESCONFIADA: apply(e, -0.2f, 0.5f); break;
+    case Emotion::APAIXONADA: apply(e, 1.0f, 0.6f); break;
+    case Emotion::TONTA: apply(e, -0.1f, 0.6f); break;
+    case Emotion::ASSUSTADA: apply(e, -0.5f, 1.0f); break;
+    case Emotion::CONVENCIDA: apply(e, 0.6f, 0.5f); break;
     default: apply(Emotion::NEUTRA, 0.0f, 0.3f); break;
   }
 }
@@ -37,13 +63,28 @@ const char* EmotionEngine::nameOf(Emotion e) const {
     case Emotion::SONOLENTA: return "sonolenta";
     case Emotion::SURPRESA: return "surpresa";
     case Emotion::CARINHOSA: return "carinhosa";
+    case Emotion::TRISTE: return "triste";
+    case Emotion::DESCONFIADA: return "desconfiada";
+    case Emotion::APAIXONADA: return "apaixonada";
+    case Emotion::TONTA: return "tonta";
+    case Emotion::ASSUSTADA: return "assustada";
+    case Emotion::CONVENCIDA: return "convencida";
     default: return "neutra";
   }
+}
+
+bool EmotionEngine::porNome(const char* nome, Emotion& e) {
+  if (!strcasecmp(nome, "sono")) { e = Emotion::SONOLENTA; return true; }
+  const EmotionEngine nomes;
+  for (int i = 0; i < kEmocoes; i++)
+    if (!strcasecmp(nome, nomes.nameOf((Emotion)i))) { e = (Emotion)i; return true; }
+  return false;
 }
 const char* EmotionEngine::name() const { return nameOf(state_.current); }
 
 void EmotionEngine::trigger(EmotionTrigger t) {
-  state_.idleSince = millis();
+  state_.idleSince = acordadaDesde_ = millis();
+  dormindo_ = false;
   switch (t) {
     case EmotionTrigger::ELOGIO:
       // Ela gosta. Não vai admitir. O olho entrega.
@@ -86,6 +127,8 @@ static bool passou(unsigned long now, unsigned long desde, unsigned long ms) {
 }
 
 void EmotionEngine::tick(unsigned long now) {
+  if (dormindo_) return;
+  if (passou(now, acordadaDesde_, 20UL * 60UL * 1000UL)) { dormir(); return; }
   const bool parada = state_.current == Emotion::ENTEDIADA ||
                       state_.current == Emotion::SONOLENTA;
   // Sem interação por 5 min: tédio. Esfriar não conta como interação.
@@ -93,15 +136,19 @@ void EmotionEngine::tick(unsigned long now) {
     mood(Emotion::ENTEDIADA);
     return;
   }
-  // Depois de 2 min no mesmo humor, ele esfria em direção a NEUTRA. Se o que
+  // Susto e tontura passam em 8 s.
+  const bool breve = state_.current == Emotion::ASSUSTADA || state_.current == Emotion::TONTA;
+  const unsigned long dura = breve ? 8UL * 1000UL : 2UL * 60UL * 1000UL;
+  // Depois de 2 min no mesmo humor, ele esfria em direção ao fundo. Se o que
   // passou foi o tédio (ou o sono), a contagem de 5 min recomeça daqui.
-  if (state_.current != Emotion::NEUTRA && passou(now, state_.lastChange, 2UL * 60UL * 1000UL)) {
-    mood(Emotion::NEUTRA);
+  if (state_.current != fundo_ && passou(now, state_.lastChange, dura)) {
+    mood(fundo_);
     if (parada) state_.idleSince = state_.lastChange;
   }
 }
 
 EyeExpression EmotionEngine::eyeExpression() const {
+  if (dormindo_) return EyeExpression::DORMINDO;
   switch (state_.current) {
     case Emotion::BRAVA: return EyeExpression::BRAVA;
     case Emotion::SONOLENTA: return EyeExpression::SONO;
@@ -110,6 +157,12 @@ EyeExpression EmotionEngine::eyeExpression() const {
     case Emotion::CARINHOSA: return EyeExpression::CARINHOSA;
     case Emotion::ENTEDIADA: return EyeExpression::ENTEDIADA;
     case Emotion::CURIOSA: return EyeExpression::CURIOSA;
+    case Emotion::TRISTE: return EyeExpression::TRISTE;
+    case Emotion::DESCONFIADA: return EyeExpression::DESCONFIADA;
+    case Emotion::APAIXONADA: return EyeExpression::APAIXONADA;
+    case Emotion::TONTA: return EyeExpression::TONTA;
+    case Emotion::ASSUSTADA: return EyeExpression::ASSUSTADA;
+    case Emotion::CONVENCIDA: return EyeExpression::CONVENCIDA;
     default: return EyeExpression::NORMAL;
   }
 }
@@ -121,6 +174,8 @@ void EmotionEngine::lookBias(int& x, int& y) const {
     case Emotion::ENTEDIADA: y = 4; x = 6; break;  // olha para o lado
     case Emotion::CURIOSA: x = -6; break;
     case Emotion::SONOLENTA: y = 5; break;
+    case Emotion::TRISTE: y = 5; break;
+    case Emotion::CONVENCIDA: x = 4; y = -4; break;  // nariz em pé
     default: break;
   }
 }

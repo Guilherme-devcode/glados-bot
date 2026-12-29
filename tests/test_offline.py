@@ -86,6 +86,20 @@ def test_emocao_elogio_e_insulto():
     assert sim.emocao == "brava"
 
 
+def test_rostos_novos_no_simulador():
+    sim = _sim()
+    for e in ("triste", "desconfiada", "apaixonada", "tonta", "assustada", "convencida"):
+        sim.responder("expressao " + e)
+        assert sim.emocao == e and sim.olho() not in ("(  ●  )", "( o  o )"), e
+    sim.responder("expressao sono")
+    assert sim.emocao == "sonolenta"
+    sim.responder("expressao banana")
+    assert sim.emocao == "neutra"
+    sim.afinidade = 51
+    sim.responder("voce e otima")
+    assert sim.emocao == "apaixonada"
+
+
 def test_afinidade_sobe_e_desce():
     sim = _sim()
     antes = sim.afinidade
@@ -135,7 +149,8 @@ def test_personalidade_em_sincronia():
 
 def test_bancos_de_emocao_completos():
     d = json.loads((ROOT / "data" / "personality.json").read_text(encoding="utf-8"))
-    for e in ["neutra", "feliz", "brava", "entediada", "curiosa", "sonolenta", "surpresa", "carinhosa"]:
+    for e in ["neutra", "feliz", "brava", "entediada", "curiosa", "sonolenta", "surpresa", "carinhosa",
+              "triste", "desconfiada", "apaixonada", "tonta", "assustada", "convencida"]:
         assert len(d["emocao_" + e]) >= 5, e
     assert all(isinstance(x, str) and x for k, v in d.items() if isinstance(v, list) for x in v)
 
@@ -242,7 +257,7 @@ def test_features_logica_pura_no_pc():
 def test_bancos_das_features_existem():
     import json as _j
     d = _j.loads((ROOT / "data" / "personality.json").read_text(encoding="utf-8"))
-    for b in ("pomo_inicio", "pomo_pausa", "pomo_longa", "reuniao_inicio", "tapinha", "madrugada",
+    for b in ("pomo_inicio", "pomo_pausa", "pomo_longa", "reuniao_inicio", "tapinha", "acordou_susto", "madrugada",
               "jogo_ganhou", "jogo_perdeu", "ci_ok", "ci_falha", "pr_novo", "lead", "clima_fmt", "jogo_dado"):
         assert len(d[b]) >= 1, b
     for b in ("pomo_inicio", "pomo_pausa", "pomo_longa", "reuniao_inicio", "clima_fmt", "jogo_dado"):

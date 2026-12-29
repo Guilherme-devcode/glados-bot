@@ -1,6 +1,6 @@
 # Ícones no lugar do olho
 
-De vez em quando o olho pisca, **some** e dá lugar a um ícone animado (agenda, troféu, PR…). Depois o olho reabre. São 37 ícones prontos e dá para criar quantos quiser.
+De vez em quando o olho pisca, **some** e dá lugar a um ícone animado (agenda, troféu, PR…). Depois o olho reabre. São 52 ícones prontos (15 são animais) e dá para criar quantos quiser.
 
 ## Quando aparecem
 
@@ -16,7 +16,7 @@ De vez em quando o olho pisca, **some** e dá lugar a um ícone animado (agenda,
 | `POST /notify` assinado ou novo PR no GitHub | o ícone pedido / `pr` |
 | Serial: `icone <nome> [texto]` | qualquer um |
 
-No modo pet (dois olhinhos) os ícones ficam de fora. Pedidos simultâneos entram numa fila de 4.
+No modo pet (dois olhinhos) os ícones ficam de fora; no Wheatley, aparecem. Pedidos simultâneos entram numa fila de 4.
 
 ## Comandos no Serial
 
@@ -28,6 +28,12 @@ demo icones                 passa todos, um por um
 ```
 
 Cada ícone aceita apelidos (`conquista`, `pull`, `calendario`…): veja a segunda coluna em `data/icons.txt`.
+
+## Animais
+
+Os ícones `bicho_*` (`bicho_cachorro`, `bicho_gato`, `bicho_galo`...) só aparecem a pedido: imitação pelo app ou por voz, e despertador. Nunca entram nos ícones espontâneos. Valem também no modo pet.
+
+A boca usa `voz()`, de 0 a 1: segue o som que sai da placa, em relação ao trecho mais alto. Se o som sai pelo PC, ela abre e fecha sozinha por 3 segundos.
 
 ## Notificações de fora
 
@@ -60,7 +66,7 @@ fc(0.0f, 0.0f, 6.0f * spring(ph(t, 0.0f, 0.5f)));
 
 - Coordenadas centradas em (0,0); o desenho cabe em ±28. `t` = segundos desde que o ícone entrou.
 - Primitivas: `fc/dc/kc` (círculo cheio/contorno/apaga), `fr/dr/kr` (retângulo), `ln/kl/tl/tk` (linha, apaga, grossa), `ft/kt` (triângulo), `dp` (pixel), `tx/kx` (texto 3×5), `rt(ang, px, py)` (gira o que vem depois), `zm(f)` (escala).
-- Ajudantes: `clamp01 lerp ease ph(t,a,b) spring(u) rnd01(i) fract clk()`.
+- Ajudantes: `clamp01 lerp ease ph(t,a,b) spring(u) rnd01(i) fract clk() voz()`.
 - Use `float` e sufixo `f` nos números (o ESP32-S3 só tem FPU de precisão simples); o gerador recusa `double`, `(int)`, `String` e afins.
 
 Veja todos em `simulator/faces_preview.html` (seção "Ícones no lugar do olho"; passe o mouse para animar, toque para ver no olho).

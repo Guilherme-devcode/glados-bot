@@ -7,9 +7,11 @@
 #include "app.h"
 #include "audio.h"
 #include "fala.h"
+#include "painel.h"
 
 static VozTransporte transporte;
 static vozsessao::RecepcaoFala recepcao;
+static bool escutaContinua = VOZ_ESCUTA_CONTINUA;  // o app muda e guarda (painel.cpp)
 
 void vozLigar(const VozTransporte& t) { transporte = t; }
 
@@ -20,6 +22,7 @@ static const unsigned long ECO_MS = 400;  // a sala ainda devolve a voz dela
 
 static vozsessao::Escuta escuta;
 static char ultimaSessao[vozproto::SESSAO_MAX + 1] = {0};
+static bool ultimaContinua = false;
 static unsigned long pensandoDesde = 0;
 static unsigned long surdaAte = 0;
 
@@ -37,10 +40,13 @@ static void fecharMic() {
 static void tratar(vozsessao::Escuta::Ev e, unsigned long agora) {
   using Ev = vozsessao::Escuta::Ev;
   if (e == Ev::NADA) return;
-  if (e == Ev::COMECOU) { Serial.println(F("[voz] ouvindo fala...")); return; }
+  if (e == Ev::COMECOU) { Serial.println(F("[voz] ouvindo fala...")); eye.atender(4000); return; }
   if (e == Ev::TERMINOU) {
     strcpy(ultimaSessao, escuta.sessao());
-    pensandoDesde = agora ? agora : 1;
+    ultimaContinua = escuta.continua();
+    // Na escuta contínua quase tudo é conversa de fundo: não faz cara de pensar por isso.
+    if (!ultimaContinua) pensandoDesde = agora ? agora : 1;
+    else eye.refletir(2200);  // só um olhar de lado, enquanto o PC descobre se era com ela
     Serial.println(String("[voz] fala enviada: ") + escuta.quadros() + " quadros.");
   } else if (e == Ev::NADA_OUVIDO) {
     // O pico ajuda a achar pino errado: perto de 0, o microfone não está falando com a placa.
@@ -52,15 +58,26 @@ static void tratar(vozsessao::Escuta::Ev e, unsigned long agora) {
   if (escuta.estado() == vozsessao::Escuta::Estado::PARADA) audioMicAbrir(false);
 }
 
+// Batida ou grito: ela leva um susto na hora, e o app comenta.
+static pescoco::Estrondo estrondo;
+static void ouvirEstrondo(unsigned long agora) {
+  static unsigned long parouEm = 0;
+  if (gimbal.andando()) parouEm = agora;
+  // O próprio motor não conta.
+  if (agora - parouEm < 300) { estrondo.esquecer(); return; }
+  if (!estrondo.quadro(escuta.vad.ultimo(), escuta.vad.piso(), agora) || silencio()) return;
+  Serial.println(String("[voz] estrondo: ") + String(escuta.vad.ultimo(), 0));
+  emotions.setEmotion(Emotion::ASSUSTADA);
+  painelSusto();
+}
+
 static void micTick(unsigned long agora) {
   using Estado = vozsessao::Escuta::Estado;
   bool pronta = transporte.ok();
-#if VOZ_ESCUTA_CONTINUA
   // Reunião = microfone fechado, mesmo na escuta contínua.
-  bool quer = pronta && !silencio();
+  bool quer = escutaContinua && pronta && !silencio();
   if (quer && escuta.estado() == Estado::PARADA) { audioMicLimpar(); escuta.armar(true); audioMicAbrir(true); }
   if (!quer && escuta.continua() && escuta.estado() == Estado::ESPERANDO) fecharMic();
-#endif
   if (escuta.estado() == Estado::PARADA) return;
   if (!pronta) {
     Serial.println(F("[voz] ponte desconectada; microfone fechado."));
@@ -77,6 +94,7 @@ static void micTick(unsigned long agora) {
   for (int i = 0; i < 10 && audioMicDisponivel() >= vad::AMOSTRAS; i++) {
     audioMicLer(pcm, vad::AMOSTRAS);
     tratar(escuta.quadro(transporte, pcm, novaSessao), agora);
+    ouvirEstrondo(agora);
     if (escuta.estado() == Estado::PARADA) return;
   }
 }
@@ -109,8 +127,20 @@ VozEstado vozEstado() {
   if (escuta.estado() == Estado::ESPERANDO && !escuta.continua()) return VozEstado::OUVINDO;
   return VozEstado::PARADA;
 }
+
+bool vozEscutaContinua() { return escutaContinua; }
+
+void vozMudarEscuta(bool ligada) {
+  if (ligada == escutaContinua) return;
+  escutaContinua = ligada;
+  // Desligar vale na hora, mesmo no meio de uma fala.
+  if (!ligada && escuta.continua() && escuta.estado() != vozsessao::Escuta::Estado::PARADA) fecharMic();
+  Serial.println(ligada ? F("[voz] escuta continua LIGADA: o microfone fica aberto.") : F("[voz] escuta continua desligada."));
+}
 #else
 bool vozOuvir() { return false; }
+bool vozEscutaContinua() { return false; }
+void vozMudarEscuta(bool) {}
 VozEstado vozEstado() { return VozEstado::PARADA; }
 #endif
 
@@ -147,13 +177,13 @@ bool vozAoReceberJson(const char* tipo, const char* corpo) {
 #if AUDIO_TEM_MIC
     if (strcmp(sessao, ultimaSessao)) return true;  // resposta de uma escuta velha
     pensandoDesde = 0;
+    if (!*(const char*)(c["texto"] | "")) eye.refletir(0);  // não era com ela
 #endif
     const char* ouvido = c["texto"] | "";
     if (*ouvido) Serial.println(String("[voz] ouvi: ") + ouvido);
-#if VOZ_ESCUTA_CONTINUA
-    // Texto vazio aqui é conversa de fundo: comentar cada uma seria um inferno.
-#else
-    else falar(GLADOS_DIZ(G_NAO_ENTENDI_AUDIO));
+#if AUDIO_TEM_MIC
+    // Na escuta contínua, texto vazio é conversa de fundo: comentar cada uma seria um inferno.
+    else if (!ultimaContinua) falar(GLADOS_DIZ(G_NAO_ENTENDI_AUDIO));
 #endif
   } else if (inicio) {
 #if AUDIO_TEM_MIC
@@ -180,8 +210,15 @@ void vozAoDesconectar() {
 
 // ---------- ciclo ----------
 void vozBegin() {
-#if AUDIO_TEM_MIC && VOZ_ESCUTA_CONTINUA
-  if (audioMicOk()) Serial.println(F("[voz] ATENCAO: escuta continua ligada (VOZ_ESCUTA_CONTINUA). O microfone fica aberto."));
+#if AUDIO_TEM_MIC
+  // Medido nesta placa, já com o passa-altas: ruído de ~430 RMS e fala a 1 ou 2 m entre
+  // 700 e 2400. Com os fatores padrão (3 e 1,8) a frase era cortada depois do nome.
+  escuta.vad.cfg.fatorInicio = 2.2f;
+  escuta.vad.cfg.fatorFim = 1.4f;
+  escuta.vad.cfg.quadrosFim = 45;  // 900 ms: a pausa depois de "GLaDOS," não termina a frase
+#endif
+#if AUDIO_TEM_MIC
+  if (audioMicOk() && escutaContinua) Serial.println(F("[voz] ATENCAO: escuta continua ligada. O microfone fica aberto."));
 #endif
 }
 
@@ -204,7 +241,7 @@ bool vozComandoSerial(const String& linha, String& resposta) {
   if (linha == "voz") {
     resposta = String("Voz: microfone ") + (audioMicOk() ? "ok" : "desligado") + ", alto-falante " +
                (audioSpkOk() ? "ok" : "desligado") + ", ponte " + (transporte.ok() ? "pronta" : "fora") +
-               ", escuta continua " + (VOZ_ESCUTA_CONTINUA ? "LIGADA" : "desligada") +
+               ", escuta continua " + (escutaContinua ? "LIGADA" : "desligada") +
                ". Amostras perdidas: mic " + audioMicPerdidas() + ", alto-falante " + audioSpkPerdidas() + ".";
     return true;
   }
