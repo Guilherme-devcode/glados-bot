@@ -23,7 +23,7 @@ Claude no PC só é chamada quando nada é entendido.
 | Jogos | "joga um dado", "d20", "cara ou coroa", "pedra papel tesoura, vou de pedra", "sorteia de 1 a 100", "escolhe entre pizza e sushi" |
 | Senha | "gera uma senha de 20 caracteres" (só sai na Serial) |
 | Memória | "meu nome é Ana", "lembre que minha cor favorita é azul", "qual é minha cor favorita", "esquece isso" |
-| Robô | "olha pra esquerda", "fica brava", "pisca", "brilho 50%", "modo pet" |
+| Robô | "olha pra esquerda", "fica brava" (os 14 humores: "fica triste", "faz cara de convencida"...), "pisca", "brilho 50%", "modo pet", "modo wheatley" |
 | Conversa | "oi", "bom dia", "obrigado", "você é incrível", "conta uma curiosidade", "o que você faz" |
 
 Vários timers e lembretes agendados rodam ao mesmo tempo (até 6).

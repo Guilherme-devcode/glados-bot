@@ -3,7 +3,9 @@
 // Quem distingue os toques é o toque.h (testado no PC); aqui só se decide o que fazer.
 #include "app.h"
 #include "audio.h"
+#include "despertador.h"
 #include "gesto.h"
+#include "portal.h"
 #include "toque.h"
 #include "voz_cliente.h"
 
@@ -11,8 +13,14 @@ static toque::Detector detector;
 static SensorGesto sensorGesto;
 
 static void tapinha() {
+  if (emotions.dormindo()) {  // acordada no susto: sem bronca nem afinidade
+    emotions.setEmotion(Emotion::ASSUSTADA);
+    gimbal.gesture(GimbalGesture::PULO);
+    falar(GLADOS_DIZ(G_ACORDOU_SUSTO));
+    return;
+  }
   if (memory.affinity() > 20) {
-    emotions.trigger(EmotionTrigger::ELOGIO);
+    reagirElogio();
     memory.recordInteraction(true);
     gimbal.gesture(GimbalGesture::CONCORDAR);
     mostrarIcone("coracao");
@@ -29,13 +37,23 @@ void botaoBegin() {
   pinMode(BUTTON_UP_PIN, INPUT_PULLUP);
   pinMode(BUTTON_DOWN_PIN, INPUT_PULLUP);
   if (GESTURE_ENABLED && !sensorGesto.begin())
-    Serial.println(F("Sensor de gestos PAJ7620 nao respondeu (SDA 41 / SCL 42). Sigo sem gestos."));
+    Serial.println(F("Sensor de gestos PAJ7620 nao respondeu (SDA 41 / SCL 42). Tento de novo a cada 5 s."));
 }
 
 // Um passo ao apertar e outro a cada 300 ms segurando.
 static void volumeTick(unsigned long agora) {
   static unsigned long proximo = 0;
   static bool antes = false;
+  // UP e DOWN juntos por 3 s abrem a rede de configuração: funciona sem PC nenhum.
+  static unsigned long juntosDesde = 0;
+  if (digitalRead(BUTTON_UP_PIN) == LOW && digitalRead(BUTTON_DOWN_PIN) == LOW) {
+    if (!juntosDesde) juntosDesde = agora;
+    else if (agora - juntosDesde > 3000 && !portalAberto()) portalAbrir();
+    antes = true;
+    proximo = agora + 600;  // soltar um antes do outro não mexe no volume
+    return;
+  }
+  juntosDesde = 0;
   int passo = (digitalRead(BUTTON_UP_PIN) == LOW ? 10 : 0) - (digitalRead(BUTTON_DOWN_PIN) == LOW ? 10 : 0);
   if (!passo) {
     if (antes) proximo = agora + 30;  // contato instável ao soltar
@@ -45,6 +63,7 @@ static void volumeTick(unsigned long agora) {
   if ((long)(agora - proximo) < 0) return;
   antes = true;
   proximo = agora + 300;
+  emotions.despertar();
   if (!audioSpkOk()) return;
   audioMudarVolume(passo);
   // Com um plano na tela, o aviso SEGURE BOOT não pode sumir.
@@ -52,7 +71,10 @@ static void volumeTick(unsigned long agora) {
 }
 
 void botaoTick(unsigned long agora) {
-  switch (detector.tick(digitalRead(BUTTON_PIN) == LOW, agora, ponte.aguardandoConfirmacao())) {
+  toque::Ev ev = detector.tick(digitalRead(BUTTON_PIN) == LOW, agora, ponte.aguardandoConfirmacao());
+  // Despertador tocando: qualquer toque só o faz calar.
+  if (ev != toque::Ev::NADA && !ponte.aguardandoConfirmacao() && despertadorCalar()) ev = toque::Ev::NADA;
+  switch (ev) {
     case toque::Ev::LONGO:
       if (ponte.aguardandoConfirmacao()) {
         // Única forma de aprovar uma tarefa que altera arquivos no PC.
@@ -75,10 +97,17 @@ void botaoTick(unsigned long agora) {
   volumeTick(agora);
 
   // Gesto nunca aprova tarefa da ponte: isso é só segurar o BOOT.
-  switch (sensorGesto.tick(agora)) {
+  gesto::Acao mao = sensorGesto.tick(agora);
+  if (mao != gesto::Acao::NADA && despertadorCalar()) mao = gesto::Acao::NADA;
+  if (mao != gesto::Acao::NADA) emotions.despertar();
+  switch (mao) {
     case gesto::Acao::TROCAR_MODO: trocarModo(); break;
     case gesto::Acao::CONCORDAR: gimbal.gesture(GimbalGesture::CONCORDAR); break;
     case gesto::Acao::CURIOSA: gimbal.gesture(GimbalGesture::CURIOSA); break;
+    case gesto::Acao::TONTA:
+      emotions.setEmotion(Emotion::TONTA);
+      falarSe(gladosLinhaPorEmocao("tonta"));
+      break;
     case gesto::Acao::NADA: break;
   }
 }

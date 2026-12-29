@@ -2,14 +2,20 @@
 // Fluxo: wake word -> "ponte ..." -> controle -> responder().
 // responder(): NLU local -> intenção offline -> ponte com o PC -> fallback.
 #include "app.h"
+#include "gesto.h"
 #include "nlu.h"
+#include "painel.h"
 #include "voice.h"
 #include "voz_cliente.h"
 #include "weather.h"
 
-static int brilhoPct = 100;
 static bool acordada = true;  // wake word: "ei glados" acorda; sem ela, escuta igual no Serial
 static bool executarNlu(const nlu::Resultado& r);
+
+int brilho() { return brilhoPct; }
+void mudarBrilho(int pct) {
+  brilhoPct = pct < 5 ? 5 : (pct > 100 ? 100 : pct);  // rotinas.cpp manda para a tela
+}
 
 // Reação visual a palavras de dev (além da fala).
 static const char* iconeDev(const String& baixa) {
@@ -78,7 +84,7 @@ void responder(const String& entradaOriginal) {
   if (baixa.indexOf("voce gosta de mim") >= 0 ||
       baixa.indexOf("você gosta de mim") >= 0) {
     if (memory.affinity() > 20) {
-      emotions.trigger(EmotionTrigger::ELOGIO);
+      reagirElogio();
       falar(GLADOS_DIZ(G_AFINIDADE_ALTA));
     } else {
       falar(GLADOS_DIZ(G_AFINIDADE_BAIXA));
@@ -87,7 +93,7 @@ void responder(const String& entradaOriginal) {
   }
   if (baixa.indexOf("voce e otima") >= 0 || baixa.indexOf("você é ótima") >= 0 ||
       baixa.indexOf("voce e incrivel") >= 0 || baixa.indexOf("te amo") >= 0) {
-    emotions.trigger(EmotionTrigger::ELOGIO);
+    reagirElogio();
     memory.recordInteraction(true);
     falar(GLADOS_DIZ(G_ELOGIO));
     return;
@@ -104,9 +110,11 @@ void responder(const String& entradaOriginal) {
   {
     nlu::Resultado nr;
     if (nlu::entender(entrada.c_str(), OfflineAssistant::contexto(), nr)) {
-      if (nr.tipo == nlu::Tipo::ELOGIO) { emotions.trigger(EmotionTrigger::ELOGIO); memory.recordInteraction(true); }
+      if (nr.tipo == nlu::Tipo::ELOGIO) { reagirElogio(); memory.recordInteraction(true); }
       else if (nr.tipo == nlu::Tipo::INSULTO) { emotions.trigger(EmotionTrigger::INSULTO); memory.recordInteraction(false); }
       else { emotions.trigger(EmotionTrigger::INTERACAO); memory.recordInteraction(true); }
+      if (nr.tipo == nlu::Tipo::DESPEDIDA) emotions.setEmotion(Emotion::TRISTE);
+      else if (nr.tipo == nlu::Tipo::SENHA) emotions.setEmotion(Emotion::DESCONFIADA);
       String resp;
       if (executarNlu(nr)) return;
       if (offline.executar(nr, resp)) {
@@ -160,8 +168,8 @@ static void resultadoJogo(int r, const String& texto) {
     emotions.trigger(EmotionTrigger::FALHA);
     mostrarIcone("erro", texto);
     falar(GLADOS_DIZ(G_JOGO_GANHOU));
-  } else if (r < 0) {
-    emotions.trigger(EmotionTrigger::SUCESSO);
+  } else if (r < 0) {  // ela ganhou
+    emotions.setEmotion(Emotion::CONVENCIDA);
     mostrarIcone("trofeu", texto);
     falar(GLADOS_DIZ(G_JOGO_PERDEU));
   } else {
@@ -256,12 +264,47 @@ static bool processarFuncoes(const String& cmd) {
   return false;
 }
 
+// Nome desconhecido vira NEUTRA.
+static void expressar(const String& nome) {
+  Emotion e = Emotion::NEUTRA;
+  EmotionEngine::porNome(nome.c_str(), e);
+  emotions.setEmotion(e);
+}
+
+// "demo rostos": todos os humores, um a cada 2,5 s, terminando em NEUTRA.
+static const unsigned long kDemoMs = 2500;
+static int demoRosto = -1;  // próximo da lista; -1 = parada
+static unsigned long demoEm = 0;
+
+// "gesto danca": os nomes são os mesmos do app.
+struct NomeGesto { const char* nome; GimbalGesture g; };
+static const NomeGesto kNomesGesto[] = {
+  {"sim", GimbalGesture::CONCORDAR}, {"nao", GimbalGesture::NEGAR}, {"tremer", GimbalGesture::TREMER}, {"cair", GimbalGesture::CAIR},
+  {"curiosa", GimbalGesture::CURIOSA}, {"pulo", GimbalGesture::PULO}, {"bocejo", GimbalGesture::BOCEJO}, {"espreguicar", GimbalGesture::ESPREGUICAR},
+  {"procurar", GimbalGesture::PROCURAR}, {"duvida", GimbalGesture::DUVIDA}, {"desprezo", GimbalGesture::DESPREZO}, {"suspiro", GimbalGesture::SUSPIRO},
+  {"danca", GimbalGesture::DANCAR}, {"susto", GimbalGesture::SUSTO}, {"pensar", GimbalGesture::PENSAR}, {"animada", GimbalGesture::ANIMADA}};
+static_assert(sizeof kNomesGesto / sizeof *kNomesGesto == kGestos, "um nome por gesto");
+
+static void demoTick(unsigned long agora) {
+  if (demoRosto < 0 || (long)(agora - demoEm) < 0) return;
+  demoEm = agora + kDemoMs;
+  const Emotion e = (Emotion)(demoRosto % kEmocoes);  // a volta inteira cai na NEUTRA
+  emotions.setEmotion(e);
+  Serial.println(String("rosto: ") + emotions.name());
+  demoRosto = demoRosto >= kEmocoes ? -1 : demoRosto + 1;
+}
+
 // ---------- comandos de controle ----------
 void mostrarAjuda() {
   Serial.println(F("--- GLaDOS Assistant ---"));
   Serial.println(F("modo glados | modo pet | emocao | ajuda"));
   Serial.println(F("olhar esquerda|direita|cima|baixo|centro | piscar | falar"));
   Serial.println(F("icones | icone <nome> [texto] | demo icones"));
+  Serial.println(F("expressao <humor> | demo rostos | soneca"));
+  Serial.println(F("gesto <nome>: sim nao tremer cair curiosa pulo bocejo espreguicar procurar"));
+  Serial.println(F("             duvida desprezo suspiro danca susto pensar animada"));
+  Serial.println(F("  humor: neutra feliz brava entediada curiosa sonolenta surpresa carinhosa"));
+  Serial.println(F("         triste desconfiada apaixonada tonta assustada convencida"));
   Serial.println(F("pomodoro 25 5 | pomodoro parar | reuniao 30 | reuniao fim"));
   Serial.println(F("jogo dado | jogo ppt pedra | jogo parimpar par 3 | clima"));
   Serial.println(F("que horas sao | que dia e hoje | timer 5 minutos | lembrete <texto>"));
@@ -270,17 +313,33 @@ void mostrarAjuda() {
   Serial.println(F("ponte | ponte acoes | ponte <acao> [repo] [texto] | ponte nao | ponte ajuda | voz | voz bipe"));
 }
 
-void trocarModo() {
-  modo = (modo == MODO_GLADOS) ? MODO_PET : MODO_GLADOS;
-  eye.setPetMode(modo == MODO_PET);
+const char* nomeModo() { return modo == MODO_PET ? "pet" : modo == MODO_WHEATLEY ? "wheatley" : "glados"; }
+
+void definirModo(Modo novo) {
+  emotions.despertar();
+  if (novo == modo) {
+    falar(novo == MODO_PET ? GLADOS_DIZ(G_JA_PET) : novo == MODO_WHEATLEY ? GLADOS_DIZ(G_JA_WHEATLEY) : GLADOS_DIZ(G_JA_GLADOS));
+    return;
+  }
+  modo = novo;
+  gladosTomWheatley() = modo == MODO_WHEATLEY;
+  eye.setModo(modo == MODO_PET ? EyeModo::PET : modo == MODO_WHEATLEY ? EyeModo::WHEATLEY : EyeModo::GLADOS);
   eye.setLook(0, 0);
   gimbal.look(0, 0);
   if (modo == MODO_GLADOS) {
     emotions.trigger(EmotionTrigger::ACORDAR);
     falar(GLADOS_DIZ(G_MODO_GLADOS));
+  } else if (modo == MODO_WHEATLEY) {
+    emotions.trigger(EmotionTrigger::NOVIDADE);
+    falar(GLADOS_DIZ(G_MODO_WHEATLEY));
   } else {
     falar(GLADOS_DIZ(G_MODO_PET));
   }
+}
+
+// BOOT e aceno: GLaDOS -> pet -> Wheatley -> GLaDOS.
+void trocarModo() {
+  definirModo(modo == MODO_GLADOS ? MODO_PET : modo == MODO_PET ? MODO_WHEATLEY : MODO_GLADOS);
 }
 
 // Intenções do NLU que dependem do estado do robô (olho, gimbal, memória,
@@ -364,12 +423,9 @@ static bool executarNlu(const nlu::Resultado& r) {
               " vezes. Afinidade: " + String(memory.affinity()) + ". Não se empolgue.");
       return true;
     }
-    case Tipo::MODO_PET:
-      if (modo != MODO_PET) trocarModo(); else falar(GLADOS_DIZ(G_JA_PET));
-      return true;
-    case Tipo::MODO_GLADOS:
-      if (modo != MODO_GLADOS) trocarModo(); else falar(GLADOS_DIZ(G_JA_GLADOS));
-      return true;
+    case Tipo::MODO_PET: definirModo(MODO_PET); return true;
+    case Tipo::MODO_WHEATLEY: definirModo(MODO_WHEATLEY); return true;
+    case Tipo::MODO_GLADOS: definirModo(MODO_GLADOS); return true;
     case Tipo::OLHAR: {
       static const int8_t dx[] = {-10, 10, 0, 0, 0}, dy[] = {0, 0, -8, 8, 0};
       int i = (r.a >= 0 && r.a <= 4) ? r.a : 4;
@@ -379,23 +435,12 @@ static bool executarNlu(const nlu::Resultado& r) {
     }
     case Tipo::PISCAR: eye.blinkNow(); return true;
     case Tipo::EXPRESSAO: {
-      String e = r.texto;
-      if (e == "brava") emotions.setEmotion(Emotion::BRAVA);
-      else if (e == "feliz") emotions.setEmotion(Emotion::FELIZ);
-      else if (e == "sonolenta") emotions.setEmotion(Emotion::SONOLENTA);
-      else if (e == "surpresa") emotions.setEmotion(Emotion::SURPRESA);
-      else if (e == "curiosa") emotions.setEmotion(Emotion::CURIOSA);
-      else if (e == "entediada") emotions.setEmotion(Emotion::ENTEDIADA);
-      else if (e == "carinhosa") emotions.setEmotion(Emotion::CARINHOSA);
-      else emotions.setEmotion(Emotion::NEUTRA);
+      expressar(r.texto);
       eye.setExpression(emotions.eyeExpression());
       return true;
     }
     case Tipo::BRILHO: {
-      int pct = r.a >= 0 ? r.a : brilhoPct + (r.b >= 0 ? 25 : -25);
-      brilhoPct = pct < 5 ? 5 : (pct > 100 ? 100 : pct);
-      display.ssd1306_command(SSD1306_SETCONTRAST);
-      display.ssd1306_command((uint8_t)(brilhoPct * 255 / 100));
+      mudarBrilho(r.a >= 0 ? r.a : brilhoPct + (r.b >= 0 ? 25 : -25));
       falar(gladosFmt(GLADOS_DIZ(G_BRILHO), String(brilhoPct)));
       return true;
     }
@@ -406,7 +451,7 @@ static bool executarNlu(const nlu::Resultado& r) {
     case Tipo::ELOGIO: falar(GLADOS_DIZ(G_ELOGIO)); return true;
     case Tipo::INSULTO: falar(GLADOS_DIZ(G_INSULTO)); return true;
     case Tipo::AFINIDADE:
-      if (memory.affinity() > 20) { emotions.trigger(EmotionTrigger::ELOGIO); falar(GLADOS_DIZ(G_AFINIDADE_ALTA)); }
+      if (memory.affinity() > 20) { reagirElogio(); falar(GLADOS_DIZ(G_AFINIDADE_ALTA)); }
       else falar(GLADOS_DIZ(G_AFINIDADE_BAIXA));
       return true;
     case Tipo::COMO_ESTA: falar(gladosLinhaPorEmocao(emotions.name())); return true;
@@ -415,18 +460,12 @@ static bool executarNlu(const nlu::Resultado& r) {
 }
 
 bool processarControle(const String& cmdBaixa) {
+  demoRosto = -1;  // qualquer comando interrompe a demonstração
   if (processarFuncoes(cmdBaixa)) return true;
   if (cmdBaixa == "ajuda" || cmdBaixa == "help") { mostrarAjuda(); return true; }
-  if (cmdBaixa == "modo glados") {
-    if (modo != MODO_GLADOS) trocarModo();
-    else falar(GLADOS_DIZ(G_JA_GLADOS));
-    return true;
-  }
-  if (cmdBaixa == "modo pet") {
-    if (modo != MODO_PET) trocarModo();
-    else falar(GLADOS_DIZ(G_JA_PET));
-    return true;
-  }
+  if (cmdBaixa == "modo glados") { definirModo(MODO_GLADOS); return true; }
+  if (cmdBaixa == "modo pet") { definirModo(MODO_PET); return true; }
+  if (cmdBaixa == "modo wheatley") { definirModo(MODO_WHEATLEY); return true; }
   if (cmdBaixa == "emocao") {
     falar(String("No momento, estou ") + emotions.name() +
           ". Afinidade: " + String(memory.affinity()) +
@@ -455,18 +494,35 @@ bool processarControle(const String& cmdBaixa) {
     else mostrarIcone(nome.c_str(), texto);
     return true;
   }
+  if (cmdBaixa == "demo rostos") { demoRosto = 1; demoEm = millis(); return true; }
+  if (cmdBaixa == "soneca") { emotions.dormir(); return true; }
   if (cmdBaixa == "piscar") { eye.blinkNow(); return true; }
   if (cmdBaixa == "falar") { falarAleatoria(); return true; }
   if (cmdBaixa.startsWith("falar ")) { responder(cmdBaixa.substring(6)); return true; }
+  int fx, fy;
+  if (sscanf(cmdBaixa.c_str(), "sensor %d %d", &fx, &fy) == 2) { gestoFingir(fx, fy); return true; }  // sensor 20 1856 = 20 graus à direita, no meio
+  if (cmdBaixa == "sensor") {  // diagnóstico: até onde o sensor de gestos enxerga
+    Vulto v;
+    if (gestoVulto(v)) {
+      int lx, ly;
+      eye.getCabeca(lx, ly);
+      Serial.printf("sensor x=%d y=%d tamanho=%d brilho=%d seguindo=%d olhar=%d,%d cabeca=%.1f\n", v.x, v.y, v.tamanho, v.brilho, seguidor.seguindo(), lx, ly, gimbal.aDireita());
+    }
+    else Serial.println(F("sensor nao respondeu"));
+    return true;
+  }
+  if (cmdBaixa.startsWith("gesto ")) {
+    const String nome = cmdBaixa.substring(6);
+    for (const auto& n : kNomesGesto) if (nome == n.nome) {
+      if (n.g == GimbalGesture::BOCEJO) eye.bocejar();
+      gimbal.gesture(n.g);
+      return true;
+    }
+    return false;
+  }
   if (cmdBaixa.startsWith("expressao ")) {
-    String e = cmdBaixa.substring(10);
-    if (e == "brava") emotions.setEmotion(Emotion::BRAVA);
-    else if (e == "feliz") emotions.setEmotion(Emotion::FELIZ);
-    else if (e == "sono") emotions.setEmotion(Emotion::SONOLENTA);
-    else if (e == "surpresa") emotions.setEmotion(Emotion::SURPRESA);
-    else if (e == "curiosa") emotions.setEmotion(Emotion::CURIOSA);
-    else if (e == "entediada") emotions.setEmotion(Emotion::ENTEDIADA);
-    else emotions.setEmotion(Emotion::NEUTRA);
+    String e = cmdBaixa.substring(10); e.trim();
+    expressar(e);
     eye.setExpression(emotions.eyeExpression());
     return true;
   }
@@ -481,10 +537,14 @@ void comandosTick() {
     if (clima.ok) dizerClima(clima);
     else falar(GLADOS_DIZ(G_CLIMA_ERRO));
   }
+  demoTick(millis());
   if (Serial.available()) {
     String linha = Serial.readStringUntil('\n');
     linha.trim();
-    if (linha.length() > 0) {
+    if (linha.startsWith("painel ")) {  // app no PC, pelo cabo
+      painelReceber(linha.c_str() + 7, PainelVia::USB);
+    } else if (linha.length() > 0) {
+      emotions.despertar();  // o app consulta a toda hora por "painel": aquilo não é gente
       String baixa = linha;
       baixa.toLowerCase();
       // Wake word no Serial: "ei glados, ..." — acorda e responde o resto.

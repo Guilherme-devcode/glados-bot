@@ -27,7 +27,14 @@ enum class EyeExpression {
   FELIZ,
   CURIOSA,
   ENTEDIADA,
-  CARINHOSA
+  CARINHOSA,
+  TRISTE,
+  DESCONFIADA,
+  APAIXONADA,
+  TONTA,
+  ASSUSTADA,
+  CONVENCIDA,
+  DORMINDO  // soneca: olho fechado e "Z" subindo; sem piscada nem olhar vago
 };
 
 // O que ela está fazendo agora. Não mexe no humor: soma um gesto a ele.
@@ -35,6 +42,11 @@ enum class EyeExpression {
 //   PENSANDO: o anel vira um arco que gira; pupila um pouco menor.
 //   FALANDO:  a pupila (ou a boca, no modo pet) pulsa com o nível da fala.
 enum class EyeActivity { NENHUMA, OUVINDO, PENSANDO, FALANDO };
+
+// Que rosto aparece. A troca acontece com o olho fechado.
+//   GLADOS:   um olho com anel.   PET: dois olhinhos e boca.
+//   WHEATLEY: um olho entre duas placas de metal que se inclinam e abrem com a fala.
+enum class EyeModo { GLADOS, PET, WHEATLEY };
 
 class GladosEye {
  public:
@@ -45,8 +57,13 @@ class GladosEye {
   // vago, e redesenha a ~30 quadros por segundo quando algo muda.
   void tick(unsigned long now);
   void blinkNow();  // não bloqueia
+  /** Preso a algo perto: aponta para lá e o olhar não passeia pelos próximos `ms`. */
+  void fitar(int x, int y, unsigned ms);
   void setLook(int x, int y);  // x: -10..10, y: -8..8 (alvo; o olho desliza até lá)
   void getLook(int& x, int& y) const;
+  // Para onde a cabeça aponta. Só difere do olhar no modo Wheatley: o olho corre
+  // para todo lado, e o pescoço acompanha uma vez em cada três (poupa os servos).
+  void getCabeca(int& x, int& y) const { x = cabX_; y = cabY_; }
   void setExpression(EyeExpression e);  // morph suave + piscada curta de transição
   EyeExpression expression() const { return expression_; }
   // Atividade de fundo. Vale até a próxima chamada.
@@ -63,7 +80,13 @@ class GladosEye {
   // usa o pulso sintético. Depois do primeiro som, 0 é uma pausa de verdade
   // e a pupila descansa.
   void setAudioLevel(float nivel);
+  // Anel de foco: quanto falta, 1..0; negativo (ou NaN) desliga. Arco fino no
+  // vão entre o anel e a íris; no modo pet, uma linha na base da tela. Os
+  // arcos de OUVINDO e PENSANDO têm prioridade.
+  void setProgresso(float fracao);
+  void setModo(EyeModo m);
   void setPetMode(bool pet);  // dois olhinhos; a troca é mascarada por uma piscada
+  bool wheatley() const { return wheatley_; }
   bool petMode() const { return petMode_; }
 
   // Ícones no lugar do olho (agenda, troféu, PR...). Veja data/icons.txt.
@@ -72,11 +95,20 @@ class GladosEye {
   // entra numa fila de até 4. false se o nome não existir ou a fila encheu.
   bool showIcon(const char* nome, const char* texto = nullptr, unsigned ms = 0);
   bool iconActive() const { return icon_ >= 0 || pendingIcon_ >= 0; }
+  // Pensa no que ouviu: olha para um canto alto e estreita o olho por `ms`. 0 desfaz.
+  void refletir(unsigned ms);
+  // Alguém falou: olha para a frente e fica atenta por `ms`.
+  void atender(unsigned ms);
+  void bocejar();  // fecha devagar, segura e reabre pesado
+  // Dormindo, um balão com um ícone e uma palavra. false se ela está acordada.
+  bool sonhar(const char* nome, const char* texto, unsigned ms = 9000);
   void clearIcons();  // limpa fila e devolve o olho
 
  private:
   // BRL, e não BR: o SDK do ESP32-S3 define a macro BR (registrador Xtensa).
-  enum { LT, LB, AN, BRL, PU, GL, RS, LX, LY, NPARAM };
+  enum { LT, LB, AN, BRL, PU, GL, RS, LX, LY, TR, BO, RO, NPARAM };
+  // Forma da pupila. Só troca com o olho fechado, como o modo pet.
+  enum Forma { CIRCULO, CORACAO, ESPIRAL };
   struct Blink {
     bool active = false;
     unsigned long t0 = 0;
@@ -87,6 +119,8 @@ class GladosEye {
 
   Adafruit_SSD1306* display_;
   float p_[NPARAM], v_[NPARAM], t_[NPARAM];
+  int cabX_ = 0, cabY_ = 0;        // olhar que a cabeça segue
+  float rola_ = 0;                 // Wheatley: inclinação das placas, -1..1
   int lookX_ = 0, lookY_ = 0;      // olhar pedido (alvo)
   float jitX_ = 0, jitY_ = 0;      // microssacadas
   float blink_ = 0;                // 0 aberto .. 1 fechado
@@ -98,17 +132,28 @@ class GladosEye {
   enum { OUV, PEN, FAL, AUD, NATIV };
   float a_[NATIV] = {0, 0, 0, 0}, av_[NATIV] = {0, 0, 0, 0};
   float giro_ = 0;                 // cabeça do arco, em voltas (0..1)
+  float picoVoz_ = 0;                    // o mais alto do som atual: a boca abre em relação a ele
   float nivel_ = 0, nivelAlvo_ = 0;  // suavizado e pedido
   unsigned long nivelMs_ = 0, somMs_ = 0;  // última medida; último som audível
   bool nivelOk_ = false, som_ = false;
   EyeExpression expression_ = EyeExpression::NORMAL;
-  bool petMode_ = false;
-  int pendingPet_ = -1;            // -1 nada; 0/1 = modo a aplicar com o olho fechado
+  bool petMode_ = false, wheatley_ = false;
+  int pendingPet_ = -1;            // -1 nada; senão, o EyeModo a aplicar com o olho fechado
+  Forma forma_ = CIRCULO;
+  int pendingForma_ = -1;          // -1 nada; senão, a Forma a aplicar
+  int lado_ = 1;                   // DESCONFIADA: para que lado ela espia
+  int progresso_ = -1;             // anel de foco, em passos do arco; -1 desligado
   unsigned long lastMs_ = 0;
   unsigned long nextBlink_ = 0, nextWander_ = 0, nextJit_ = 0;
   bool doubleBlink_ = false;
   uint32_t lastSig_ = 0;
   bool sujo_ = true;               // força o próximo desenho
+  bool reflete_ = false;           // pensando no que ouviu
+  unsigned long refleteAte_ = 0;
+  int sonho_ = -1;                 // ícone do sonho; -1 = nenhum
+  char sonhoTexto_[12] = {0};
+  unsigned long sonhoT0_ = 0;
+  unsigned sonhoMs_ = 0;
 
   struct IconReq { int id; unsigned ms; char text[40]; };
   static const int kIconQ = 4;
@@ -131,6 +176,14 @@ class GladosEye {
   int pupila() const;              // raio final, em px
   void arco(int& cabeca, int& passos, int& grossura) const;
   void renderArco(int cx, int cy, int r);
+  int quadroExtra() const;         // animação contínua do rosto; -1 se não há
+  int progressoVisivel() const;    // passos do anel de foco; 0 se não aparece
+  void petPupila(int& qx, int& qy) const;  // desvio da pupila no olhinho
+  void renderPupila(int x, int y, int r);
+  void renderGota(int x, int y);
+  void renderZs();
+  void renderSonho();
   void render();
   void renderPet();
+  void renderWheatley();
 };

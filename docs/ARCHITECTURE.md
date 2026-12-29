@@ -23,7 +23,8 @@ microfone e uma para o alto-falante. Só trocam dados por filas ou buffers de ta
 | `config.h` | Todos os pinos e configurações. Único lugar de pinos. |
 | `eye.h/.cpp` | Desenho do olho no SSD1306 128x64, piscada, olhar, expressões. |
 | `emotions.h/.cpp` | Humor: valência/excitação, gatilhos, decaimento no tempo. |
-| `gimbal.h/.cpp` | Servos pan/tilt, movimento suave, centro ao ligar. |
+| `gimbal.h/.cpp`, `gimbal_logic.h` | Servos pan/tilt. A lógica pura soma olhar, postura, gesto e fala, com mola e limite de velocidade; também detecta o barulho súbito. |
+| `tela_codec.h` | Comprime o quadro do OLED (diferença para o anterior) para o app. |
 | `personality.h` | Escolhe as frases originais em pt-BR (`personality_data.h`, gerado). |
 | `nlu.h/.cpp` | Frase livre em português -> intenção com parâmetros, sem rede. |
 | `offline_assistant.h/.cpp` | Intenções locais, timer, lembretes, cálculo. |

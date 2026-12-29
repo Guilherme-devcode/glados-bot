@@ -7,6 +7,7 @@
 #include "config.h"
 #include "mbedtls/md.h"
 #include "notify_proto.h"
+#include "portal.h"
 #include "rede.h"
 
 // Não usa o WebServer do core: ele espera o corpo dentro do loop() e reserva a
@@ -74,6 +75,10 @@ bool Notifier::takeMeeting(int& minutos) {
 void Notifier::tick(unsigned long now) {
   redeAlimentar();
   if (redeRelogioUtc() > 0) guarda.iniciar(redeRelogioUtc());
+  if (portalAberto()) {  // o portal precisa da porta 80
+    if (ouvindo) { cliente.stop(); atendendo = false; servidor.end(); ouvindo = false; }
+    return;
+  }
   if (!redeConectada()) return;
 
   if (ouvindo) {

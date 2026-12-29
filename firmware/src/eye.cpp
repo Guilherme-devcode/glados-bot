@@ -11,22 +11,33 @@ const int kFrameMs = 33;  // ~30 quadros por segundo
 // Alvos por expressão (na ordem do enum EyeExpression).
 // lt/lb = pálpebra de cima/baixo (0..1), an = raiva, br = sobrancelha,
 // pu = pupila (px), gl = brilho extra, rs = escala do olho,
-// bx/by = desvio de olhar causado pelo humor.
-struct Alvo { float lt, lb, an, br, pu, gl, rs, bx, by; };
+// bx/by = desvio de olhar causado pelo humor, tr = tristeza (a pálpebra cai nas
+// pontas), bo = boca do modo pet (1 sorriso, 0 reta, negativo para baixo).
+struct Alvo { float lt, lb, an, br, pu, gl, rs, bx, by, tr, bo; };
 const Alvo kExpr[] = {
-    /* NORMAL    */ {0.00f, 0.00f, 0, 0, 7.0f, 0, 1.00f, 0, 0},
-    /* BRAVA     */ {0.10f, 0.00f, 1, 0, 5.0f, 0, 1.00f, 0, -2},
-    /* SONO      */ {0.50f, 0.10f, 0, 0, 6.0f, 0, 1.00f, 0, 4},
-    /* SURPRESA  */ {0.00f, 0.00f, 0, 0, 4.5f, 0, 1.08f, 0, 0},
-    /* FELIZ     */ {0.06f, 0.55f, 0, 0, 9.0f, 0, 1.00f, 0, 0},
-    /* CURIOSA   */ {0.04f, 0.00f, 0, 1, 9.0f, 0, 1.00f, -4, -1},
-    /* ENTEDIADA */ {0.40f, 0.00f, 0, 0, 6.5f, 0, 1.00f, 4, 3},
-    /* CARINHOSA */ {0.05f, 0.38f, 0, 0, 10.0f, 1, 1.00f, 0, 0},
+    /* NORMAL    */ {0.00f, 0.00f, 0, 0, 7.0f, 0, 1.00f, 0, 0, 0, 1.0f},
+    /* BRAVA     */ {0.10f, 0.00f, 1, 0, 5.0f, 0, 1.00f, 0, -2, 0, -0.8f},
+    /* SONO      */ {0.50f, 0.10f, 0, 0, 6.0f, 0, 1.00f, 0, 4, 0, 0.3f},
+    /* SURPRESA  */ {0.00f, 0.00f, 0, 0, 4.5f, 0, 1.08f, 0, 0, 0, 0.3f},
+    /* FELIZ     */ {0.06f, 0.55f, 0, 0, 9.0f, 0, 1.00f, 0, 0, 0, 1.3f},
+    /* CURIOSA   */ {0.04f, 0.00f, 0, 1, 9.0f, 0, 1.00f, -4, -1, 0, 0.6f},
+    /* ENTEDIADA */ {0.40f, 0.00f, 0, 0, 6.5f, 0, 1.00f, 4, 3, 0, 0},
+    /* CARINHOSA */ {0.05f, 0.38f, 0, 0, 10.0f, 1, 1.00f, 0, 0, 0, 1.2f},
+    // Nos novos, evite pálpebra ou pupila que assente em meio pixel (0,55 * 30 = 16,5;
+    // no pet, a pupila é 4 + (pu - 7) / 2):
+    // com o rosto animado, o arredondamento faria a linha tremer.
+    /* TRISTE    */ {0.42f, 0.00f, 0, 0, 8.2f, 1, 1.00f, 0, 4, 1, -1.0f},
+    /* DESCONFIADA */ {0.56f, 0.46f, 0, 0, 5.6f, 0, 1.00f, 6, 0, 0, -0.3f},
+    /* APAIXONADA */ {0.00f, 0.30f, 0, 0, 12.0f, 0, 1.04f, 0, 0, 0, 1.2f},
+    /* TONTA     */ {0.16f, 0.00f, 0, 0, 14.0f, 0, 1.00f, 0, 0, 0, -0.2f},
+    /* ASSUSTADA */ {0.00f, 0.00f, 0, 0, 3.0f, 0, 0.92f, 0, 0, 0, -0.6f},
+    /* CONVENCIDA */ {0.30f, 0.30f, 0.35f, 0, 8.2f, 0, 1.00f, 5, -2, 0, 0.8f},
+    /* DORMINDO  */ {1.00f, 1.00f, 0, 0, 6.0f, 0, 1.00f, 0, 4, 0, 0.3f},
 };
 
-// Rigidez (k) e amortecimento (zeta) de cada parâmetro: LT LB AN BRL PU GL RS LX LY.
-const float kK[] = {220, 220, 200, 260, 260, 200, 220, 170, 170};
-const float kZ[] = {0.8f, 0.8f, 0.8f, 0.7f, 0.75f, 0.9f, 0.55f, 0.85f, 0.85f};
+// Rigidez (k) e amortecimento (zeta) de cada parâmetro: LT LB AN BRL PU GL RS LX LY TR BO RO.
+const float kK[] = {220, 220, 200, 260, 260, 200, 220, 170, 170, 200, 220, 220};
+const float kZ[] = {0.8f, 0.8f, 0.8f, 0.7f, 0.75f, 0.9f, 0.55f, 0.85f, 0.85f, 0.8f, 0.8f, 0.65f};
 
 // Atividades (ouvindo, pensando, falando). Mola sem quique, a mesma da fala.
 const float kAtivK = 120.0f, kAtivC = 22.0f;
@@ -39,6 +50,16 @@ const int kArcoPen = 65;                           // tamanho do arco pensando (
 const float kAtaque = 0.035f, kSoltura = 0.14f;    // suavização do nível, s
 const float kSomMin = 0.02f;                       // abaixo disso é silêncio
 const int kNivelVenceMs = 300, kSomVenceMs = 1500;
+
+// Animações contínuas dos rostos. O ritmo é baixo de propósito: cada quadro
+// ocupa o I2C por mais de 20 ms, e o loop espera.
+const int kExtraMs = 100;    // passo da espiral, da lágrima, do suor e do tremor
+const int kSonoMs = 250;     // passo dos "Z" da soneca
+const int kEspiaMs = 1200;   // DESCONFIADA troca de lado
+const int kGotaN = 16, kGotaCai = 12;  // ciclo da gota e quantos passos ela aparece
+const int kSonoN = 12;       // passos de um "Z" até sumir
+const float kRefLT = 0.24f, kRefLB = 0.18f;  // pálpebras de quem está pensando
+const int kSonhoCx = 108, kSonhoCy = 18, kSonhoR = 17;  // balão do sonho
 
 // Diferença com sinal: `agora` pode estar atrasado em relação a um millis()
 // lido depois dele no mesmo loop (falar() anima o olho por mais de 1 s).
@@ -78,14 +99,71 @@ void GladosEye::applyTargets() {
   const Alvo& e = kExpr[(int)expression_];
   t_[LT] = e.lt; t_[LB] = e.lb; t_[AN] = e.an; t_[BRL] = e.br;
   t_[PU] = e.pu; t_[GL] = e.gl; t_[RS] = e.rs;
-  t_[LX] = clampf((float)lookX_, -10, 10) + e.bx + jitX_;
+  t_[TR] = e.tr; t_[BO] = e.bo;
+  // Placas do Wheatley: tortas ao acaso, mais ainda quando ele estranha algo.
+  t_[RO] = !wheatley_ || expression_ == EyeExpression::DORMINDO ? 0.0f
+           : expression_ == EyeExpression::CURIOSA     ? 0.9f
+           : expression_ == EyeExpression::DESCONFIADA ? 0.6f * lado_
+                                                       : rola_;
+  if (expression_ == EyeExpression::DORMINDO) {  // olho fechado não passeia
+    t_[LX] = e.bx; t_[LY] = e.by;
+    return;
+  }
+  const float bx = expression_ == EyeExpression::DESCONFIADA ? e.bx * lado_ : e.bx;
+  t_[LX] = clampf((float)lookX_, -10, 10) + bx + jitX_;
   t_[LY] = clampf((float)lookY_, -8, 8) + e.by + jitY_;
+  if (reflete_) {
+    if (t_[LT] < kRefLT) t_[LT] = kRefLT;
+    if (t_[LB] < kRefLB) t_[LB] = kRefLB;
+  }
 }
 
 void GladosEye::setLook(int x, int y) {
   lookX_ = constrain(x, -10, 10);
   lookY_ = constrain(y, -8, 8);
+  cabX_ = lookX_; cabY_ = lookY_;
   applyTargets();
+}
+
+void GladosEye::fitar(int x, int y, unsigned ms) {
+  if (expression_ == EyeExpression::DORMINDO) return;
+  reflete_ = false;
+  nextWander_ = millis() + ms;
+  x = constrain(x, -10, 10); y = constrain(y, -8, 8);
+  if (x != lookX_ || y != lookY_) setLook(x, y);
+  else { cabX_ = x; cabY_ = y; }
+}
+
+void GladosEye::refletir(unsigned ms) {
+  const unsigned long agora = millis();
+  if (!ms) {
+    if (reflete_) { reflete_ = false; applyTargets(); }
+    return;
+  }
+  if (expression_ == EyeExpression::DORMINDO) return;
+  reflete_ = true; refleteAte_ = agora + ms;
+  nextWander_ = refleteAte_;
+  setLook((random(2) ? 1 : -1) * (int)random(6, 10), -(int)random(4, 7));
+}
+
+void GladosEye::atender(unsigned ms) {
+  if (expression_ == EyeExpression::DORMINDO) return;
+  reflete_ = false;
+  nextWander_ = millis() + ms;
+  setLook(0, -1);
+  if (!bl_.active) startBlink(0.8f, 70, 15, 130, millis());
+}
+
+void GladosEye::bocejar() {
+  if (expression_ != EyeExpression::DORMINDO && !iconActive()) startBlink(1.0f, 900, 1100, 1000, millis());
+}
+
+bool GladosEye::sonhar(const char* nome, const char* texto, unsigned ms) {
+  const int id = icons::find(nome);
+  if (id < 0 || expression_ != EyeExpression::DORMINDO) return false;
+  sonho_ = id; sonhoT0_ = lastMs_; sonhoMs_ = ms;
+  icons::sanitize(texto ? texto : "", sonhoTexto_, (int)sizeof sonhoTexto_);
+  return true;
 }
 
 void GladosEye::getLook(int& x, int& y) const { x = lookX_; y = lookY_; }
@@ -94,8 +172,13 @@ void GladosEye::setExpression(EyeExpression e) {
   if (e == expression_) return;
   expression_ = e;
   applyTargets();
-  // Piscada curta e rasa: esconde o ponto mais "feio" do morph.
-  startBlink(0.7f, 100, 10, 200, millis());
+  const Forma f = e == EyeExpression::APAIXONADA ? CORACAO
+                  : e == EyeExpression::TONTA    ? ESPIRAL
+                                                 : CIRCULO;
+  pendingForma_ = f == forma_ ? -1 : f;  // no meio de outra troca, vale a última
+  // Piscada curta e rasa: esconde o ponto mais "feio" do morph. Se a pupila muda
+  // de forma, startBlink() fecha o olho todo.
+  startBlink(0.7f, 100, pendingForma_ >= 0 ? 40 : 10, 200, millis());
 }
 
 // Fala nova: esquece o som anterior e, se a pupila já parou, zera a fase
@@ -129,10 +212,17 @@ void GladosEye::setAudioLevel(float nivel) {
   if (nivelAlvo_ > kSomMin) { som_ = true; somMs_ = agora; }
 }
 
-void GladosEye::setPetMode(bool pet) {
-  if (pet == petMode_ && pendingPet_ < 0) return;
-  if (pendingPet_ == (pet ? 1 : 0)) return;
-  pendingPet_ = pet ? 1 : 0;
+void GladosEye::setProgresso(float fracao) {
+  progresso_ = fracao >= 0.0f ? rnd(clampf(fracao, 0, 1) * kArcoN) : -1;
+}
+
+void GladosEye::setPetMode(bool pet) { setModo(pet ? EyeModo::PET : EyeModo::GLADOS); }
+
+void GladosEye::setModo(EyeModo m) {
+  const EyeModo agora = petMode_ ? EyeModo::PET : wheatley_ ? EyeModo::WHEATLEY : EyeModo::GLADOS;
+  if (m == agora && pendingPet_ < 0) return;
+  if (pendingPet_ == (int)m) return;
+  pendingPet_ = (int)m;
   startBlink(1.0f, 110, 70, 200, millis());
 }
 
@@ -184,8 +274,8 @@ void GladosEye::clearIcons() {
 
 void GladosEye::startBlink(float peak, unsigned short close, unsigned short hold,
                            unsigned short open, unsigned long now) {
-  // Troca pendente (ícone, modo pet) só acontece com o olho bem fechado.
-  if (pendingPet_ >= 0 || pendingIcon_ >= 0) peak = 1.0f;
+  // Troca pendente (ícone, modo pet, pupila) só acontece com o olho bem fechado.
+  if (pendingPet_ >= 0 || pendingIcon_ >= 0 || pendingForma_ >= 0) peak = 1.0f;
   bl_.active = true; bl_.t0 = now; bl_.from = blink_; bl_.peak = peak;
   bl_.close = close; bl_.hold = hold; bl_.open = open;
 }
@@ -214,6 +304,27 @@ void GladosEye::arco(int& cabeca, int& passos, int& grossura) const {
   cabeca = passos ? rnd(giro_ * kArcoN) % kArcoN : 0;
 }
 
+// Passo da animação contínua do rosto, na resolução em que é desenhada. Entra na
+// assinatura de draw(): rosto sem animação não redesenha nada.
+int GladosEye::quadroExtra() const {
+  const int passo = (int)(lastMs_ / kExtraMs % 80);  // 80: múltiplo de todos os ciclos
+  if (sonho_ >= 0) return (int)((lastMs_ - sonhoT0_) / kExtraMs);  // só dormindo
+  if (expression_ == EyeExpression::DORMINDO) return (int)(lastMs_ / kSonoMs % kSonoN);
+  if (forma_ == ESPIRAL) return passo % 10;
+  if (expression_ == EyeExpression::ASSUSTADA) return passo % kGotaN;
+  if (expression_ == EyeExpression::TRISTE && p_[TR] > 0.6f) {
+    const int g = passo % kGotaN;
+    return g < kGotaCai ? g : kGotaCai;  // sem gota na tela: um quadro só
+  }
+  return -1;
+}
+
+int GladosEye::progressoVisivel() const {
+  int cabeca, passos, grossura;
+  arco(cabeca, passos, grossura);
+  return passos || progresso_ < 0 ? 0 : progresso_;
+}
+
 void GladosEye::step(float dt, unsigned long now) {
   // Piscada: desce com seno, segura, sobe com seno (abre mais devagar).
   if (bl_.active) {
@@ -222,7 +333,13 @@ void GladosEye::step(float dt, unsigned long now) {
     // Fechou: aplica as trocas pendentes. Vale mesmo se nenhum quadro cair
     // dentro do "hold", que é mais curto que um quadro nas piscadas de humor.
     if (e >= bl_.close) {
-      if (pendingPet_ >= 0) { petMode_ = pendingPet_ == 1; pendingPet_ = -1; }
+      if (pendingPet_ >= 0) {
+        petMode_ = pendingPet_ == (int)EyeModo::PET;
+        wheatley_ = pendingPet_ == (int)EyeModo::WHEATLEY;
+        pendingPet_ = -1;
+        applyTargets();
+      }
+      if (pendingForma_ >= 0) { forma_ = (Forma)pendingForma_; pendingForma_ = -1; }
       if (pendingIcon_ >= 0) { icon_ = pendingIcon_; pendingIcon_ = -1; iconT0_ = now; }
     }
     if (e < bl_.close) {
@@ -272,25 +389,40 @@ void GladosEye::step(float dt, unsigned long now) {
 
 void GladosEye::tick(unsigned long now) {
   // Comportamento automático: piscada (às vezes dupla), olhar vago, microssacadas.
-  if (venceu(now, nextBlink_) && !bl_.active && !iconActive()) {
+  if (venceu(now, nextBlink_) && !bl_.active && !iconActive() &&
+      expression_ != EyeExpression::DORMINDO) {
     blinkNow();
     if (doubleBlink_) { doubleBlink_ = false; nextBlink_ = now + random(2000, 5000); }
-    else if (random(100) < 15) { doubleBlink_ = true; nextBlink_ = now + 260; }
-    else nextBlink_ = now + random(2000, 5000);
+    else if (random(100) < (wheatley_ ? 40 : 15)) { doubleBlink_ = true; nextBlink_ = now + 260; }
+    else nextBlink_ = now + (wheatley_ ? random(1200, 3200) : random(2000, 5000));
   }
   if (venceu(now, nextWander_)) {
     // Ouvindo, ela presta atenção: o olhar quase não passeia.
     const bool ouvindo = activity() == EyeActivity::OUVINDO;
-    lookX_ = ouvindo ? random(-2, 3) : random(-10, 11);
-    lookY_ = ouvindo ? random(-1, 2) : random(-6, 7);
+    // Pensando, ela procura a resposta nos cantos de cima.
+    const bool pensando = activity() == EyeActivity::PENSANDO;
+    lookX_ = ouvindo ? random(-2, 3) : pensando ? (random(2) ? 1 : -1) * random(4, 10) : random(-10, 11);
+    lookY_ = ouvindo ? random(-1, 2) : pensando ? -random(2, 8) : random(-6, 7);
     nextWander_ = now + random(1800, 5000);
+    if (wheatley_) {  // inquieto: olha rápido para todo lado e entorta as placas
+      if (!ouvindo) nextWander_ = now + random(450, 1900);
+      rola_ = (random(201) - 100) / 100.0f;
+    }
+    if (!wheatley_ || random(3) == 0) { cabX_ = lookX_; cabY_ = lookY_; }
     applyTargets();
   }
+  if (reflete_ && desde(now, refleteAte_) > 0) { reflete_ = false; applyTargets(); }
+  if (sonho_ >= 0 && (expression_ != EyeExpression::DORMINDO || desde(now, sonhoT0_) > (int32_t)sonhoMs_)) { sonho_ = -1; sujo_ = true; }
   if (venceu(now, nextJit_)) {
     jitX_ = (random(3) - 1) * 0.7f;
     jitY_ = (random(3) - 1) * 0.5f;
     nextJit_ = now + random(300, 1000);
     applyTargets();
+  }
+
+  if (expression_ == EyeExpression::DESCONFIADA) {
+    const int lado = now / kEspiaMs % 2 ? -1 : 1;
+    if (lado != lado_) { lado_ = lado; applyTargets(); }
   }
 
   if (desde(now, lastMs_) < kFrameMs) return;
@@ -313,29 +445,39 @@ void GladosEye::draw() {
   }
   // A assinatura junta só o que muda pixel, na precisão em que é desenhado:
   // um nível de som que treme menos de 1 px não redesenha nada.
-  uint32_t sig = petMode_ ? 1 : 0;
+  uint32_t sig = petMode_ ? 1 : wheatley_ ? 2 : 0;
   auto junta = [&sig](int v) { sig = sig * 31 + (uint32_t)v; };
   int cabeca, passos, grossura;
   arco(cabeca, passos, grossura);
   junta(rnd(blink_ * 240.0f));
   junta(cabeca * 1024 + passos * 4 + grossura);
+  junta(forma_); junta(quadroExtra()); junta(progressoVisivel());
+  junta(rnd(p_[AN] * 960.0f)); junta(rnd(p_[TR] * 960.0f));
+  junta(rnd(p_[LT] * 960.0f)); junta(rnd(p_[LB] * 960.0f));
   if (petMode_) {
-    junta(rnd(p_[LX] * 20.0f)); junta(rnd(p_[LY] * 20.0f));
+    // O olhar entra já em pixels: a mola andando menos de 1 px não redesenha.
+    int qx, qy;
+    petPupila(qx, qy);
+    junta(rnd(p_[LX] * 0.4f)); junta(rnd(p_[LY] * 0.4f)); junta(qx); junta(qy);
+    junta(rnd((p_[PU] - 7.0f) * 0.5f)); junta(rnd(10.0f * p_[RS])); junta(rnd(p_[BO] * 50.0f));
+    junta(p_[BRL] > 0.25f);
     junta(rnd(pulsoFala() * 4.0f));
-    junta(rnd(a_[OUV] * (1.0f + 2.0f * nivel_) * 8.0f));
-    junta(rnd(a_[PEN] * 40.0f));
+    junta(rnd(a_[OUV] * (1.0f + 2.0f * nivel_))); junta(rnd((a_[OUV] + a_[PEN]) * 8.0f));
   } else {
     junta(rnd(p_[LX])); junta(rnd(p_[LY]));
     junta(rnd(28.0f * p_[RS])); junta(rnd(19.0f * p_[RS]));
     junta(pupila()); junta(p_[GL] > 0.5f);
-    junta(rnd(p_[BRL] * 40.0f)); junta(rnd(p_[AN] * 960.0f));
-    junta(rnd(p_[LT] * 960.0f)); junta(rnd(p_[LB] * 960.0f));
+    junta(rnd(p_[BRL] * 40.0f));
+    if (wheatley_) {
+      junta(rnd(clampf(p_[RO], -1.3f, 1.3f) * 60.0f)); junta(rnd(p_[LX] * 0.35f)); junta(rnd(p_[LY] * 0.7f)); junta(rnd(p_[LY] * 0.25f)); junta(rnd(22.0f * p_[RS]));
+      junta(rnd(pulsoFala() * 2.0f)); junta(rnd(p_[PU] * 40.0f)); junta(rnd(a_[PEN] * 40.0f));
+    }
   }
   if (!sujo_ && sig == lastSig_) return;
   lastSig_ = sig;
   sujo_ = false;
   display_->clearDisplay();
-  if (petMode_) renderPet(); else render();
+  if (petMode_) renderPet(); else if (wheatley_) renderWheatley(); else render();
   display_->display();
 }
 
@@ -349,6 +491,11 @@ void GladosEye::renderIcon() {
   bool lab = cur_.text[0] != 0;
   float s = (lab ? 0.7f : 1.0f) * in * out;
   float cx = lab ? 27.0f : 64.0f;
+  // A boca segue o som. Se ele sai pelo PC, o robô não o ouve: abre e fecha sozinha por uns segundos.
+  const float sozinha = t > 0.5f && t < 3.5f ? fabsf(sinf((t - 0.5f) * 6.0f)) : 0.0f;
+  if (t < 0.05f) picoVoz_ = 0;
+  if (nivel_ > picoVoz_) picoVoz_ = nivel_;
+  icons::setVoz(isSpeaking() && picoVoz_ > 0.05f ? clampf((nivel_ / picoVoz_ - 0.52f) / 0.38f, 0.0f, 1.0f) : sozinha);
   if (s > 0.02f) icons::draw(display_, icon_, t, cx, 32.0f, s);
   if (lab && out > 0.99f) {
     int n = (int)floorf((t - 0.35f) * 16.0f);
@@ -372,9 +519,78 @@ void GladosEye::renderArco(int cx, int cy, int r) {
   }
 }
 
+// Pupila preta: círculo com brilho, coração ou espiral girando.
+void GladosEye::renderPupila(int x, int y, int r) {
+  const uint16_t W = SSD1306_WHITE, B = SSD1306_BLACK;
+  if (forma_ == CORACAO) {
+    // Dois arcos em cima e um bico embaixo, coluna por coluna.
+    const float m = r / 2.0f;
+    for (int dx = -r; dx <= r; dx++) {
+      const float a = fabsf((float)dx), c = m * m - (a - m) * (a - m);
+      const int topo = rnd(-0.3f * r - (c > 0 ? sqrtf(c) : 0.0f));
+      const int base = rnd(0.95f * r - 1.16f * a);
+      if (base >= topo) display_->drawFastVLine(x + dx, y + topo, base - topo + 1, B);
+    }
+    if (r > 9) display_->fillCircle(x - rnd(m), y - rnd(0.4f * r), 2, W);  // no pet, só sujaria
+    return;
+  }
+  if (forma_ == ESPIRAL) {
+    const int n = r * 14;  // passos menores que 1 px na borda
+    const float voltas = r > 9 ? 2.5f : 1.75f;
+    const float giro = quadroExtra() * 0.1f;
+    for (int i = 0; i <= n; i++) {
+      const float q = (float)i / n, ang = (q * voltas - giro) * 2.0f * 3.14159265f;
+      const int px = x + rnd(r * q * cosf(ang)), py = y + rnd(r * q * sinf(ang));
+      display_->drawPixel(px, py, B);
+      if (r > 9) { display_->drawPixel(px + 1, py, B); display_->drawPixel(px, py + 1, B); }
+    }
+    return;
+  }
+  display_->fillCircle(x, y, r, B);
+}
+
+// Gota de 3x5 com a ponta em (x, y): lágrima e suor.
+void GladosEye::renderGota(int x, int y) {
+  display_->drawFastVLine(x, y, 5, SSD1306_WHITE);
+  display_->drawFastVLine(x - 1, y + 2, 2, SSD1306_WHITE);
+  display_->drawFastVLine(x + 1, y + 2, 2, SSD1306_WHITE);
+}
+
+// Dois "Z" subindo na margem direita, maiores conforme sobem.
+// O sonho: duas bolhas subindo do olho, o balão com a cena e a palavra embaixo.
+void GladosEye::renderSonho() {
+  const uint16_t W = SSD1306_WHITE, B = SSD1306_BLACK;
+  const float t = (lastMs_ - sonhoT0_) / 1000.0f, fim = sonhoMs_ / 1000.0f;
+  // Cresce em 0,6 s e encolhe no fim; o balão respira 1 px.
+  const float u = clampf(t / 0.6f, 0, 1) * clampf((fim - t) / 0.5f, 0, 1);
+  display_->fillCircle(80, 44, 1, W);
+  if (u > 0.25f) display_->drawCircle(87, 37, 2, W);
+  const int r = rnd(kSonhoR * u + sinf(t * 1.6f) * 0.6f * u);
+  if (r < 4) return;
+  display_->fillCircle(kSonhoCx, kSonhoCy, r, B);
+  display_->drawCircle(kSonhoCx, kSonhoCy, r, W);
+  if (u > 0.9f) {
+    icons::draw(display_, sonho_, t, kSonhoCx, kSonhoCy, 0.42f);
+    const int n = (int)((t - 0.8f) * 8.0f);
+    if (n > 0 && sonhoTexto_[0]) icons::drawLabel(display_, sonhoTexto_, n, 88, 127, 46);
+  }
+}
+
+void GladosEye::renderZs() {
+  for (int i = 0; i < 2; i++) {
+    const int k = (quadroExtra() + i * kSonoN / 2) % kSonoN;
+    const int lado = 4 + k / 4, x = 100 + k, y = 38 - 3 * k;
+    display_->drawFastHLine(x, y, lado + 1, SSD1306_WHITE);
+    display_->drawFastHLine(x, y + lado, lado + 1, SSD1306_WHITE);
+    display_->drawLine(x, y + lado, x + lado, y, SSD1306_WHITE);
+  }
+}
+
 void GladosEye::render() {
   const uint16_t W = SSD1306_WHITE, B = SSD1306_BLACK;
-  const int cx = 64 + rnd(p_[LX]);
+  const int extra = quadroExtra();
+  const bool susto = expression_ == EyeExpression::ASSUSTADA;
+  const int cx = 64 + rnd(p_[LX]) + (susto ? extra % 2 : 0);  // treme 1 px
   const int cy = 32 + rnd(p_[LY]);
   const int R = rnd(28.0f * p_[RS]);
   const int RI = rnd(19.0f * p_[RS]);
@@ -383,11 +599,19 @@ void GladosEye::render() {
   display_->drawCircle(cx, cy, R, W);
   display_->drawCircle(cx, cy, R - 1, W);
   display_->fillCircle(cx, cy, RI, W);
-  display_->fillCircle(cx, cy, pr, B);
-  display_->fillCircle(cx - 3, cy - 3, p_[GL] > 0.5f ? 3 : 2, W);
-  if (p_[GL] > 0.5f) display_->fillCircle(cx + 6, cy + 5, 1, W);
+  renderPupila(cx, cy, pr);
+  if (forma_ == CIRCULO) {
+    display_->fillCircle(cx - 3, cy - 3, p_[GL] > 0.5f ? 3 : 2, W);
+    if (p_[GL] > 0.5f) display_->fillCircle(cx + 6, cy + 5, 1, W);
+  }
 
-  renderArco(cx, cy, rnd((R - 1 + RI) / 2.0f));
+  const int vao = rnd((R - 1 + RI) / 2.0f);
+  renderArco(cx, cy, vao);
+  // Anel de foco: do topo, no sentido horário, encurta conforme o tempo passa.
+  for (int i = 0, n = progressoVisivel(); i < n; i++) {
+    const float ang = i * (2.0f * 3.14159265f / kArcoN) - 3.14159265f / 2.0f;
+    display_->drawPixel(cx + rnd(vao * cosf(ang)), cy + rnd(vao * sinf(ang)), W);
+  }
 
   // Sobrancelha (curiosa): linha solta acima do anel; some ao piscar.
   if (p_[BRL] > 0.25f && blink_ < 0.25f) {
@@ -398,59 +622,183 @@ void GladosEye::render() {
   // Pálpebras: cortam o olho inteiro (anel e íris) e ganham uma borda branca.
   const float u = clampf(p_[LT] + blink_ * (1 - p_[LT]), 0, 1);
   const float l = clampf(p_[LB] + blink_ * (1 - p_[LB]), 0, 1);
-  const float an = clampf(p_[AN], 0, 1);
+  const float an = clampf(p_[AN], 0, 1), tr = clampf(p_[TR], 0, 1);
+  // Fechado pelo humor (soneca), o traço curva para baixo, como quem dorme.
+  const float sono = clampf((p_[LT] * p_[LB] - 0.8f) * 5.0f, 0, 1);
   const int R2 = R + 2;
   const float kb = 1.0f - blink_;
-  if (u > 0.01f || l > 0.01f || an > 0.01f) {
+  if (u > 0.01f || l > 0.01f || an > 0.01f || tr > 0.01f) {
     for (int dx = -R2; dx <= R2; dx++) {
       const int x = cx + dx;
       const float t = clampf((float)dx / R, -1, 1);
       const float arc = 1 - t * t;
-      float yT = cy - R2 + R2 * u + an * (14.5f + 0.28f * dx) * kb;
+      float yT = cy - R2 + R2 * u + an * (14.5f + 0.28f * dx) * kb +
+                 tr * (2.0f + 22.0f * t * t) * kb;
       float yB = cy + R2 - R2 * l - arc * p_[LB] * kb * 10.0f;
-      if (yT > yB) { yT = yB = (yT + yB) / 2; }
+      if (yT > yB) { yT = yB = (yT + yB) / 2 + sono * arc * kb * 10.0f; }
       const int iT = rnd(yT), iB = rnd(yB);
       if (iT > cy - R2) display_->drawFastVLine(x, cy - R2, iT - (cy - R2), B);
       if (iB < cy + R2) display_->drawFastVLine(x, iB + 1, cy + R2 - iB, B);
-      if ((u > 0.03f || an > 0.03f) && dx * dx + (iT - cy) * (iT - cy) <= R * R) {
+      if ((u > 0.03f || an > 0.03f || tr > 0.03f) && dx * dx + (iT - cy) * (iT - cy) <= R * R) {
         display_->drawPixel(x, iT, W);
         if (an > 0.5f) display_->drawPixel(x, iT + 1, W);
       }
       if (l > 0.03f && dx * dx + (iB - cy) * (iB - cy) <= R * R) display_->drawPixel(x, iB, W);
     }
   }
+
+  // Fora do olho, por cima de tudo.
+  if (expression_ == EyeExpression::DORMINDO) { if (sonho_ >= 0) renderSonho(); else renderZs(); }
+  if (susto && extra < kGotaCai) renderGota(cx + R + 5, cy - 16 + extra);
+  if (expression_ == EyeExpression::TRISTE && extra >= 0 && extra < kGotaCai)
+    renderGota(cx + R - 2, cy + 13 + extra);
 }
 
-void GladosEye::renderPet() {
+// Wheatley: um globo com íris de lâminas entre duas placas de metal. As placas são as
+// pálpebras: nunca somem, entortam juntas (RO) e batem com a fala. O casco em volta
+// anda menos que o olho, o que dá a impressão de esfera.
+void GladosEye::renderWheatley() {
   const uint16_t W = SSD1306_WHITE, B = SSD1306_BLACK;
-  const int ox = rnd(p_[LX] * 0.4f), oy = rnd(p_[LY] * 0.4f);
-  // Pensando, os olhinhos dão voltas; ouvindo, as pupilas crescem com o som.
+  const float grau = 3.14159265f / 180.0f;
+  const int extra = quadroExtra();
+  const bool susto = expression_ == EyeExpression::ASSUSTADA;
+  const int treme = susto ? extra % 2 : 0;
+  const int cx = 64 + rnd(p_[LX]) + treme, cy = 32 + rnd(p_[LY] * 0.7f);
+  const float pulso = pulsoFala(), ro = rnd(clampf(p_[RO], -1.3f, 1.3f) * 60.0f) / 60.0f;  // em degraus, iguais aos da assinatura do quadro
+
+  // Casco: dois arcos de cada lado, que rolam com as placas e abrem com a voz.
+  const int bx = 64 + rnd(p_[LX] * 0.35f) + treme, by = 32 + rnd(p_[LY] * 0.25f);
+  const int casco = 44 + rnd(pulso * 0.6f);
+  // Dormindo ele some, e o "Z" ocupa a margem.
+  for (int lado = expression_ == EyeExpression::DORMINDO ? 2 : 0; lado < 2; lado++) {
+    for (int g = -43; g <= 43; g++) {
+      const float a = (g + 180 * lado) * grau + ro * 0.10f, ca = cosf(a), sa = sinf(a);
+      for (int k = 0; k < 3; k++) display_->drawPixel(bx + rnd((casco + k) * ca), by + rnd((casco + k) * sa), W);
+      if (g > -26 && g < 26) display_->drawPixel(bx + rnd((casco - 5) * ca), by + rnd((casco - 5) * sa), W);
+    }
+  }
+
+  // Globo, aro escuro, lâminas e pupila com um ponto de luz no centro.
+  const int R = rnd(22.0f * p_[RS]);
+  int pr = pupila();
+  if (pr > R - 9) pr = R - 9;
+  display_->fillCircle(cx, cy, R, W);
+  display_->drawCircle(cx, cy, R - 4, B);
+  if (forma_ == CIRCULO) {
+    // Pensando, as lâminas giram. Oito iguais: basta a sobra de 1/8 de volta, que some com o PENSANDO.
+    const float volta = (giro_ * 8.0f - floorf(giro_ * 8.0f)) * 45.0f * rnd(clampf(a_[PEN], 0, 1) * 40.0f) / 40.0f;
+    for (int i = 0; i < 8; i++) {
+      const float a = (i * 45.0f + 22.5f + volta) * grau, ca = cosf(a), sa = sinf(a);
+      display_->drawLine(cx + rnd((pr + 2) * ca), cy + rnd((pr + 2) * sa), cx + rnd((R - 5) * ca), cy + rnd((R - 5) * sa), B);
+    }
+  }
+  renderPupila(cx, cy, forma_ == CIRCULO ? pr : R - 7);
+  if (forma_ == CIRCULO) display_->fillCircle(cx, cy, pr > 5 ? 2 : 1, W);
+
+  // Placas. De olho arregalado, recuam.
+  const int R2 = R + 6;
+  const float folga = 0.30f - 0.20f * clampf((5.5f - p_[PU]) / 2.5f, 0, 1);
+  const float bt = folga + (1 - folga) * clampf(p_[LT], 0, 1), bb = folga - 0.04f + (1.04f - folga) * clampf(p_[LB], 0, 1);
+  const float u = clampf(bt + blink_ * (1 - bt), 0, 1), l = clampf(bb + blink_ * (1 - bb), 0, 1);
+  const float an = clampf(p_[AN], 0, 1), tr = clampf(p_[TR], 0, 1), kb = 1.0f - blink_;
+  const float sono = clampf((p_[LT] * p_[LB] - 0.8f) * 5.0f, 0, 1);
+  for (int dx = -R2; dx <= R2; dx++) {
+    const int x = cx + dx;
+    const float t = (float)dx / R2, arc = 1 - t * t;
+    const float torto = ro * dx * 0.20f * kb;
+    float yT = cy - R2 + R2 * u + torto + an * (9.0f + 0.30f * dx) * kb + tr * (18.0f * t * t - 1.0f) * kb - pulso * 0.6f * kb;
+    float yB = cy + R2 - R2 * l + torto - arc * p_[LB] * kb * 8.0f + pulso * 0.8f * kb;
+    if (yT > yB) { yT = yB = (yT + yB) / 2 + sono * arc * 8.0f; }
+    const int borda = rnd(sqrtf((float)(R2 * R2 - dx * dx)));
+    const int iT = rnd(yT), iB = rnd(yB), y0 = cy - borda, y1 = cy + borda;
+    if (iT > y0) {
+      display_->drawFastVLine(x, y0, iT - y0, B);
+      display_->drawPixel(x, y0, W); display_->drawPixel(x, iT, W); display_->drawPixel(x, iT - 1, W);
+    }
+    if (iB < y1) {
+      display_->drawFastVLine(x, iB + 1, y1 - iB, B);
+      display_->drawPixel(x, y1, W); display_->drawPixel(x, iB, W); display_->drawPixel(x, iB + 1, W);
+    }
+  }
+
+  // Ouvindo ou pensando, e o anel de foco: em volta das placas.
+  renderArco(cx, cy, R2 + 3);
+  for (int i = 0, n = progressoVisivel(); i < n; i++) {
+    const float ang = i * (2.0f * 3.14159265f / kArcoN) - 3.14159265f / 2.0f;
+    display_->drawPixel(cx + rnd((R2 + 3) * cosf(ang)), cy + rnd((R2 + 3) * sinf(ang)), W);
+  }
+  if (expression_ == EyeExpression::DORMINDO) { if (sonho_ >= 0) renderSonho(); else renderZs(); }
+  if (susto && extra < kGotaCai) renderGota(117, 10 + extra);
+  if (expression_ == EyeExpression::TRISTE && extra >= 0 && extra < kGotaCai) renderGota(cx + R - 2, cy + 13 + extra);
+}
+
+// Pensando, os olhinhos dão voltas; fora disso, seguem o olhar.
+void GladosEye::petPupila(int& qx, int& qy) const {
   int cabeca, passos, grossura;
   arco(cabeca, passos, grossura);
   const float ang = cabeca * (2.0f * 3.14159265f / kArcoN) - 3.14159265f / 2.0f;
   const float volta = 4.0f * a_[PEN];
-  const int qx = rnd(p_[LX] * 0.3f * (1.0f - a_[PEN]) + volta * cosf(ang));
-  const int qy = rnd(p_[LY] * 0.3f * (1.0f - a_[PEN]) + volta * sinf(ang));
-  const int qr = 4 + rnd(a_[OUV] * (1.0f + 2.0f * nivel_));
+  qx = rnd(p_[LX] * 0.3f * (1.0f - a_[PEN]) + volta * cosf(ang));
+  qy = rnd(p_[LY] * 0.3f * (1.0f - a_[PEN]) + volta * sinf(ang));
+}
+
+void GladosEye::renderPet() {
+  const uint16_t W = SSD1306_WHITE, B = SSD1306_BLACK;
+  const int extra = quadroExtra();
+  const bool susto = expression_ == EyeExpression::ASSUSTADA;
+  const int ox = rnd(p_[LX] * 0.4f) + (susto ? extra % 2 : 0), oy = rnd(p_[LY] * 0.4f);
+  int qx, qy;
+  petPupila(qx, qy);
+  // A pupila segue o humor e, ouvindo, cresce com o som.
+  int qr = 4 + rnd((p_[PU] - 7.0f) * 0.5f) + rnd(a_[OUV] * (1.0f + 2.0f * nivel_));
+  qr = qr < 2 ? 2 : (qr > 7 ? 7 : qr);  // sobra branco em volta
+  // As mesmas pálpebras do olho grande, em cada olhinho.
+  const int r = rnd(10.0f * p_[RS]), r1 = r + 1;
+  const float u = clampf(p_[LT] + blink_ * (1 - p_[LT]), 0, 1);
+  const float l = clampf(p_[LB] + blink_ * (1 - p_[LB]), 0, 1);
+  const float an = clampf(p_[AN], 0, 1), tr = clampf(p_[TR], 0, 1), kb = 1.0f - blink_;
+  const float sono = clampf((p_[LT] * p_[LB] - 0.8f) * 5.0f, 0, 1);
   const int olhos[2] = {44, 84};
   for (int i = 0; i < 2; i++) {
     const int x0 = olhos[i] + ox, y0 = 30 + oy;
-    display_->fillCircle(x0, y0, 10, W);
-    display_->fillCircle(x0 + qx, y0 + qy, qr, B);
-    display_->fillCircle(x0 + qx - 2, y0 + qy - 2, 1, W);
-    if (blink_ > 0.01f) {
-      const int iT = rnd(y0 - 11 + 11 * blink_), iB = rnd(y0 + 11 - 11 * blink_);
-      for (int x = x0 - 11; x <= x0 + 11; x++) {
-        if (iT > y0 - 11) display_->drawFastVLine(x, y0 - 11, iT - (y0 - 11), B);
-        if (iB < y0 + 11) display_->drawFastVLine(x, iB + 1, y0 + 11 - iB, B);
-        if (blink_ > 0.9f) display_->drawPixel(x, iT, W);
+    display_->fillCircle(x0, y0, r, W);
+    renderPupila(x0 + qx, y0 + qy, qr);
+    if (forma_ == CIRCULO) display_->fillCircle(x0 + qx - 2, y0 + qy - 2, 1, W);
+    if (u > 0.01f || l > 0.01f || an > 0.01f || tr > 0.01f) {
+      for (int dx = -r1; dx <= r1; dx++) {
+        // dentro: -1 na ponta de fora, 1 na do lado do nariz. Os dois olhos são
+        // espelhados: a raiva desce por dentro, a tristeza cai por fora.
+        const float dentro = (i == 0 ? dx : -dx) / (float)r1;
+        const float arc = 1 - dentro * dentro, fora = (1 - dentro) / 2;
+        float yT = y0 - r1 + r1 * u + an * 5.0f * (1 + dentro) * kb + tr * (8.0f * fora * fora - 1) * kb;
+        float yB = y0 + r1 - r1 * l - arc * p_[LB] * kb * 4.0f;
+        if (yT > yB) { yT = yB = (yT + yB) / 2 + sono * arc * kb * 4.0f; }
+        const int x = x0 + dx, iT = rnd(yT), iB = rnd(yB);
+        if (iT > y0 - r1) display_->drawFastVLine(x, y0 - r1, iT - (y0 - r1), B);
+        if (iB < y0 + r1) display_->drawFastVLine(x, iB + 1, y0 + r1 - iB, B);
+        if (u > 0.9f) display_->drawPixel(x, iT, W);
       }
     }
   }
+  // Sobrancelha da curiosa, só num olhinho.
+  if (p_[BRL] > 0.25f && blink_ < 0.25f)
+    display_->drawLine(olhos[1] + ox - 6, 30 + oy - r - 3, olhos[1] + ox + 6, 30 + oy - r - 6, W);
+  if (expression_ == EyeExpression::DORMINDO) { if (sonho_ >= 0) renderSonho(); else renderZs(); }
+  if (susto && extra < kGotaCai) renderGota(olhos[1] + ox + 16, 14 + oy + extra);
+  if (expression_ == EyeExpression::TRISTE && extra >= 0 && extra < kGotaCai)
+    renderGota(olhos[1] + ox + 7, 41 + oy + extra);
   // Boquinha em arco; abre com a fala e encolhe quando ela ouve ou pensa.
-  const int r = 6 + rnd(pulsoFala() - 2.0f * (a_[OUV] + a_[PEN]));
+  // Arredondada a 1/50: a mola parando em 0,9999 não come um pixel do sorriso.
+  const float bo = rnd(p_[BO] * 50.0f) / 50.0f;
+  const int rb = 6 + rnd(pulsoFala() - 2.0f * (a_[OUV] + a_[PEN]));
   for (int a = 20; a <= 160; a += 10) {
-    float q = a * 3.14159f / 180.0f;
-    display_->drawPixel(64 + (int)(r * cosf(q)), 44 + (int)(r * sinf(q)), W);
+    // Fora do sorriso neutro, uma metade espelha a outra (truncar entorta).
+    const bool espelha = bo != 1.0f && a > 90;
+    const float q = (espelha ? 180 - a : a) * 3.14159f / 180.0f;
+    const int dx = (int)(rb * cosf(q));
+    display_->drawPixel(64 + (espelha ? -dx : dx), 44 + (int)(rb * sinf(q) * bo + (1 - bo) * 3), W);
   }
+  // Anel de foco: aqui, uma linha na base que encurta.
+  const int foco = rnd(progressoVisivel() * (float)OLED_WIDTH / kArcoN);
+  if (foco > 0) display_->drawFastHLine(0, 63, foco, W);
 }

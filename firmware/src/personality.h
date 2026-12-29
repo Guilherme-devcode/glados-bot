@@ -24,6 +24,8 @@ inline const char* gladosPick(const char* const* bank, int n) {
   ultima = r;
   return r;
 }
+// No modo Wheatley, o que o robô fala por conta própria sai no tom dele.
+inline bool& gladosTomWheatley() { static bool w = false; return w; }
 #define GLADOS_DIZ(BANCO) gladosPick(BANCO, BANCO##_N)
 
 // Frase de espera, enquanto a ponte trabalha. Com 1, 1 em cada 3 vezes quem
@@ -33,6 +35,7 @@ inline const char* gladosPick(const char* const* bank, int n) {
 #define GLADOS_ESPERA_WHEATLEY 0
 #endif
 static inline const char* gladosEspera() {
+  if (gladosTomWheatley()) return GLADOS_DIZ(G_ESPERA_WHEATLEY);
 #if GLADOS_ESPERA_WHEATLEY
   if (random(3) == 0) return GLADOS_DIZ(G_ESPERA_WHEATLEY);
 #endif
@@ -47,6 +50,7 @@ static String gladosFmt(const char* modelo, const String& valor) {
 }
 
 static const char* gladosLinhaPorEmocao(const char* emocao) {
+  if (gladosTomWheatley()) return GLADOS_DIZ(G_WHEATLEY_LINHAS);
   for (int i = 0; i < G_EMOCOES_N; i++)
     if (!strcmp(G_EMOCOES[i].nome, emocao))
       return gladosPick(G_EMOCOES[i].linhas, G_EMOCOES[i].n);
@@ -55,6 +59,7 @@ static const char* gladosLinhaPorEmocao(const char* emocao) {
 
 // Saudação pelo horário (se o relógio já sincronizou com o NTP).
 static const char* gladosSaudacao() {
+  if (gladosTomWheatley()) return GLADOS_DIZ(G_WHEATLEY_SAUDACAO);
   time_t t = time(nullptr);
   if (t > 1700000000L) {
     struct tm tmv;

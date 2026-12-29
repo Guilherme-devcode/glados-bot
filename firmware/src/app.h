@@ -19,7 +19,7 @@
 #include "features_logic.h"
 #include "ponte.h"
 
-enum Modo { MODO_PET, MODO_GLADOS };
+enum Modo { MODO_PET, MODO_GLADOS, MODO_WHEATLEY };
 
 // ---------- estado (main.cpp) ----------
 extern Modo modo;
@@ -43,6 +43,8 @@ extern feat::Reuniao reuniao;
 bool mostrarIcone(const char* nome, const String& texto = "");
 bool silencio();
 void falarSe(const String& t);  // só fala fora de reunião
+void reagirElogio();            // carinhosa; apaixonada se a afinidade passa de 50
+extern int brilhoPct;           // brilho escolhido, em %; rotinas.cpp manda para a tela
 void pomodoroEvento(feat::Pomodoro::Evento ev);
 void iniciarReuniao(unsigned minutos);
 void rotinasBegin();
@@ -52,8 +54,12 @@ void rotinasTick(unsigned long agora);
 void comandosTick();
 void responder(const String& entrada);
 bool processarControle(const String& cmdBaixa);
-void trocarModo();
+void trocarModo();              // o próximo da volta
+void definirModo(Modo novo);
+const char* nomeModo();         // "glados", "pet" ou "wheatley"
 void mostrarAjuda();
+int brilho();
+void mudarBrilho(int pct);
 
 // ---------- botao.cpp ----------
 void botaoBegin();

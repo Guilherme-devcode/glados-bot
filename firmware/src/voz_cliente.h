@@ -32,6 +32,10 @@ bool vozOuvir();
 enum class VozEstado { PARADA, OUVINDO, ENVIANDO, PENSANDO };
 VozEstado vozEstado();  // para o rosto: ouvindo, mandando a fala, esperando a ponte
 
+/** Microfone sempre aberto, para atender pelo nome. Quem procura o nome é a ponte, no PC. */
+bool vozEscutaContinua();
+void vozMudarEscuta(bool ligada);
+
 bool vozFalando();     // áudio da ponte chegando ou tocando
 void vozPararFala();   // cala e ignora o resto dessa fala
 

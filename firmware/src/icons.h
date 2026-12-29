@@ -18,6 +18,9 @@ void setClock(float secs);
 float clockNow();            // usa o relógio do sistema se já sincronizou
 void setClockOverride(float secs);  // para testes no PC
 
+// Quanto a boca dos bichos está aberta agora, 0..1.
+void setVoz(float v);
+
 // Desenha o ícone `id`, t segundos depois de aparecer, com centro (cx,cy) e escala s.
 void draw(Adafruit_SSD1306* d, int id, float t, float cx, float cy, float s);
 

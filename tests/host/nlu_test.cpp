@@ -86,10 +86,12 @@ static const Caso casos[] = {
   TX("qual é a minha comida favorita", MEMORIA_PERGUNTAR, "comida favorita"), TX("qual é meu time", MEMORIA_PERGUNTAR, "time"),
   TX("esquece minha comida favorita", ESQUECER, "comida favorita"),
   // --- controle ---
-  T("modo pet", MODO_PET), T("vira pet", MODO_PET), T("modo glados", MODO_GLADOS), T("volta ao normal", MODO_GLADOS),
+  T("modo pet", MODO_PET), T("vira pet", MODO_PET), T("modo wheatley", MODO_WHEATLEY), T("modo glados", MODO_GLADOS), T("volta ao normal", MODO_GLADOS),
   TA("olha pra esquerda", OLHAR, 0), TA("olha para a direita", OLHAR, 1), TA("olha pra cima", OLHAR, 2), TA("olhe pra baixo", OLHAR, 3), TA("olha pra frente", OLHAR, 4),
   T("pisca", PISCAR), T("pisque pra mim", PISCAR),
   TX("fica brava", EXPRESSAO, "brava"), TX("faz cara de feliz", EXPRESSAO, "feliz"), TX("fica sonolenta", EXPRESSAO, "sonolenta"), TX("mostre uma expressão de surpresa", EXPRESSAO, "surpresa"),
+  TX("fica triste", EXPRESSAO, "triste"), TX("faz cara de desconfiada", EXPRESSAO, "desconfiada"), TX("fica apaixonada", EXPRESSAO, "apaixonada"), TX("fica tonta", EXPRESSAO, "tonta"),
+  TX("fica assustada", EXPRESSAO, "assustada"), TX("faz cara de susto", EXPRESSAO, "assustada"), TX("faz cara de convencida", EXPRESSAO, "convencida"), TX("fica carinhosa", EXPRESSAO, "carinhosa"),
   TA("aumenta o brilho", BRILHO, NAI), TA("brilho 30", BRILHO, 30), TA("diminui o brilho", BRILHO, NAI), TA("brilho máximo", BRILHO, 100),
   TA("concorda comigo", GESTO, 0), TA("diz que não", GESTO, 1), 
   // --- conversa ---
@@ -141,7 +143,7 @@ int main(int argc, char** argv) {
   // frases que NÃO devem ser entendidas como comando
   const char* nada[] = {"o gato subiu no telhado", "qual a capital da frança", "explique a teoria da relatividade", "escreva um poema sobre o mar",
                         "o meu cachorro come ração", "vamos falar de futebol", "me ajuda com meu código", "o que é um pomodoro", "que dia é meu aniversário", "a reunião foi ótima",
-                        "não fica brava", "que horas são em tóquio", "quanto custa um carro", "tem um bug no meu código", "o deploy falhou",
+                        "não fica brava", "estou triste", "não fica triste", "faz a conta pra mim", "que horas são em tóquio", "quanto custa um carro", "tem um bug no meu código", "o deploy falhou",
                         "quanto é a conta do restaurante", "estou com sono", "hoje o dia foi péssimo", "vou comprar pão", "quem foi dom pedro"};
   for (const char* f : nada) {
     Resultado r;

@@ -15,6 +15,7 @@ bool ROT = false;
 float CA = 1, SA = 0, RPX = 0, RPY = 0;
 float CLK = -1;
 float CLK_OVERRIDE = -2;
+float VOZ = 0;
 const uint16_t WH = SSD1306_WHITE, BK = SSD1306_BLACK;
 const float PIF = 3.14159265f;
 
@@ -129,6 +130,7 @@ inline float spring(float u) { return u >= 1.0f ? 1.0f : 1.0f - expf(-7.0f * u) 
 inline float rnd01(int i) { uint32_t x = (uint32_t)i * 1103515245u + 12345u; x = (x >> 16) & 0x7fff; return x / 32768.0f; }
 inline float fract(float x) { return x - floorf(x); }
 inline float clk() { return CLK; }
+inline float voz() { return VOZ; }
 
 #include "icons_data.h"
 
@@ -159,6 +161,7 @@ int find(const char* q) {
   return -1;
 }
 
+void setVoz(float v) { VOZ = clamp01(v); }
 void setClock(float secs) { CLK = secs; }
 void setClockOverride(float secs) { CLK_OVERRIDE = secs; }
 float clockNow() {

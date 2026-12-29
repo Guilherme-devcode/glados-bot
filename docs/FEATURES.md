@@ -4,12 +4,18 @@ Além do olho, dos ícones e da personalidade, o robô faz isto. Tudo funciona o
 
 | Função | Como usar (Serial) | O que acontece |
 |---|---|---|
-| **Pomodoro** | `pomodoro 25 5` / `pomodoro` / `pomodoro parar` | Ícone de timer, sino e café; a cada 4 focos vem pausa longa (15 min) |
+| **Pomodoro** | `pomodoro 25 5` / `pomodoro` / `pomodoro parar` | Ícone de timer, sino e café; a cada 4 focos vem pausa longa (15 min). O tempo que falta aparece como um anel fino no olho |
+| **Rostos** | `expressao triste` / `demo rostos` | 14 humores, no olho e no modo pet (lista em [EMOTIONS.md](EMOTIONS.md)) |
+| **Soneca** | automático (20 min sem interação) / `soneca` | Fecha o olho, "Z" subindo, cabeça caída, tela a 10%. Qualquer interação acorda |
+| **Brilho** | "brilho 50%" | Dormindo a tela fica em até 10%; de madrugada, em até 40%. Depois volta ao escolhido |
 | **Modo reunião** | `reuniao 30` / `reuniao fim` | Fica quieta (sem fala espontânea nem ícones soltos), olha para baixo; no fim, sino |
-| **Tapinha** | toque curto no botão BOOT (< 0,7 s) | Bronca; se a afinidade passar de 20, coração e aceita. Segurar 2 s ainda troca de modo |
-| **Gestos** | aceno / cima ou baixo / esquerda ou direita | Troca de modo / faz que sim / fica curiosa. Nunca aprova tarefa |
+| **Tapinha** | toque curto no botão BOOT (< 0,7 s) | Bronca; se a afinidade passar de 20, coração e aceita. Se ela dormia, acorda no susto. Segurar 2 s ainda troca de modo |
+| **Gestos** | aceno / cima ou baixo / esquerda ou direita / mão girando | Troca de modo / faz que sim / fica curiosa / fica tonta. Nunca aprova tarefa |
 | **Madrugada** | automático (0h–5h, com hora sincronizada) | Uma vez por noite: lua e "vá dormir" |
-| **Servos expressivos** | automático, junto das emoções | Brava treme, feliz concorda, sonolenta cai, surpresa pula, curiosa inclina |
+| **Seguir de perto** | algo a uns 15 cm do sensor de gestos | Olho e cabeça acompanham mão, rosto ou objeto (o sensor não sabe qual). O sensor gira com a cabeça, e a conta desconta isso. Ignora a mancha da mesa; cansa de objeto parado após 20 s. Liga e inverte no app, em Controles. Lógica em `seguir_logic.h` |
+| **Servos expressivos** | automático, ou `gesto <nome>` | 16 gestos (`sim nao tremer cair curiosa pulo bocejo espreguicar procurar duvida desprezo suspiro danca susto pensar animada`), postura por humor, balanço ao falar e olhadas quando parada. Alcance de até 55° para os lados e 38° para cima e para baixo; três tamanhos no app (Suave, Normal, Amplo). Queda de tensão diminui um tamanho sozinha |
+| **Susto** | barulho súbito e alto | Pula e arregala; no máximo uma vez por minuto |
+| **Tela no app** | automático com o app aberto | O app mostra o que está aceso no OLED, ao vivo |
 | **Jogos** | `jogo dado` · `jogo ppt pedra` · `jogo parimpar par 3` | Ícone com o resultado e zombaria |
 | **Clima** (Wi-Fi) | `clima` | Sol, nublado, chuva ou raio + temperatura (Open-Meteo, sem chave) |
 | **Painel de dev** (Wi-Fi) | `GITHUB_REPO` em `secrets.h` | PR novo → ícone `pr`; build verde → `ok`; build quebrada → `erro` (ela comenta) |

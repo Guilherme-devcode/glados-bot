@@ -86,7 +86,7 @@ class Escuta {
  public:
   enum class Estado { PARADA, ESPERANDO, ENVIANDO };
   enum class Ev { NADA, COMECOU, TERMINOU, NADA_OUVIDO, FALHOU };
-  static constexpr int PREROLL = 16;          // 320 ms guardados antes do início
+  static constexpr int PREROLL = 30;          // 600 ms guardados antes do início: cabe o "ei" dito baixo
   static constexpr int ESPERA_QUADROS = 350;  // 7 s sem fala = desiste (só no gatilho do botão)
 
   vad::Vad vad;

@@ -2,9 +2,16 @@
 // Só o esqueleto: cria os objetos e chama os módulos. O mapa dos pedaços
 // está em app.h. Sem Wi-Fi e sem ponte, tudo continua funcionando offline.
 #include "app.h"
+#include "gesto.h"
 #include "rede.h"
 #include "audio.h"
+#include "despertador.h"
+#include "painel.h"
+#include "portal.h"
 #include "voz_cliente.h"
+
+// Os 8 KB do core não bastam: responder() vindo do app estourava a pilha.
+SET_LOOP_TASK_STACK_SIZE(16 * 1024);
 
 Modo modo = MODO_GLADOS;
 Adafruit_SSD1306 display(OLED_WIDTH, OLED_HEIGHT, &Wire, -1, OLED_I2C_HZ, OLED_I2C_HZ);
@@ -17,6 +24,7 @@ Notifier notifier;
 Ponte ponte;
 
 void setup() {
+  Serial.setRxBufferSize(1024);  // um pedido do app cabe inteiro
   Serial.begin(SERIAL_BAUD);
   delay(500);
   randomSeed(esp_random());
@@ -35,6 +43,9 @@ void setup() {
   audioBegin();
   vozBegin();
   rotinasBegin();
+  painelBegin();
+  despertadorBegin();
+  if (redeSituacao() == RedeSit::SEM) portalAbrir();
   eye.setPetMode(modo == MODO_PET);
   mostrarAjuda();
   falar(gladosSaudacao());
@@ -57,15 +68,30 @@ static void rostoTick(unsigned long agora) {
   eye.setExpression(emotions.eyeExpression());
   EyeActivity a = atividade();
   static EyeActivity antes = EyeActivity::NENHUMA;
-  if (a != antes) { antes = a; eye.setActivity(a); }
+  if (a != antes) {
+    antes = a;
+    eye.setActivity(a);
+    if (a == EyeActivity::PENSANDO) { eye.refletir(2600); if (!gimbal.gesturing()) gimbal.gesture(GimbalGesture::PENSAR); }
+    else eye.refletir(0);
+  }
+  // Algo perto do sensor: olho e cabeça vão atrás, sem o passeio do olhar no meio.
+  if (seguidor.seguindo()) eye.fitar(lroundf(seguidor.x()), lroundf(seguidor.y()), 600);
   eye.setAudioLevel(audioNivel());
+  eye.setProgresso(pomo.fracaoRestante(agora));
   eye.tick(agora);
-  // Emoção move o olhar (e o gimbal segue o olho)
+  // Alguém falando com ela: a cabeça para, porque o motor faz barulho ao lado do microfone.
+  gimbal.quieta(vozEstado() == VozEstado::OUVINDO || vozEstado() == VozEstado::ENVIANDO);
+  gimbal.falando(eye.isSpeaking(), audioNivel());
+  // Dormindo, a cabeça fica caída e parada.
+  if (emotions.dormindo()) { gimbal.look(0, 6); gimbal.postura(0, 0); gimbalTick(agora); return; }
+  // O gimbal segue o olho, e cada humor segura a cabeça do seu jeito.
   int bx = 0, by = 0;
   emotions.lookBias(bx, by);
   int lx, ly;
-  eye.getLook(lx, ly);
-  gimbal.look(lx + bx, ly + by);
+  eye.getCabeca(lx, ly);
+  gimbal.look(lx, ly);
+  gimbal.postura(bx, by);
+  if (seguidor.seguindo()) gimbal.mirar(seguidor.graus(), seguidor.y());
   gimbalTick(agora);
 }
 
@@ -73,6 +99,8 @@ void loop() {
   unsigned long agora = millis();
   redeTick(agora);
   comandosTick();
+  painelTick(agora);
+  portalTick(agora);
   botaoTick(agora);
   rostoTick(agora);
   offline.tick(agora);
@@ -80,6 +108,7 @@ void loop() {
   ponteUiTick(agora);
   audioTick(agora);
   vozTick(agora);
+  despertadorTick(agora);
   rotinasTick(agora);
   delay(2);  // o olho se limita a ~30 quadros/s sozinho; o gimbal, a 50 Hz
 }

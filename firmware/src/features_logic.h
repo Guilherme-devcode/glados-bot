@@ -31,6 +31,14 @@ struct Pomodoro {
   unsigned restanteSeg(unsigned long now) const {
     return (ativo() && now < fimFase) ? (unsigned)((fimFase - now) / 1000) : 0;
   }
+  // Quanto falta da fase, 1 no começo e 0 no fim; -1 parado. Vai no anel de foco.
+  float fracaoRestante(unsigned long now) const {
+    if (!ativo()) return -1.0f;
+    if (now >= fimFase) return 0.0f;
+    const unsigned min = fase == FOCO ? focoMin : fase == PAUSA ? pausaMin : longaMin;
+    const float f = (float)(fimFase - now) / (min * 60000.0f);
+    return f > 1.0f ? 1.0f : f;
+  }
   Evento tick(unsigned long now) {
     if (!ativo() || now < fimFase) return NENHUM;
     if (fase == FOCO) {
@@ -85,6 +93,14 @@ inline Toque classificarToque(unsigned long duracao) {
 
 // ---------- Madrugada ----------
 inline bool ehMadrugada(int hora) { return hora >= 0 && hora < 5; }
+
+// ---------- Brilho da tela ----------
+// O usuário escolhe `pct`; dormindo ou de madrugada a tela só escurece, nunca
+// passa do escolhido.
+inline int brilhoAlvo(int pct, bool dormindo, bool madrugada) {
+  const int teto = dormindo ? 10 : (madrugada ? 40 : 100);
+  return pct < teto ? pct : teto;
+}
 
 // ---------- Clima (código WMO da Open-Meteo -> ícone) ----------
 inline const char* iconeClima(int codigo) {

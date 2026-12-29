@@ -31,6 +31,7 @@ struct PonteEvento {
   String acao;
   String repo;
   bool sucesso = false;
+  bool noApp = false;  // confirmar: a resposta vem do aplicativo, não do BOOT
 };
 
 class Ponte {
@@ -58,6 +59,11 @@ class Ponte {
   /** Trata "ponte ..." do Serial. Devolve true se tratou; `resposta` é o que dizer. */
   bool comandoSerial(const String& linha, String& resposta);
 
+  /** O Wi-Fi subiu: o PC pode ter outro IP. Sem IP fixo, procura de novo. */
+  void redeMudou();
+  /** Resposta ou aviso para o app no PC (painel.cpp), assinado como o resto. */
+  bool enviarPainel(const String& dadosJson);
+
   // usado pelo callback do WebSocket
   void aoConectar();
   void aoDesconectar();
@@ -81,6 +87,7 @@ class Ponte {
   bool pronta_ = false;
   bool mdnsIniciado_ = false;
   unsigned long proximaBusca_ = 0;
+  unsigned long semPonteDesde_ = 0;
   long long offsetRelogio_ = 0;  // segundos da ponte - millis()/1000
   bool offsetOk_ = false;
 

@@ -78,6 +78,26 @@ inline float rms(const int16_t* a, size_t n) {
   return v > 0 ? sqrtf(v) : 0;
 }
 
+/**
+ * Passa-altas de 2ª ordem (120 Hz em 16 kHz) para o microfone. Medido na placa: desvio
+ * constante de ~1600 e ronco abaixo de 60 Hz mais forte que a voz, que enganavam o VAD.
+ */
+class PassaAltas {
+ public:
+  float passo(float x) {
+    float y = kB * x + z1_;
+    z1_ = -2 * kB * x - kA1 * y + z2_;
+    z2_ = kB * x - kA2 * y;
+    return y;
+  }
+  /** Já começa no desvio atual, sem o tranco de ligar. */
+  void comecar(float x) { z1_ = -kB * x; z2_ = kB * x; }
+
+ private:
+  static constexpr float kB = 0.967227f, kA1 = -1.933380f, kA2 = 0.935529f;
+  float z1_ = 0, z2_ = 0;
+};
+
 /** RMS -> 0..1 em escala de volume percebido: -55 dBFS = 0, -10 dBFS = 1. */
 inline float nivelDeRms(float r) {
   if (r < 1) return 0;

@@ -21,6 +21,17 @@ Fonte: diagrama de componentes da LAFVIN, no repositório público
 `lafvintech/LAFVIN-Desktop-AI-Gimbal-Robot` (lido em 24/12/2026).
 Todos os pinos ficam em `firmware/src/config.h`.
 
+Ficha do fabricante (página do produto e `docs/source/Introduction.rst` do repositório dele, lidos em 29/12/2026):
+
+| Item | Valor |
+|---|---|
+| Tela | SSD1306 de 0,96". Só acende e apaga pontos; nas fotos oficiais, branca |
+| Sensor de gestos | PAJ7620U2, mão a 5 a 15 cm. Preso no suporte que gira para os lados; não sobe nem desce com a tela |
+| Microfone | digital I2S, ZTS6672 |
+| Som | MAX98357A, alto-falante de 8 Ω e 1 W |
+| Energia | uma 18650 de topo plano (3,7 a 4,2 V), não inclusa; carga por USB-C 5 V / 2 A |
+| Tamanho | 8,68 x 5,69 x 10,38 cm de altura |
+
 O que não está publicado e fica para conferir na placa:
 
 - **Endereço da tela.** `0x3C` é o padrão do SSD1306 de 0,96". Tela apagada:
@@ -35,9 +46,11 @@ Alimentação: use uma bateria 18650 de topo plano (não vem no kit) e a chave
 POWER em ON. A USB-C serve para gravar e carregar; sozinha não dá conta dos
 dois servos, e o robô trava ou reinicia.
 
-Gestos: aceno troca PET/GLADOS, cima/baixo faz que sim, esquerda/direita
+Gestos: aceno troca GLADOS/PET/WHEATLEY, cima/baixo faz que sim, esquerda/direita
 deixa a GLaDOS curiosa. Gesto nunca aprova tarefa da ponte; isso é só o
 botão BOOT. Para desligar o sensor, `GESTURE_ENABLED 0` em `config.h`.
+
+Para ver o que o sensor enxerga, digite `sensor` no Serial: centro (0 a 3712), tamanho em pixels (0 a 900) e brilho (0 a 255). Ele não distingue mão, rosto ou objeto. `sensor 20 1856` finge um vulto 20 graus à direita por 2,5 s, para testar sem ninguém na frente.
 
 ### Voltar ao firmware de fábrica
 

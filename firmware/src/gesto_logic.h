@@ -11,7 +11,7 @@
 
 namespace gesto {
 
-enum class Acao { NADA, TROCAR_MODO, CONCORDAR, CURIOSA };
+enum class Acao { NADA, TROCAR_MODO, CONCORDAR, CURIOSA, TONTA };
 
 inline Acao acaoDoGesto(int codigo) {
   switch (codigo) {
@@ -20,7 +20,9 @@ inline Acao acaoDoGesto(int codigo) {
     case 2: return Acao::CONCORDAR;    // cima / baixo
     case 3:
     case 4: return Acao::CURIOSA;      // esquerda / direita
-    default: return Acao::NADA;        // frente, trás e giros: ignorados
+    case 7:
+    case 8: return Acao::TONTA;        // mão girando, para qualquer lado
+    default: return Acao::NADA;        // frente e trás: ignorados
   }
 }
 

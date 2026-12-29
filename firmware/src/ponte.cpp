@@ -17,9 +17,11 @@
 #ifndef ESP_ARDUINO_VERSION_MAJOR
 #define ESP_ARDUINO_VERSION_MAJOR 2
 #endif
+#include <lwip/sockets.h>
 #include <time.h>
 #include "mbedtls/md.h"
 #include "config.h"
+#include "painel.h"
 #include "rede.h"
 #include "voz_cliente.h"
 
@@ -78,42 +80,113 @@ long long Ponte::agoraS() const {
 }
 
 // ---------- conexão ----------
+// O connect() da biblioteca para o loop por até 5 s quando o PC está desligado (o firewall descarta o
+// pedido em silêncio), e o olho congelava. Antes dele, uma batida na porta que não espera ninguém.
+static int batida = -1;
+static unsigned long batidaEm = 0, proximaBatida = 0, liberadaAte = 0;
+
+static void pararBatida() { if (batida >= 0) { lwip_close(batida); batida = -1; } }
+
+/** true quando a porta da ponte respondeu há pouco: aí conectar é imediato. */
+static bool pcResponde(const String& host, uint16_t porta, unsigned long agora) {
+  if (liberadaAte && (long)(liberadaAte - agora) > 0) return true;
+  liberadaAte = 0;
+  IPAddress ip;
+  if (!ip.fromString(host)) return true;  // nome: a biblioteca resolve
+  if (batida < 0) {
+    if ((long)(agora - proximaBatida) < 0) return false;
+    proximaBatida = agora + 3000;
+    batida = lwip_socket(AF_INET, SOCK_STREAM, 0);
+    if (batida < 0) return false;
+    lwip_fcntl(batida, F_SETFL, lwip_fcntl(batida, F_GETFL, 0) | O_NONBLOCK);
+    sockaddr_in a = {};
+    a.sin_family = AF_INET;
+    a.sin_port = htons(porta);
+    a.sin_addr.s_addr = (uint32_t)ip;
+    batidaEm = agora;
+    if (lwip_connect(batida, (sockaddr*)&a, sizeof a) < 0 && errno != EINPROGRESS) { pararBatida(); return false; }
+  }
+  fd_set w;
+  FD_ZERO(&w);
+  FD_SET(batida, &w);
+  timeval ja = {0, 0};
+  if (lwip_select(batida + 1, nullptr, &w, nullptr, &ja) > 0) {
+    int erro = 0;
+    socklen_t n = sizeof erro;
+    lwip_getsockopt(batida, SOL_SOCKET, SO_ERROR, &erro, &n);
+    pararBatida();
+    if (erro) return false;
+    liberadaAte = agora + 6000;  // tempo de conectar e trocar o "ola"
+    return true;
+  }
+  if (agora - batidaEm > 2500) pararBatida();
+  return false;
+}
+
+// A busca por mDNS leva ~3 s: fica em tarefa própria.
+static volatile int buscaFase = 0;  // 0 parada, 1 buscando, 2 terminou
+static IPAddress buscaIp;
+static uint16_t buscaPorta = 0;
+static void tarefaBusca(void*) {
+  buscaPorta = 0;
+  if (MDNS.queryService("glados-ponte", "tcp") > 0) {
+#if ESP_ARDUINO_VERSION_MAJOR >= 3
+    buscaIp = MDNS.address(0);
+#else
+    buscaIp = MDNS.IP(0);
+#endif
+    buscaPorta = MDNS.port(0);
+  }
+  buscaFase = 2;
+  vTaskDelete(nullptr);
+}
+
 void Ponte::descobrir(unsigned long agora) {
-  if (hostFixo_ || agora < proximaBusca_) return;
+  if (buscaFase == 2) {
+    buscaFase = 0;
+    if (!hostFixo_ && buscaPorta) {
+      host_ = buscaIp.toString();
+      porta_ = buscaPorta;
+      Serial.printf("Ponte achada por mDNS em %s:%u\n", host_.c_str(), porta_);
+      return;
+    }
+  }
+  if (hostFixo_ || buscaFase || agora < proximaBusca_) return;
   proximaBusca_ = agora + 30000;
   if (!mdnsIniciado_) mdnsIniciado_ = MDNS.begin("glados");
   if (!mdnsIniciado_) return;
-  // Bloqueia até ~3 s; por isso só a cada 30 s e só enquanto não achou a ponte.
-  int n = MDNS.queryService("glados-ponte", "tcp");
-  redeAlimentar();
-  if (n <= 0) return;
-#if ESP_ARDUINO_VERSION_MAJOR >= 3
-  host_ = MDNS.address(0).toString();
-#else
-  host_ = MDNS.IP(0).toString();
-#endif
-  porta_ = MDNS.port(0);
-  Serial.print(F("Ponte achada por mDNS em "));
-  Serial.print(host_);
-  Serial.print(':');
-  Serial.println(porta_);
+  buscaFase = 1;
+  if (xTaskCreate(tarefaBusca, "busca", 4096, nullptr, 1, nullptr) != pdPASS) buscaFase = 0;
 }
 
 void Ponte::iniciarWs() {
   ws.begin(host_.c_str(), porta_, "/ws");
   ws.onEvent(aoEventoWs);
-  ws.setReconnectInterval(5000);
+  ws.setReconnectInterval(500);  // quem espaça as tentativas é a batida
+  pararBatida();
   iniciado_ = true;
 }
 
+void Ponte::redeMudou() {
+  if (hostFixo_ || conectada_) return;
+  host_ = "";
+  proximaBusca_ = 0;
+  if (iniciado_) { ws.disconnect(); iniciado_ = false; }
+}
+
+bool Ponte::enviarPainel(const String& dadosJson) { return pronta_ && enviar("painel", dadosJson); }
+
 void Ponte::tick(unsigned long agora) {
   if (!chaveOk_ || !redeConectada()) return;
+  // Achou por mDNS e sumiu há 1 min: o PC pode ter trocado de IP.
+  if (conectada_ || !iniciado_) semPonteDesde_ = agora;
+  else if (agora - semPonteDesde_ > 60000) { semPonteDesde_ = agora; redeMudou(); }
   if (!iniciado_) {
     if (host_.length() == 0) descobrir(agora);
     if (host_.length() == 0) return;
     iniciarWs();
   }
-  if (vozPodeReceber()) ws.loop();  // alto-falante cheio: o TCP segura a ponte por ~40 ms
+  if (vozPodeReceber() && (conectada_ || pcResponde(host_, porta_, agora))) ws.loop();  // alto-falante cheio: o TCP segura a ponte por ~40 ms
   if (aguardando_ && (long)(agora - prazoConfirmacao_) > 0) {
     Serial.println(F("Ponte: tempo de confirmacao acabou; plano recusado."));
     recusar();
@@ -127,6 +200,7 @@ void Ponte::aoConectar() {
 }
 
 void Ponte::aoDesconectar() {
+  liberadaAte = 0;
   bool estava = conectada_;
   conectada_ = false;
   pronta_ = false;
@@ -213,6 +287,7 @@ void Ponte::aoReceber(const char* dados, size_t n) {
   if (!guarda_.registrar(nonce)) { Serial.println(F("Ponte: mensagem repetida descartada.")); return; }
 
   if (vozAoReceberJson(tipo, corpo)) return;  // voz.* e fala.*
+  if (!strcmp(tipo, "painel")) { painelReceber(corpo, PainelVia::PONTE); return; }
 
   JsonDocument c;
   if (deserializeJson(c, corpo)) return;
@@ -236,6 +311,7 @@ void Ponte::aoReceber(const char* dados, size_t n) {
     ev.texto = String((int)acoes_.size());
   } else if (!strcmp(tipo, "tarefa.aceita")) {
     ev.tipo = PonteEventoTipo::ACEITA;
+    ev.icone = (const char*)(c["icone"] | "engrenagem");
   } else if (!strcmp(tipo, "tarefa.progresso")) {
     ev.tipo = PonteEventoTipo::PROGRESSO;
     ev.texto = (const char*)(c["fase"] | "");
@@ -248,7 +324,9 @@ void Ponte::aoReceber(const char* dados, size_t n) {
     long expira = c["expiraS"] | 120L;
     if (expira < 10) expira = 10;
     if (expira > 600) expira = 600;
-    aguardando_ = true;
+    // noApp: quem responde é o aplicativo, e o BOOT continua só trocando de modo.
+    ev.noApp = c["noApp"] | false;
+    aguardando_ = !ev.noApp;
     idPendente_ = ev.id;
     // Fecha um pouco antes da ponte, para nunca aprovar algo que ela já descartou.
     prazoConfirmacao_ = millis() + (unsigned long)(expira - 3) * 1000UL;
