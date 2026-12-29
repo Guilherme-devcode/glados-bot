@@ -2,6 +2,7 @@
 // Fluxo: wake word -> "ponte ..." -> controle -> responder().
 // responder(): NLU local -> intenção offline -> ponte com o PC -> fallback.
 #include "app.h"
+#include "jogos.h"
 #include "gesto.h"
 #include "nlu.h"
 #include "painel.h"
@@ -234,6 +235,9 @@ static bool processarFuncoes(const String& cmd) {
   }
   if (cmd.startsWith("jogo")) {
     String resto = cmd.substring(4); resto.trim();
+    if (resto.length() == 0) resto = "abrir";
+    if (jogosComando(resto)) return true;
+    if (resto.startsWith("diz ")) return true;  // jogada que não serve agora: silêncio
     if (resto == "dado") {
       int n = random(1, 7);
       mostrarIcone("dado", String(n));
@@ -308,7 +312,7 @@ void mostrarAjuda() {
   Serial.println(F("  humor: neutra feliz brava entediada curiosa sonolenta surpresa carinhosa"));
   Serial.println(F("         triste desconfiada apaixonada tonta assustada convencida"));
   Serial.println(F("pomodoro 25 5 | pomodoro parar | reuniao 30 | reuniao fim"));
-  Serial.println(F("jogo dado | jogo ppt pedra | jogo parimpar par 3 | clima"));
+  Serial.println(F("jogo | jogo velha, ppt, memoria, numero, forca, pong | jogo diz 5 | jogo sair | jogo dado | jogo ppt pedra | jogo parimpar par 3 | clima"));
   Serial.println(F("que horas sao | que dia e hoje | timer 5 minutos | lembrete <texto>"));
   Serial.println(F("lembre que <chave> é <valor> | o que voce sabe sobre mim"));
   Serial.println(F("meu nome e <nome> | me conta uma piada | quanto e 12 * 8 | clima"));

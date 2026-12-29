@@ -107,6 +107,8 @@ class GladosEye {
   void notas(unsigned ms);
   // Balde de pipoca no canto, estourando, enquanto ele assiste. Mesma regra do tempo.
   void pipoca(unsigned ms);
+  // Um jogo usa a tela: o rosto segue vivo, mas não desenha até ela ser devolvida.
+  void emprestar(bool sim) { emprestada_ = sim; if (!sim) sujo_ = true; }
 
  private:
   // BRL, e não BR: o SDK do ESP32-S3 define a macro BR (registrador Xtensa).
@@ -158,6 +160,7 @@ class GladosEye {
   char sonhoTexto_[12] = {0};
   unsigned long sonhoT0_ = 0;
   unsigned sonhoMs_ = 0;
+  bool emprestada_ = false;
   bool notas_ = false, pipoca_ = false;
   unsigned long notasAte_ = 0, pipocaAte_ = 0;
 
@@ -192,6 +195,7 @@ class GladosEye {
   void renderNotas();
   void renderPipoca();
   void render();
+  void petRosto(int& x, int& y, int& meiaL, int& meiaA) const;  // desvio do rosto e meio tamanho dos olhos
   void renderPet();
   void renderWheatley();
 };

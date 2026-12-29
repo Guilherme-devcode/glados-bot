@@ -2,6 +2,7 @@
 // reunião, madrugada e falas espontâneas.
 #include "app.h"
 #include "fala.h"
+#include "jogos.h"
 #include "voz_cliente.h"
 
 feat::Pomodoro pomo;
@@ -92,7 +93,7 @@ void rotinasBegin() {
 
 // Com algo em andamento ela não dorme; se já dormia (voz, reunião pela rede), acorda.
 static void sonecaTick() {
-  if (pomo.ativo() || reuniao.ativa || vozEstado() != VozEstado::PARADA || vozFalando() ||
+  if (jogosAtivo() || pomo.ativo() || reuniao.ativa || vozEstado() != VozEstado::PARADA || vozFalando() ||
       ponteTrabalhando() || ponte.aguardandoConfirmacao())
     emotions.despertar();
 }
@@ -112,7 +113,7 @@ static void inquietaTick(unsigned long agora) {
   static unsigned long proximo = 45000;
   if ((long)(agora - proximo) < 0) return;
   proximo = agora + random(25000, 75000);
-  if (silencio() || emotions.dormindo() || eye.isSpeaking() || eye.iconActive() || gimbal.gesturing() ||
+  if (silencio() || jogosAtivo() || emotions.dormindo() || eye.isSpeaking() || eye.iconActive() || gimbal.gesturing() ||
       vozEstado() != VozEstado::PARADA || ponteTrabalhando()) return;
   switch (emotions.current()) {
     case Emotion::BRAVA: gimbal.gesture(GimbalGesture::DESPREZO); break;
@@ -176,13 +177,13 @@ void rotinasTick(unsigned long agora) {
   // De vez em quando, sozinha, um ícone no lugar do olho (só se estiver quieta).
   if (AMBIENT_ICON_MIN_MS > 0 && agora >= proximoAmbiente) {
     proximoAmbiente = agora + random(AMBIENT_ICON_MIN_MS, AMBIENT_ICON_MAX_MS);
-    if (!silencio() && !emotions.dormindo() && !eye.iconActive() && !eye.isSpeaking()) iconeAmbiente();
+    if (!silencio() && !jogosAtivo() && !emotions.dormindo() && !eye.iconActive() && !eye.isSpeaking()) iconeAmbiente();
   }
 
   // Fala espontânea: quando o tédio chega, ela comenta; e de tempos em
   // tempos, enquanto continuar entediada. Só no modo GLaDOS. Com o PC ligado, quem
   // puxa conversa é o app, em voz alta, e é lá que vale o "cala a boca".
-  if (!ponte.pronta() && modo == MODO_GLADOS && !silencio() && emotions.current() == Emotion::ENTEDIADA) {
+  if (!ponte.pronta() && !jogosAtivo() && modo == MODO_GLADOS && !silencio() && emotions.current() == Emotion::ENTEDIADA) {
     if (emocaoAnterior != Emotion::ENTEDIADA) {
       proximoIdle = agora + 2000;
     }

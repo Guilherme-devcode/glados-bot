@@ -76,8 +76,9 @@ tamanho do olho, desvio de olhar, boca do modo pet), em `firmware/src/eye.cpp`.
 | CONVENCIDA | olho semicerrado e inclinado, olha por cima |
 | (soneca) | olho fechado e "Z" subindo |
 
-No modo pet, as mesmas pálpebras valem para cada olhinho (espelhadas: a raiva
-desce por dentro, a tristeza cai por fora), a pupila segue o humor e a boca vai do
+No modo pet, os olhos são dois retângulos cheios de cantos redondos, sem pupila,
+com uma boca grossa entre eles: quem olha é o rosto inteiro. As mesmas pálpebras valem para cada olhinho (espelhadas: a raiva
+desce por dentro, a tristeza cai por fora), coração e espiral aparecem dentro do olho e a boca vai do
 sorriso à curva para baixo.
 
 A pupila troca de forma com o olho fechado. As animações contínuas andam a 10 passos
@@ -91,8 +92,8 @@ gesto ao rosto, sem trocar o humor: dá para pensar brava e ouvir feliz.
 
 | Estado | Olho | Modo pet |
 |---|---|---|
-| OUVINDO | anel fino fecha em volta da íris; a pupila abre com o nível do microfone; o olhar quase para | pupilas crescem com o som, boca encolhe |
-| PENSANDO | o anel vira um arco grosso que gira (0,8 volta/s); pupila um pouco menor | os olhinhos dão voltas |
+| OUVINDO | anel fino fecha em volta da íris; a pupila abre com o nível do microfone; o olhar quase para | os olhos crescem com o som, a boca encolhe |
+| PENSANDO | o anel vira um arco grosso que gira (0,8 volta/s); pupila um pouco menor | o rosto dá voltas |
 | FALANDO | a pupila pulsa com o nível da fala | a boca abre com a fala |
 
 ```cpp

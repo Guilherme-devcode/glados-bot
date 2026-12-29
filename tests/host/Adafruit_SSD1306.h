@@ -20,6 +20,20 @@ struct Adafruit_SSD1306 {
     while(x<y){ if(f>=0){y--;ddy+=2;f+=ddy;} x++;ddx+=2;f+=ddx;
       drawPixel(x0+x,y0+y,c);drawPixel(x0-x,y0+y,c);drawPixel(x0+x,y0-y,c);drawPixel(x0-x,y0-y,c);
       drawPixel(x0+y,y0+x,c);drawPixel(x0-y,y0+x,c);drawPixel(x0+y,y0-x,c);drawPixel(x0-y,y0-x,c);} }
+  // Mesmos pixels da Adafruit_GFX: miolo mais os quatro cantos (fillCircleHelper).
+  void fillRoundRect(int x, int y, int w, int h, int r, int c) {
+    for (int i = x + r; i < x + w - r; i++) drawFastVLine(i, y, h, c);
+    int f = 1 - r, ddx = 1, ddy = -2 * r, cx = 0, cy = r, px = cx, py = cy;
+    const int delta = h - 2 * r - 1, x1 = x + w - r - 1, x2 = x + r, y0 = y + r;
+    auto col = [&](int a, int b) { drawFastVLine(x1 + a, y0 - b, 2 * b + delta + 1, c); drawFastVLine(x2 - a, y0 - b, 2 * b + delta + 1, c); };
+    while (cx < cy) {
+      if (f >= 0) { cy--; ddy += 2; f += ddy; }
+      cx++; ddx += 2; f += ddx;
+      if (cx < cy + 1) col(cx, cy);
+      if (cy != py) { col(py, px); py = cy; }
+      px = cx;
+    }
+  }
   void fillCircle(int x0,int y0,int r,uint16_t c){
     drawFastVLine(x0,y0-r,2*r+1,c);
     int f=1-r,ddx=1,ddy=-2*r,x=0,y=r,px=x,py=y;
