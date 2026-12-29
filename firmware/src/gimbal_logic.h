@@ -11,9 +11,11 @@
 // Gestos curtos, não bloqueantes, somados ao olhar atual.
 enum class GimbalGesture {
   CONCORDAR, NEGAR, TREMER, CAIR, CURIOSA, PULO,
-  BOCEJO, ESPREGUICAR, PROCURAR, DUVIDA, DESPREZO, SUSPIRO, DANCAR, SUSTO, PENSAR, ANIMADA
+  BOCEJO, ESPREGUICAR, PROCURAR, DUVIDA, DESPREZO, SUSPIRO, DANCAR, SUSTO, PENSAR, ANIMADA,
+  // Passos de dança.
+  BALANCO, ROCK, ROBO, GIRO, TWIST, SAMBA, ONDA, VALSA
 };
-constexpr int kGestos = (int)GimbalGesture::ANIMADA + 1;
+constexpr int kGestos = (int)GimbalGesture::VALSA + 1;
 
 namespace pescoco {
 
@@ -26,6 +28,9 @@ constexpr float K_OLHAR = 38.0f, K_GESTO = 190.0f, VEL_OLHAR = 120.0f, VEL_GESTO
 constexpr float VEL_SOMA = 430.0f;
 // Com o alto-falante tocando sobra menos corrente: motor e som no máximo juntos reiniciam a placa.
 constexpr float COM_SOM = 0.5f;
+// A dança dura a música inteira. No amplo, só com o USB, ela derrubou a tensão em 14 s: aqui o
+// tamanho para no normal e os dois servos juntos têm teto menor.
+constexpr float DANCA_AMP = 1.0f, DANCA_VEL = 0.7f;
 
 struct Passo { int8_t pan, tilt; uint16_t ms; };
 struct Lista { const Passo* p; int n; };
@@ -52,6 +57,22 @@ inline Lista passos(GimbalGesture g) {
     case GimbalGesture::SUSTO: LISTA({-11, -23, 110}, {-13, -20, 260}, {-10, -18, 60}, {-14, -20, 60}, {-10, -18, 60}, {-13, -20, 500}, {0, -6, 300})
     case GimbalGesture::PENSAR: LISTA({14, -10, 900}, {17, -12, 900}, {11, -8, 500})
     case GimbalGesture::ANIMADA: LISTA({-9, -8, 160}, {9, 5, 160}, {-9, -8, 160}, {9, 5, 160}, {0, -5, 160})
+    // De um lado para o outro, descendo no meio.
+    case GimbalGesture::BALANCO: LISTA({-24, 0, 240}, {0, 10, 240}, {24, 0, 240}, {0, 10, 240}, {-24, 0, 240}, {0, 10, 240}, {24, 0, 240}, {0, 10, 240}, {-24, 0, 240}, {0, 10, 240}, {24, 0, 240}, {0, 0, 200})
+    // Bate cabeça: desce com força, sobe rápido, e vai virando.
+    case GimbalGesture::ROCK: LISTA({0, 20, 170}, {0, -12, 190}, {0, 20, 170}, {0, -12, 190}, {-14, 20, 170}, {-14, -12, 190}, {-14, 20, 170}, {-14, -12, 190}, {14, 20, 170}, {14, -12, 190}, {14, 20, 170}, {14, -12, 190}, {0, 22, 260}, {0, -4, 200})
+    // Trava em cada pose, como máquina.
+    case GimbalGesture::ROBO: LISTA({-26, 0, 420}, {-26, -16, 380}, {0, -16, 380}, {26, -16, 380}, {26, 10, 380}, {0, 10, 380}, {0, -10, 200}, {0, 10, 200}, {0, 0, 250})
+    // A cabeça desenha dois círculos, um para cada lado.
+    case GimbalGesture::GIRO: LISTA({0, -16, 190}, {20, -11, 190}, {28, 0, 190}, {20, 12, 190}, {0, 17, 190}, {-20, 12, 190}, {-28, 0, 190}, {-20, -11, 190}, {0, -16, 240}, {-20, -11, 190}, {-28, 0, 190}, {-20, 12, 190}, {0, 17, 190}, {20, 12, 190}, {28, 0, 190}, {0, 0, 220})
+    // Torce curtinho, abaixando e voltando.
+    case GimbalGesture::TWIST: LISTA({-15, -10, 160}, {15, -6, 160}, {-15, -1, 160}, {15, 4, 160}, {-15, 9, 160}, {15, 14, 160}, {-15, 14, 160}, {15, 9, 160}, {-15, 4, 160}, {15, -1, 160}, {-15, -6, 160}, {15, -10, 160}, {0, 0, 180})
+    // Dois curtos e um longo.
+    case GimbalGesture::SAMBA: LISTA({-10, 8, 130}, {8, -5, 130}, {-24, 9, 300}, {10, 8, 130}, {-8, -5, 130}, {24, 9, 300}, {-10, 8, 130}, {8, -5, 130}, {-24, 9, 300}, {10, 8, 130}, {-8, -5, 130}, {24, 9, 300}, {0, -12, 160}, {0, 6, 180})
+    // Varre de ponta a ponta, subindo e descendo.
+    case GimbalGesture::ONDA: LISTA({-32, 8, 320}, {-20, -12, 240}, {-8, 10, 240}, {6, -12, 240}, {18, 10, 240}, {32, -8, 340}, {18, 10, 240}, {6, -12, 240}, {-8, 10, 240}, {-20, -12, 240}, {0, 0, 260})
+    // Um, dois, três: larga e lenta.
+    case GimbalGesture::VALSA: LISTA({-28, 12, 460}, {-20, -6, 300}, {-24, -10, 300}, {28, 12, 460}, {20, -6, 300}, {24, -10, 300}, {-28, 12, 460}, {0, -12, 340}, {0, 0, 300})
   }
 #undef LISTA
   return {nullptr, 0};
@@ -68,7 +89,7 @@ class Pescoco {
   int amplitude() const { return amp_; }
   /** Parada onde está: o motor faz barulho ao lado do microfone. */
   void quieta(bool q) { quieta_ = q; }
-  void gesto(GimbalGesture g) { lista_ = passos(g); passo_ = 0; resta_ = lista_.n ? lista_.p[0].ms : 0; }
+  void gesto(GimbalGesture g) { danca_ = g == GimbalGesture::DANCAR || g >= GimbalGesture::BALANCO; lista_ = passos(g); passo_ = 0; resta_ = lista_.n ? lista_.p[0].ms : 0; }
   bool gesticulando() const { return passo_ >= 0; }
   /** Fala: a cada sílaba forte, um pequeno acento para um lado. `sorte`: 0..1. */
   void falando(bool sim, float nivel, float sorte) {
@@ -92,7 +113,10 @@ class Pescoco {
       if (resta_ <= 0) { if (++passo_ >= lista_.n) passo_ = -1; else resta_ += lista_.p[passo_].ms; }
     }
     folga_ += ((soando_ ? COM_SOM : 1.0f) - folga_) * (dt / 0.15f > 1 ? 1 : dt / 0.15f);
-    const float a = passo_ >= 0 ? AMPLITUDE[amp_] * folga_ : AMPLITUDE[amp_];
+    const bool danca = danca_ && passo_ >= 0;
+    const float amp = danca && AMPLITUDE[amp_] > DANCA_AMP ? DANCA_AMP : AMPLITUDE[amp_];
+    const float a = passo_ >= 0 ? amp * folga_ : amp;
+    const float teto = VEL_SOMA * (danca ? DANCA_VEL : 1.0f);
     if (!quieta_) {
       alvoP_ = lim((olhaP_ + postP_ - gp + falaP_) * a, PAN_MAX);
       alvoT_ = lim((olhaT_ + postT_ + gt + falaT_) * a, TILT_MAX);
@@ -106,7 +130,7 @@ class Pescoco {
       vp_ = lim(vp_ + (k * (alvoP_ - pan_) - c * vp_) * s, vmax);
       vt_ = lim(vt_ + (k * (alvoT_ - tilt_) - c * vt_) * s, vmax);
       const float soma = fabsf(vp_) + fabsf(vt_);
-      if (soma > VEL_SOMA * folga_) { vp_ *= VEL_SOMA * folga_ / soma; vt_ *= VEL_SOMA * folga_ / soma; }
+      if (soma > teto * folga_) { vp_ *= teto * folga_ / soma; vt_ *= teto * folga_ / soma; }
       pan_ = lim(pan_ + vp_ * s, PAN_MAX);
       tilt_ = lim(tilt_ + vt_ * s, TILT_MAX);
     }
@@ -121,7 +145,7 @@ class Pescoco {
   float alvoP_ = 0, alvoT_ = 0, pan_ = 0, tilt_ = 0, vp_ = 0, vt_ = 0;
   int amp_ = 2, passo_ = -1;
   float resta_ = 0;
-  bool quieta_ = false, soando_ = false;
+  bool quieta_ = false, soando_ = false, danca_ = false;
   float folga_ = 1;
   Lista lista_{nullptr, 0};
 };

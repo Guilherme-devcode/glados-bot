@@ -56,6 +56,21 @@ int main() {
     printf("gesto calada %.0f graus a %.0f/s, com som %.0f a %.0f/s\n", ang[0], vel[0], ang[1], vel[1]);
     OK(ang[1] > 8 && ang[1] < ang[0] * 0.65f && vel[1] < vel[0] * 0.65f);
   }
+  { // dança: no amplo não passa do normal, e os dois servos juntos ficam no teto menor
+    for (int g = (int)GimbalGesture::BALANCO; g < kGestos; g++) {
+      float m[2] = {0, 0};
+      for (int amp = 1; amp < 3; amp++) {
+        Pescoco p; p.amplitude(amp); p.gesto((GimbalGesture)g); float a = 0, b = 0;
+        while (p.gesticulando()) {
+          p.tick(0.02f);
+          m[amp - 1] = fmaxf(m[amp - 1], fabsf(p.pan()) + fabsf(p.tilt()));
+          OK(fabsf(p.pan() - a) + fabsf(p.tilt() - b) <= VEL_SOMA * DANCA_VEL * 0.02f + 0.1f);
+          a = p.pan(); b = p.tilt();
+        }
+      }
+      OK(m[0] > 12 && fabsf(m[0] - m[1]) < 0.01f);
+    }
+  }
   { // fala: balança; calou, volta
     Pescoco p; float m = 0;
     for (int i = 0; i < 200; i++) { p.falando(true, 0.6f, (i * 37 % 100) / 100.0f); p.tick(0.02f); if (fabsf(p.pan()) > m) m = fabsf(p.pan()); }
