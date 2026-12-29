@@ -103,6 +103,10 @@ class GladosEye {
   // Dormindo, um balão com um ícone e uma palavra. false se ela está acordada.
   bool sonhar(const char* nome, const char* texto, unsigned ms = 9000);
   void clearIcons();  // limpa fila e devolve o olho
+  // Notas musicais subindo dos dois lados do rosto por `ms`. Chamar de novo prolonga; 0 tira.
+  void notas(unsigned ms);
+  // Balde de pipoca no canto, estourando, enquanto ele assiste. Mesma regra do tempo.
+  void pipoca(unsigned ms);
 
  private:
   // BRL, e não BR: o SDK do ESP32-S3 define a macro BR (registrador Xtensa).
@@ -154,6 +158,8 @@ class GladosEye {
   char sonhoTexto_[12] = {0};
   unsigned long sonhoT0_ = 0;
   unsigned sonhoMs_ = 0;
+  bool notas_ = false, pipoca_ = false;
+  unsigned long notasAte_ = 0, pipocaAte_ = 0;
 
   struct IconReq { int id; unsigned ms; char text[40]; };
   static const int kIconQ = 4;
@@ -183,6 +189,8 @@ class GladosEye {
   void renderGota(int x, int y);
   void renderZs();
   void renderSonho();
+  void renderNotas();
+  void renderPipoca();
   void render();
   void renderPet();
   void renderWheatley();

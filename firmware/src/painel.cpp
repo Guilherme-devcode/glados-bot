@@ -166,6 +166,11 @@ static void tratar(const String& json, PainelVia via) {
     if (c["cala"] | false) despertadorCalar();
     if (c["toca"].is<bool>()) despertadorNoApp(c["toca"]);
     if (c["galo"].is<const char*>()) despertadorGalo(c["galo"]);
+  } else if (op == "notas") {
+    // Música tocando no PC. O app renova enquanto dura; se ele sumir, as notas somem sozinhas.
+    eye.notas(constrain((int)(c["ms"] | 0), 0, 10000));
+  } else if (op == "pipoca") {
+    eye.pipoca(constrain((int)(c["ms"] | 0), 0, 10000));
   } else if (op == "sonho") {
     if (!eye.sonhar(c["icone"] | "nuvem", c["texto"] | "")) r["erro"] = "acordada";
   } else if (op == "movimento") {

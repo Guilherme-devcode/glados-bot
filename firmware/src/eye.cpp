@@ -166,6 +166,18 @@ bool GladosEye::sonhar(const char* nome, const char* texto, unsigned ms) {
   return true;
 }
 
+void GladosEye::notas(unsigned ms) {
+  notas_ = ms > 0;
+  notasAte_ = millis() + ms;
+  sujo_ = true;
+}
+
+void GladosEye::pipoca(unsigned ms) {
+  pipoca_ = ms > 0;
+  pipocaAte_ = millis() + ms;
+  sujo_ = true;
+}
+
 void GladosEye::getLook(int& x, int& y) const { x = lookX_; y = lookY_; }
 
 void GladosEye::setExpression(EyeExpression e) {
@@ -413,6 +425,8 @@ void GladosEye::tick(unsigned long now) {
   }
   if (reflete_ && desde(now, refleteAte_) > 0) { reflete_ = false; applyTargets(); }
   if (sonho_ >= 0 && (expression_ != EyeExpression::DORMINDO || desde(now, sonhoT0_) > (int32_t)sonhoMs_)) { sonho_ = -1; sujo_ = true; }
+  if (notas_ && desde(now, notasAte_) > 0) { notas_ = false; sujo_ = true; }
+  if (pipoca_ && desde(now, pipocaAte_) > 0) { pipoca_ = false; sujo_ = true; }
   if (venceu(now, nextJit_)) {
     jitX_ = (random(3) - 1) * 0.7f;
     jitY_ = (random(3) - 1) * 0.5f;
@@ -473,11 +487,14 @@ void GladosEye::draw() {
       junta(rnd(pulsoFala() * 2.0f)); junta(rnd(p_[PU] * 40.0f)); junta(rnd(a_[PEN] * 40.0f));
     }
   }
+  if (notas_ || pipoca_) junta(lastMs_ / 66);  // 15 quadros por segundo bastam
   if (!sujo_ && sig == lastSig_) return;
   lastSig_ = sig;
   sujo_ = false;
   display_->clearDisplay();
   if (petMode_) renderPet(); else if (wheatley_) renderWheatley(); else render();
+  if (notas_) renderNotas();
+  if (pipoca_) renderPipoca();
   display_->display();
 }
 
@@ -573,6 +590,53 @@ void GladosEye::renderSonho() {
     icons::draw(display_, sonho_, t, kSonhoCx, kSonhoCy, 0.42f);
     const int n = (int)((t - 0.8f) * 8.0f);
     if (n > 0 && sonhoTexto_[0]) icons::drawLabel(display_, sonhoTexto_, n, 88, 127, 46);
+  }
+}
+
+// Quatro notas, duas por lado, subindo e balançando. Só nas margens: o rosto fica livre.
+void GladosEye::renderNotas() {
+  const uint16_t W = SSD1306_WHITE;
+  // O Wheatley ocupa quase a tela toda: nele, só colcheias, coladas nas bordas.
+  static const uint8_t kX[2][4] = {{7, 116, 19, 105}, {5, 117, 5, 117}};
+  for (int i = 0; i < 4; i++) {
+    const float sobe = (lastMs_ % 2800) / 2800.0f + i * 0.27f;
+    const float u = sobe - floorf(sobe);
+    const int x = kX[wheatley_][i] + rnd((wheatley_ ? 1.5f : 3.0f) * sinf(u * 12.6f + i)), y = 72 - rnd(u * 82.0f);
+    display_->fillCircle(x, y, 2, W);
+    display_->drawFastHLine(x - 3, y, 7, W);
+    for (int k = 2; k < 4; k++) display_->drawFastVLine(x + k, y - 11, 11, W);
+    if (i % 2 && !wheatley_) {  // par de colcheias, ligadas por cima
+      display_->fillCircle(x - 8, y + 1, 2, W);
+      for (int k = 0; k < 2; k++) display_->drawFastVLine(x - 6 + k, y - 10, 11, W);
+      for (int k = 0; k < 3; k++) display_->drawFastHLine(x - 6, y - 12 + k, 10, W);
+    } else {      // colcheia, com a bandeirola
+      display_->drawLine(x + 4, y - 11, x + 7, y - 7, W);
+      display_->drawLine(x + 4, y - 10, x + 7, y - 6, W);
+      display_->drawFastVLine(x + 7, y - 6, 3, W);
+    }
+  }
+}
+
+// O balde listrado no canto direito e, a cada poucos segundos, uma pipoca que salta para o rosto.
+void GladosEye::renderPipoca() {
+  const uint16_t W = SSD1306_WHITE, B = SSD1306_BLACK;
+  for (int y = 47; y < 64; y++) {  // mais largo em cima
+    const int m = (y - 47) / 5, x0 = 105 + m, n = 21 - 2 * m;
+    display_->drawFastHLine(x0 - 1, y, n + 2, B);
+    display_->drawFastHLine(x0, y, n, W);
+    for (int k = 1; k < 5; k += 2) display_->drawFastHLine(x0 + k * n / 5, y, n / 5, B);
+  }
+  display_->drawFastHLine(104, 46, 23, W);
+  static const int8_t kX[5] = {107, 112, 116, 120, 124}, kY[5] = {43, 41, 43, 41, 43};
+  for (int i = 0; i < 5; i++) {
+    display_->fillCircle(kX[i], kY[i], 3, B);
+    display_->drawCircle(kX[i], kY[i], 2, W);
+    display_->drawPixel(kX[i], kY[i], W);
+  }
+  const float t = (lastMs_ % 3200) / 3200.0f;
+  if (t < 0.3f) {
+    const float u = t / 0.3f;
+    display_->fillCircle(rnd(114 - 22 * u), rnd(38 - 80 * u * (1 - u) + 4 * u), 2, W);
   }
 }
 

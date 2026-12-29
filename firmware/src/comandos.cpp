@@ -282,7 +282,8 @@ static const NomeGesto kNomesGesto[] = {
   {"sim", GimbalGesture::CONCORDAR}, {"nao", GimbalGesture::NEGAR}, {"tremer", GimbalGesture::TREMER}, {"cair", GimbalGesture::CAIR},
   {"curiosa", GimbalGesture::CURIOSA}, {"pulo", GimbalGesture::PULO}, {"bocejo", GimbalGesture::BOCEJO}, {"espreguicar", GimbalGesture::ESPREGUICAR},
   {"procurar", GimbalGesture::PROCURAR}, {"duvida", GimbalGesture::DUVIDA}, {"desprezo", GimbalGesture::DESPREZO}, {"suspiro", GimbalGesture::SUSPIRO},
-  {"danca", GimbalGesture::DANCAR}, {"susto", GimbalGesture::SUSTO}, {"pensar", GimbalGesture::PENSAR}, {"animada", GimbalGesture::ANIMADA}};
+  {"danca", GimbalGesture::DANCAR}, {"susto", GimbalGesture::SUSTO}, {"pensar", GimbalGesture::PENSAR}, {"animada", GimbalGesture::ANIMADA},
+  {"balanco", GimbalGesture::BALANCO}, {"rock", GimbalGesture::ROCK}, {"robo", GimbalGesture::ROBO}, {"giro", GimbalGesture::GIRO}, {"twist", GimbalGesture::TWIST}, {"samba", GimbalGesture::SAMBA}, {"onda", GimbalGesture::ONDA}, {"valsa", GimbalGesture::VALSA}};
 static_assert(sizeof kNomesGesto / sizeof *kNomesGesto == kGestos, "um nome por gesto");
 
 static void demoTick(unsigned long agora) {
@@ -303,6 +304,7 @@ void mostrarAjuda() {
   Serial.println(F("expressao <humor> | demo rostos | soneca"));
   Serial.println(F("gesto <nome>: sim nao tremer cair curiosa pulo bocejo espreguicar procurar"));
   Serial.println(F("             duvida desprezo suspiro danca susto pensar animada"));
+  Serial.println(F("    danca:   balanco rock robo giro twist samba onda valsa"));
   Serial.println(F("  humor: neutra feliz brava entediada curiosa sonolenta surpresa carinhosa"));
   Serial.println(F("         triste desconfiada apaixonada tonta assustada convencida"));
   Serial.println(F("pomodoro 25 5 | pomodoro parar | reuniao 30 | reuniao fim"));
