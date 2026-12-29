@@ -17,4 +17,7 @@ void painelTick(unsigned long agora);
 void painelFala(const String& texto);   // ela disse algo
 void painelDespertei();                 // tocaram nela com o despertador do app tocando
 void painelSusto();                     // barulho súbito
+bool painelOuvido();  // há app escutando?
+void painelMesa(const String& json);  // a partida como está, para o tabuleiro do app
+void painelJogo(const char* jogo, const char* ev);  // o que houve na partida: o app comenta em voz alta
 void painelGesto(const char* nome);     // o sensor viu algo

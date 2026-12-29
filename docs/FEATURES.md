@@ -16,7 +16,8 @@ Além do olho, dos ícones e da personalidade, o robô faz isto. Tudo funciona o
 | **Servos expressivos** | automático, ou `gesto <nome>` | 16 gestos (`sim nao tremer cair curiosa pulo bocejo espreguicar procurar duvida desprezo suspiro danca susto pensar animada`), postura por humor, balanço ao falar e olhadas quando parada. Alcance de até 55° para os lados e 38° para cima e para baixo; três tamanhos no app (Suave, Normal, Amplo). Queda de tensão diminui um tamanho sozinha |
 | **Susto** | barulho súbito e alto | Pula e arregala; no máximo uma vez por minuto |
 | **Tela no app** | automático com o app aberto | O app mostra o que está aceso no OLED, ao vivo |
-| **Jogos** | `jogo dado` · `jogo ppt pedra` · `jogo parimpar par 3` | Ícone com o resultado e zombaria |
+| **Jogos na tela** | UP e DOWN juntos, toque curto · `jogo` · `jogo velha` | Velha, pedra papel tesoura, memória, número secreto, forca e pong. Ver [abaixo](#jogos-na-tela) |
+| **Jogos rápidos** | `jogo dado` · `jogo ppt pedra` · `jogo parimpar par 3` | Ícone com o resultado e zombaria |
 | **Clima** (Wi-Fi) | `clima` | Sol, nublado, chuva ou raio + temperatura (Open-Meteo, sem chave) |
 | **Painel de dev** (Wi-Fi) | `GITHUB_REPO` em `secrets.h` | PR novo → ícone `pr`; build verde → `ok`; build quebrada → `erro` (ela comenta) |
 | **Alertas** (Wi-Fi) | `tools/notificar.py <ip> --icone chat --falar` | Qualquer ícone, com fala se `--falar` (`chat`, `moeda` e `email` viram "lead novo") |
@@ -33,6 +34,22 @@ python3 tools/notificar.py <ip-do-robo> --icone chat --texto "LEAD NOVO" --falar
 ```
 
 O GitHub Actions roda na nuvem e **não alcança** o IP da sua casa; por isso o painel de dev usa a consulta do próprio robô à API do GitHub.
+
+## Jogos na tela
+
+Rodam inteiros no robô: sem PC, sem Wi-Fi e sem Claude. As regras estão em `jogos_logic.h`, o desenho em `jogos_tela.h`.
+
+| Botão | Faz |
+|---|---|
+| UP e DOWN juntos, toque curto | Abre a lista (3 s ainda abrem a rede de configuração) |
+| UP, DOWN | Escolhem; no pong, a raquete; no número, segurar acelera |
+| BOOT | Joga ou confirma; no fim da partida, começa outra |
+| BOOT por 1 s | Volta para a lista, e da lista para o rosto |
+
+Na memória, UP, BOOT e DOWN são os três símbolos, na ordem da tela. O recorde fica gravado. Dois minutos sem jogar e o rosto volta.
+Durante a partida ela não dorme, não puxa assunto e não mexe a cabeça. Um plano da ponte e o despertador passam na frente.
+
+Por comando: `jogo velha`, `jogo ppt`, `jogo memoria`, `jogo numero`, `jogo forca`, `jogo pong`, `jogo sair` e a jogada, `jogo diz 5`.
 
 ## Voz
 

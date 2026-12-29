@@ -6,6 +6,7 @@
 #include "rede.h"
 #include "audio.h"
 #include "despertador.h"
+#include "jogos.h"
 #include "painel.h"
 #include "portal.h"
 #include "voz_cliente.h"
@@ -45,6 +46,7 @@ void setup() {
   rotinasBegin();
   painelBegin();
   despertadorBegin();
+  jogosBegin();
   if (redeSituacao() == RedeSit::SEM) portalAbrir();
   eye.setPetMode(modo == MODO_PET);
   mostrarAjuda();
@@ -75,13 +77,15 @@ static void rostoTick(unsigned long agora) {
     else eye.refletir(0);
   }
   // Algo perto do sensor: olho e cabeça vão atrás, sem o passeio do olhar no meio.
-  if (seguidor.seguindo()) eye.fitar(lroundf(seguidor.x()), lroundf(seguidor.y()), 600);
+  if (seguidor.seguindo() && !jogosNaTela()) eye.fitar(lroundf(seguidor.x()), lroundf(seguidor.y()), 600);
   eye.setAudioLevel(audioNivel());
   eye.setProgresso(pomo.fracaoRestante(agora));
   eye.tick(agora);
   // Alguém falando com ela: a cabeça para, porque o motor faz barulho ao lado do microfone.
   gimbal.quieta(vozEstado() == VozEstado::OUVINDO || vozEstado() == VozEstado::ENVIANDO);
   gimbal.falando(eye.isSpeaking(), audioNivel());
+  // Jogando, a tela fica virada para a pessoa. No fim da partida ela ainda pode reagir com um gesto.
+  if (jogosNaTela()) { gimbal.look(0, 0); gimbal.postura(0, 0); gimbalTick(agora); return; }
   // Dormindo, a cabeça fica caída e parada.
   if (emotions.dormindo()) { gimbal.look(0, 6); gimbal.postura(0, 0); gimbalTick(agora); return; }
   // O gimbal segue o olho, e cada humor segura a cabeça do seu jeito.
@@ -109,6 +113,7 @@ void loop() {
   audioTick(agora);
   vozTick(agora);
   despertadorTick(agora);
+  jogosTick(agora);
   rotinasTick(agora);
   delay(2);  // o olho se limita a ~30 quadros/s sozinho; o gimbal, a 50 Hz
 }

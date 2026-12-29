@@ -9,6 +9,7 @@
 #include "audio.h"
 #include "despertador.h"
 #include "gesto.h"
+#include "jogos.h"
 #include "portal.h"
 #include "rede.h"
 #include "tela_codec.h"
@@ -86,7 +87,8 @@ static void estado(PainelVia via) {
   d["rssi"] = redeConectada() ? WiFi.RSSI() : 0;
   d["chave"] = ponte.configurada();
   d["ponte"] = ponte.pronta();
-  d["ocupada"] = reuniao.ativa || pomo.ativo();  // o app não puxa conversa agora
+  d["jogo"] = jogosNome();
+  d["ocupada"] = reuniao.ativa || pomo.ativo() || jogosAtivo();  // o app não puxa conversa agora
   d["volume"] = audioVolume();
   d["brilho"] = brilho();
   d["galo"] = despertadorCantando();
@@ -119,7 +121,7 @@ static void tratar(const String& json, PainelVia via) {
   JsonDocument r;
   r["op"] = "feito";
   r["de"] = op;
-  if (op == "estado") { estado(via); return; }
+  if (op == "estado") { estado(via); jogosContar(); return; }
   if (op == "tela") {  // sem resposta: o que volta é a imagem
     telaVista = c["v"] | true;
     telaAte = millis() + TELA_PEDIDO_MS;
@@ -144,7 +146,9 @@ static void tratar(const String& json, PainelVia via) {
     cmd.toLowerCase();
     // processarControle não conhece "ponte": daqui não sai aprovação nem chave.
     emotions.despertar();
-    if (!processarControle(cmd)) r["erro"] = "desconhecido";
+    // Dança pedida por música não pode balançar a tela no meio da partida.
+    if (jogosNaTela() && cmd.startsWith("gesto")) {}
+    else if (!processarControle(cmd)) r["erro"] = "desconhecido";
     eye.setExpression(emotions.eyeExpression());
   } else if (op == "dizer") {
     responder(String((const char*)(c["texto"] | "")));
@@ -218,7 +222,7 @@ static void telaTick(unsigned long agora) {
   if ((long)(agora - telaAte) > 0) { telaVista = false; telaChave = true; return; }
   const bool wifi = ponte.pronta();
   // Pelo cabo vai em texto, junto do log: menos quadros, para não segurar o olho.
-  if (agora - telaUltima < (wifi ? TELA_WIFI_MS : TELA_USB_MS) || (wifi && !vozPodeReceber())) return;
+  if (agora - telaUltima < (wifi ? (jogosPong() ? TELA_WIFI_MS / 2 : TELA_WIFI_MS) : TELA_USB_MS) || (wifi && !vozPodeReceber())) return;
   const uint8_t* fb = display.getBuffer();
   if (!fb) return;
   const bool chave = telaChave || agora - telaChaveEm > TELA_CHAVE_MS;  // também diz "estou aqui"
@@ -300,6 +304,23 @@ void painelSusto() {
   if (!usbOuve && !ponteOuve) return;
   JsonDocument d;
   d["op"] = "susto";
+  avisar(d);
+}
+
+bool painelOuvido() { return usbOuve || ponteOuve; }
+void painelMesa(const String& json) {
+  JsonDocument d;
+  if (!painelOuvido() || deserializeJson(d, json)) return;
+  d["op"] = "mesa";
+  avisar(d);
+}
+
+void painelJogo(const char* jogo, const char* ev) {
+  if (!usbOuve && !ponteOuve) return;
+  JsonDocument d;
+  d["op"] = "jogo";
+  d["jogo"] = jogo;
+  d["ev"] = ev;
   avisar(d);
 }
 
