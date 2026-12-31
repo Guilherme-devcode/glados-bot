@@ -28,9 +28,10 @@ constexpr float K_OLHAR = 38.0f, K_GESTO = 190.0f, VEL_OLHAR = 120.0f, VEL_GESTO
 constexpr float VEL_SOMA = 430.0f;
 // Com o alto-falante tocando sobra menos corrente: motor e som no máximo juntos reiniciam a placa.
 constexpr float COM_SOM = 0.5f;
-// A dança dura a música inteira. No amplo, só com o USB, ela derrubou a tensão em 14 s: aqui o
-// tamanho para no normal e os dois servos juntos têm teto menor.
-constexpr float DANCA_AMP = 1.0f, DANCA_VEL = 0.7f;
+// A dança dura a música inteira. Ampla e no tempo dos outros gestos, só com o USB, ela derrubou a
+// tensão em 14 s. Para ir longe sem isso, cada passo dura mais e a velocidade somada tem teto menor.
+// Mudou o tempo? As durações do app (DANCAS, em rosto.ts) mudam junto.
+constexpr float DANCA_VEL = 0.7f, DANCA_TEMPO = 1.4f;
 
 struct Passo { int8_t pan, tilt; uint16_t ms; };
 struct Lista { const Passo* p; int n; };
@@ -89,8 +90,9 @@ class Pescoco {
   int amplitude() const { return amp_; }
   /** Parada onde está: o motor faz barulho ao lado do microfone. */
   void quieta(bool q) { quieta_ = q; }
-  void gesto(GimbalGesture g) { danca_ = g == GimbalGesture::DANCAR || g >= GimbalGesture::BALANCO; lista_ = passos(g); passo_ = 0; resta_ = lista_.n ? lista_.p[0].ms : 0; }
+  void gesto(GimbalGesture g) { danca_ = g == GimbalGesture::DANCAR || g >= GimbalGesture::BALANCO; lista_ = passos(g); passo_ = 0; resta_ = lista_.n ? duracao(0) : 0; }
   bool gesticulando() const { return passo_ >= 0; }
+  bool dancando() const { return danca_ && passo_ >= 0; }
   /** Fala: a cada sílaba forte, um pequeno acento para um lado. `sorte`: 0..1. */
   void falando(bool sim, float nivel, float sorte) {
     soando_ = sim;
@@ -110,11 +112,11 @@ class Pescoco {
     if (passo_ >= 0) {
       gp = lista_.p[passo_].pan; gt = lista_.p[passo_].tilt;
       resta_ -= ms;
-      if (resta_ <= 0) { if (++passo_ >= lista_.n) passo_ = -1; else resta_ += lista_.p[passo_].ms; }
+      if (resta_ <= 0) { if (++passo_ >= lista_.n) passo_ = -1; else resta_ += duracao(passo_); }
     }
     folga_ += ((soando_ ? COM_SOM : 1.0f) - folga_) * (dt / 0.15f > 1 ? 1 : dt / 0.15f);
-    const bool danca = danca_ && passo_ >= 0;
-    const float amp = danca && AMPLITUDE[amp_] > DANCA_AMP ? DANCA_AMP : AMPLITUDE[amp_];
+    const bool danca = dancando();
+    const float amp = AMPLITUDE[amp_];
     const float a = passo_ >= 0 ? amp * folga_ : amp;
     const float teto = VEL_SOMA * (danca ? DANCA_VEL : 1.0f);
     if (!quieta_) {
@@ -140,6 +142,7 @@ class Pescoco {
   bool andando() const { return fabsf(vp_) + fabsf(vt_) > 4.0f; }
 
  private:
+  float duracao(int i) const { return lista_.p[i].ms * (danca_ ? DANCA_TEMPO : 1.0f); }
   static float lim(float v, float m) { return v < -m ? -m : v > m ? m : v; }
   float olhaP_ = 0, olhaT_ = 0, postP_ = 0, postT_ = 0, falaP_ = 0, falaT_ = 0, acento_ = 0;
   float alvoP_ = 0, alvoT_ = 0, pan_ = 0, tilt_ = 0, vp_ = 0, vt_ = 0;

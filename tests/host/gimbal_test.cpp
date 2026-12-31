@@ -42,6 +42,13 @@ int main() {
     const float a = p.pan(); for (int i = 0; i < 20; i++) p.tick(0.02f);
     OK(fabsf(p.pan() - a) < 0.3f); OK(!p.andando());
   }
+  { // dancando: só nos passos de dança; é o que deixa a escuta da sala não segurar a cabeça
+    Pescoco p; OK(!p.dancando());
+    p.gesto(GimbalGesture::ROCK); OK(p.dancando());
+    while (p.gesticulando()) p.tick(0.02f);
+    OK(!p.dancando());
+    p.gesto(GimbalGesture::CONCORDAR); OK(p.gesticulando() && !p.dancando());
+  }
   { // com som tocando, o gesto sai menor e mais devagar: juntos no máximo, a placa reinicia
     float ang[2] = {0, 0}, vel[2] = {0, 0};
     for (int som = 0; som < 2; som++) {
@@ -56,7 +63,7 @@ int main() {
     printf("gesto calada %.0f graus a %.0f/s, com som %.0f a %.0f/s\n", ang[0], vel[0], ang[1], vel[1]);
     OK(ang[1] > 8 && ang[1] < ang[0] * 0.65f && vel[1] < vel[0] * 0.65f);
   }
-  { // dança: no amplo não passa do normal, e os dois servos juntos ficam no teto menor
+  { // dança: no amplo ela vai mais longe, mas os dois servos juntos ficam no teto menor
     for (int g = (int)GimbalGesture::BALANCO; g < kGestos; g++) {
       float m[2] = {0, 0};
       for (int amp = 1; amp < 3; amp++) {
@@ -68,7 +75,7 @@ int main() {
           a = p.pan(); b = p.tilt();
         }
       }
-      OK(m[0] > 12 && fabsf(m[0] - m[1]) < 0.01f);
+      OK(m[0] > 12 && m[1] > m[0] * 1.2f);
     }
   }
   { // fala: balança; calou, volta

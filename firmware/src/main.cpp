@@ -82,7 +82,9 @@ static void rostoTick(unsigned long agora) {
   eye.setProgresso(pomo.fracaoRestante(agora));
   eye.tick(agora);
   // Alguém falando com ela: a cabeça para, porque o motor faz barulho ao lado do microfone.
-  gimbal.quieta(vozEstado() == VozEstado::OUVINDO || vozEstado() == VozEstado::ENVIANDO);
+  // Dançando, a escuta da sala não conta: a música abre uma atrás da outra, e ela nunca sairia do lugar.
+  const bool ouvindo = vozEstado() == VozEstado::OUVINDO || vozEstado() == VozEstado::ENVIANDO;
+  gimbal.quieta(ouvindo && !(vozDeFundo() && gimbal.dancando()));
   gimbal.falando(eye.isSpeaking(), audioNivel());
   // Jogando, a tela fica virada para a pessoa. No fim da partida ela ainda pode reagir com um gesto.
   if (jogosNaTela()) { gimbal.look(0, 0); gimbal.postura(0, 0); gimbalTick(agora); return; }

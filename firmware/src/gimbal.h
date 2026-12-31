@@ -15,6 +15,7 @@ class Gimbal {
   void setEnabled(bool enabled) { enabled_ = enabled; }
   void gesture(GimbalGesture g) { p_.gesto(g); }  // sem bloquear
   bool gesturing() const { return p_.gesticulando(); }
+  bool dancando() const { return p_.dancando(); }
   void falando(bool sim, float nivel) { p_.falando(sim, nivel, random(1000) / 1000.0f); }
   void quieta(bool q) { p_.quieta(q); }
   bool andando() const { return p_.andando(); }

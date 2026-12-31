@@ -35,6 +35,8 @@ VozEstado vozEstado();  // para o rosto: ouvindo, mandando a fala, esperando a p
 /** Microfone sempre aberto, para atender pelo nome. Quem procura o nome é a ponte, no PC. */
 bool vozEscutaContinua();
 void vozMudarEscuta(bool ligada);
+/** A escuta de agora é a da sala, e não a do botão. */
+bool vozDeFundo();
 
 bool vozFalando();     // áudio da ponte chegando ou tocando
 void vozPararFala();   // cala e ignora o resto dessa fala

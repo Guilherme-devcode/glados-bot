@@ -128,6 +128,8 @@ VozEstado vozEstado() {
   return VozEstado::PARADA;
 }
 
+bool vozDeFundo() { return escuta.continua(); }
+
 bool vozEscutaContinua() { return escutaContinua; }
 
 void vozMudarEscuta(bool ligada) {
@@ -139,6 +141,7 @@ void vozMudarEscuta(bool ligada) {
 }
 #else
 bool vozOuvir() { return false; }
+bool vozDeFundo() { return false; }
 bool vozEscutaContinua() { return false; }
 void vozMudarEscuta(bool) {}
 VozEstado vozEstado() { return VozEstado::PARADA; }
