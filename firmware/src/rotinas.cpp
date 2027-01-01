@@ -58,6 +58,12 @@ static void gestoPorEmocao(Emotion e) {
     case Emotion::SURPRESA: gimbal.gesture(GimbalGesture::PULO); break;
     case Emotion::TONTA: gimbal.gesture(GimbalGesture::NEGAR); break;
     case Emotion::DESCONFIADA: gimbal.gesture(GimbalGesture::DUVIDA); break;
+    case Emotion::FESTEIRA: gimbal.gesture(GimbalGesture::ANIMADA); break;
+    case Emotion::RINDO: gimbal.gesture(GimbalGesture::ANIMADA); break;
+    case Emotion::MARAVILHADA: gimbal.gesture(GimbalGesture::CURIOSA); break;
+    case Emotion::DESCOLADA: gimbal.gesture(GimbalGesture::CONCORDAR); break;
+    case Emotion::CHOROSA: gimbal.gesture(GimbalGesture::SUSPIRO); break;
+    case Emotion::ENVERGONHADA: gimbal.gesture(GimbalGesture::DUVIDA); break;
     case Emotion::CURIOSA: gimbal.gesture(GimbalGesture::CURIOSA); break;
     default: break;
   }

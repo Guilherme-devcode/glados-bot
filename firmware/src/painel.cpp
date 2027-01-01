@@ -175,6 +175,11 @@ static void tratar(const String& json, PainelVia via) {
     eye.notas(constrain((int)(c["ms"] | 0), 0, 10000));
   } else if (op == "pipoca") {
     eye.pipoca(constrain((int)(c["ms"] | 0), 0, 10000));
+  } else if (op == "enfeite") {
+    // O app renova enquanto a data dura; se ele sumir, o enfeite some sozinho.
+    Enfeite e;
+    if (GladosEye::enfeitePorNome(c["v"] | "", e)) eye.enfeitar(e, constrain((int)(c["ms"] | 0), 0, 30000));
+    else r["erro"] = "invalido";
   } else if (op == "sonho") {
     if (!eye.sonhar(c["icone"] | "nuvem", c["texto"] | "")) r["erro"] = "acordada";
   } else if (op == "movimento") {

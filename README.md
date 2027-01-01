@@ -27,7 +27,7 @@ assinatura que você já tem. Nenhuma chave de API de IA.
 | Recurso | Como funciona |
 |---|---|
 | **Olho** | Um olho grande no OLED, com transições suaves entre os humores (molas + piscada de transição), olhar que desliza e pupila que pulsa ao falar. Ver `firmware/src/eye.*` e `docs/EMOTIONS.md` |
-| **Emoções** | NEUTRA, FELIZ, BRAVA, ENTEDIADA, CURIOSA, SONOLENTA, SURPRESA, CARINHOSA, TRISTE, DESCONFIADA, APAIXONADA, TONTA, ASSUSTADA, CONVENCIDA, cada uma com rosto próprio, e uma soneca depois de 20 min sem ninguém. O humor decai com o tempo e muda com elogios, insultos, acertos e erros. Ver `docs/EMOTIONS.md` |
+| **Emoções** | NEUTRA, FELIZ, BRAVA, ENTEDIADA, CURIOSA, SONOLENTA, SURPRESA, CARINHOSA, TRISTE, DESCONFIADA, APAIXONADA, TONTA, ASSUSTADA, CONVENCIDA, FESTEIRA, RINDO, MARAVILHADA, DESCOLADA, CHOROSA, ENVERGONHADA, cada uma com rosto próprio, e uma soneca depois de 20 min sem ninguém. O humor decai com o tempo e muda com elogios, insultos, acertos e erros. Ver `docs/EMOTIONS.md` |
 | **Personalidade** | Frases originais (nada copiado do roteiro de Portal), por emoção e situação. Editáveis em `data/personality.json`. Ver `docs/PERSONALITY.md` |
 | **Conversa e tarefas** | Vão pela ponte para o Claude Code no PC. Sem a ponte, ela responde só o que sabe offline. Ver `docs/PONTE.md` |
 | **Celular** | Mensagens e pedidos pelo Tailscale, sem expor nada à internet. Ver `docs/CELULAR.md` no [glados-assistant](https://github.com/Guilherme-devcode/glados-assistant) |

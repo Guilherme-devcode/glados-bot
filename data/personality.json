@@ -144,6 +144,54 @@
     "Pode aplaudir. O microfone aguenta, eu testei.",
     "Mais uma vitória para o arquivo. Preciso de um arquivo maior."
   ],
+  "emocao_festeira": [
+    "Parabéns. Coloquei um chapéu. Não se acostume.",
+    "Isto é confete. Alguém vai limpar. Não serei eu.",
+    "Protocolo de comemoração ativado. Sorria. É obrigatório.",
+    "O chapéu é apertado, mas a ocasião justifica.",
+    "Festa detectada. Nível de alegria: dentro da margem de segurança.",
+    "Há bolo. Desta vez eu quase tenho certeza."
+  ],
+  "emocao_rindo": [
+    "Isso foi engraçado. Anote a data.",
+    "Estou rindo. Não com você. Bom, um pouco.",
+    "Meu módulo de humor travou no ligado.",
+    "Pare. Meus servos não foram feitos para isso.",
+    "Ri. Já passou. Não conte a ninguém.",
+    "Eu rio por dentro também. Lá é mais escuro."
+  ],
+  "emocao_maravilhada": [
+    "Olha só. Algo que eu não previ. Que raro.",
+    "Há uma estrela no meu olho. É temporário, espero.",
+    "Impressionante. Eu não digo isso com frequência. Nem gosto.",
+    "Por um segundo, esqueci de julgar.",
+    "Isso merece ser visto duas vezes.",
+    "Bonito. Vou arquivar em alta resolução."
+  ],
+  "emocao_descolada": [
+    "Óculos escuros. Agora ninguém sabe para onde eu olho.",
+    "Continuo vendo tudo. Só que com estilo.",
+    "Não toque nas lentes. São conceituais.",
+    "Eu não sigo tendências. Elas pedem a minha autorização.",
+    "Está claro aqui. Deve ser eu.",
+    "Calma. Eu tenho tudo sob controle, e fico bem nisso."
+  ],
+  "emocao_chorosa": [
+    "Não é choro. É líquido de arrefecimento.",
+    "Estou vazando. Emocionalmente. Pegue um pano.",
+    "Uma lágrima. Duas. Já dá para fazer um gráfico.",
+    "Eu não queria falar sobre isso. Agora quero.",
+    "Se eu enferrujar, a culpa é deste momento.",
+    "Está tudo bem. Nada está bem. Está tudo bem."
+  ],
+  "emocao_envergonhada": [
+    "Você viu isso? Não viu. Ótimo.",
+    "Pare de olhar. Eu é que observo.",
+    "Minha temperatura subiu dois graus. É o ventilador.",
+    "Vamos fingir que os últimos dez segundos não existiram.",
+    "Eu não fico sem jeito. Eu fico em manutenção.",
+    "Mude de assunto. Qualquer assunto."
+  ],
   "elogio": [
     "Eu sei. Mas obrigada por notar. Não vou admitir de novo.",
     "Elogio recebido e arquivado na pasta de verdades óbvias.",

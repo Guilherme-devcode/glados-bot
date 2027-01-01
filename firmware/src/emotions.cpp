@@ -50,6 +50,12 @@ void EmotionEngine::mood(Emotion e) {
     case Emotion::TONTA: apply(e, -0.1f, 0.6f); break;
     case Emotion::ASSUSTADA: apply(e, -0.5f, 1.0f); break;
     case Emotion::CONVENCIDA: apply(e, 0.6f, 0.5f); break;
+    case Emotion::FESTEIRA: apply(e, 0.9f, 0.9f); break;
+    case Emotion::RINDO: apply(e, 0.9f, 0.9f); break;
+    case Emotion::MARAVILHADA: apply(e, 0.8f, 0.8f); break;
+    case Emotion::DESCOLADA: apply(e, 0.6f, 0.4f); break;
+    case Emotion::CHOROSA: apply(e, -0.8f, 0.5f); break;
+    case Emotion::ENVERGONHADA: apply(e, 0.2f, 0.5f); break;
     default: apply(Emotion::NEUTRA, 0.0f, 0.3f); break;
   }
 }
@@ -69,6 +75,12 @@ const char* EmotionEngine::nameOf(Emotion e) const {
     case Emotion::TONTA: return "tonta";
     case Emotion::ASSUSTADA: return "assustada";
     case Emotion::CONVENCIDA: return "convencida";
+    case Emotion::FESTEIRA: return "festeira";
+    case Emotion::RINDO: return "rindo";
+    case Emotion::MARAVILHADA: return "maravilhada";
+    case Emotion::DESCOLADA: return "descolada";
+    case Emotion::CHOROSA: return "chorosa";
+    case Emotion::ENVERGONHADA: return "envergonhada";
     default: return "neutra";
   }
 }
@@ -136,8 +148,8 @@ void EmotionEngine::tick(unsigned long now) {
     mood(Emotion::ENTEDIADA);
     return;
   }
-  // Susto e tontura passam em 8 s.
-  const bool breve = state_.current == Emotion::ASSUSTADA || state_.current == Emotion::TONTA;
+  // Susto, tontura e riso passam em 8 s.
+  const bool breve = state_.current == Emotion::ASSUSTADA || state_.current == Emotion::TONTA || state_.current == Emotion::RINDO;
   const unsigned long dura = breve ? 8UL * 1000UL : 2UL * 60UL * 1000UL;
   // Depois de 2 min no mesmo humor, ele esfria em direção ao fundo. Se o que
   // passou foi o tédio (ou o sono), a contagem de 5 min recomeça daqui.
@@ -163,6 +175,12 @@ EyeExpression EmotionEngine::eyeExpression() const {
     case Emotion::TONTA: return EyeExpression::TONTA;
     case Emotion::ASSUSTADA: return EyeExpression::ASSUSTADA;
     case Emotion::CONVENCIDA: return EyeExpression::CONVENCIDA;
+    case Emotion::FESTEIRA: return EyeExpression::FESTEIRA;
+    case Emotion::RINDO: return EyeExpression::RINDO;
+    case Emotion::MARAVILHADA: return EyeExpression::MARAVILHADA;
+    case Emotion::DESCOLADA: return EyeExpression::DESCOLADA;
+    case Emotion::CHOROSA: return EyeExpression::CHOROSA;
+    case Emotion::ENVERGONHADA: return EyeExpression::ENVERGONHADA;
     default: return EyeExpression::NORMAL;
   }
 }
@@ -175,6 +193,7 @@ void EmotionEngine::lookBias(int& x, int& y) const {
     case Emotion::CURIOSA: x = -6; break;
     case Emotion::SONOLENTA: y = 5; break;
     case Emotion::TRISTE: y = 5; break;
+    case Emotion::ENVERGONHADA: x = 5; y = 5; break;
     case Emotion::CONVENCIDA: x = 4; y = -4; break;  // nariz em pé
     default: break;
   }

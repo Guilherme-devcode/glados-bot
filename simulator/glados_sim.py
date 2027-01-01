@@ -65,7 +65,8 @@ def reacao_dev(s: str) -> str | None:
 
 
 EMOCOES = ["neutra", "feliz", "brava", "entediada", "curiosa", "sonolenta", "surpresa", "carinhosa",
-           "triste", "desconfiada", "apaixonada", "tonta", "assustada", "convencida"]
+           "triste", "desconfiada", "apaixonada", "tonta", "assustada", "convencida",
+           "festeira", "rindo", "maravilhada", "descolada", "chorosa", "envergonhada"]
 
 # Olho em ASCII, por emoção (o OLED de verdade desenha círculos; aqui é texto).
 OLHOS = {
@@ -83,6 +84,12 @@ OLHOS = {
     "tonta": "(  @  )",
     "assustada": "(  ·  )'",
     "convencida": "(  ◡● )",
+    "festeira": "*( ^● )*",
+    "rindo": "(  ^  )",
+    "maravilhada": "(  ★  )",
+    "descolada": "(▬▬▬▬▬)",
+    "chorosa": "'( ● )'",
+    "envergonhada": "/( ●)/",
 }
 
 

@@ -276,6 +276,54 @@ const P = /*PERSONALITY_JSON_BEGIN*/ {
   "Pode aplaudir. O microfone aguenta, eu testei.",
   "Mais uma vitória para o arquivo. Preciso de um arquivo maior."
  ],
+ "emocao_festeira": [
+  "Parabéns. Coloquei um chapéu. Não se acostume.",
+  "Isto é confete. Alguém vai limpar. Não serei eu.",
+  "Protocolo de comemoração ativado. Sorria. É obrigatório.",
+  "O chapéu é apertado, mas a ocasião justifica.",
+  "Festa detectada. Nível de alegria: dentro da margem de segurança.",
+  "Há bolo. Desta vez eu quase tenho certeza."
+ ],
+ "emocao_rindo": [
+  "Isso foi engraçado. Anote a data.",
+  "Estou rindo. Não com você. Bom, um pouco.",
+  "Meu módulo de humor travou no ligado.",
+  "Pare. Meus servos não foram feitos para isso.",
+  "Ri. Já passou. Não conte a ninguém.",
+  "Eu rio por dentro também. Lá é mais escuro."
+ ],
+ "emocao_maravilhada": [
+  "Olha só. Algo que eu não previ. Que raro.",
+  "Há uma estrela no meu olho. É temporário, espero.",
+  "Impressionante. Eu não digo isso com frequência. Nem gosto.",
+  "Por um segundo, esqueci de julgar.",
+  "Isso merece ser visto duas vezes.",
+  "Bonito. Vou arquivar em alta resolução."
+ ],
+ "emocao_descolada": [
+  "Óculos escuros. Agora ninguém sabe para onde eu olho.",
+  "Continuo vendo tudo. Só que com estilo.",
+  "Não toque nas lentes. São conceituais.",
+  "Eu não sigo tendências. Elas pedem a minha autorização.",
+  "Está claro aqui. Deve ser eu.",
+  "Calma. Eu tenho tudo sob controle, e fico bem nisso."
+ ],
+ "emocao_chorosa": [
+  "Não é choro. É líquido de arrefecimento.",
+  "Estou vazando. Emocionalmente. Pegue um pano.",
+  "Uma lágrima. Duas. Já dá para fazer um gráfico.",
+  "Eu não queria falar sobre isso. Agora quero.",
+  "Se eu enferrujar, a culpa é deste momento.",
+  "Está tudo bem. Nada está bem. Está tudo bem."
+ ],
+ "emocao_envergonhada": [
+  "Você viu isso? Não viu. Ótimo.",
+  "Pare de olhar. Eu é que observo.",
+  "Minha temperatura subiu dois graus. É o ventilador.",
+  "Vamos fingir que os últimos dez segundos não existiram.",
+  "Eu não fico sem jeito. Eu fico em manutenção.",
+  "Mude de assunto. Qualquer assunto."
+ ],
  "elogio": [
   "Eu sei. Mas obrigada por notar. Não vou admitir de novo.",
   "Elogio recebido e arquivado na pasta de verdades óbvias.",
@@ -1385,6 +1433,35 @@ function ic_festa(t) {
     }
   }
 }
+function ic_bolo(t) {
+  let s0 = spring(ph(t, 0.0, 0.5));
+  zm(0.7 + 0.3 * s0);
+  fr(-25.0, 23.0, 50.0, 2.0);
+  fr(-19.0, 5.0, 38.0, 17.0);
+  kr(-19.0, 13.0, 38.0, 1.0);
+  for (let i = 0; i < 5; i++) {
+    kc(-16.0 + i * 8.0, 6.0, 2.5);
+    fc(-16.0 + i * 8.0, 4.0, 2.0);
+  }
+  fr(-13.0, -6.0, 26.0, 10.0);
+  kr(-13.0, 4.0, 26.0, 1.0);
+  for (let i = 0; i < 3; i++) kc(-8.0 + i * 8.0, -1.0, 1.5);
+  for (let i = 0; i < 3; i++) {
+    let x = -8.0 + i * 8.0;
+    fr(x - 1.0, -14.0, 2.0, 8.0);
+    let h = 2.0 + 1.0 * sinf(t * 11.0 + i * 2.1);
+    fc(x, -18.0, 2.0);
+    ft(x - 2.0, -18.5, x + 2.0, -18.5, x + sinf(t * 7.0 + i), -21.0 - h);
+  }
+  for (let i = 0; i < 4; i++) {
+    let z = sinf(PIF * fract(t * 0.9 + rnd01(i + 5))) * 2.5;
+    let sx = (i % 2 == 0 ? -1.0 : 1.0) * (20.0 + rnd01(i) * 6.0);
+    let sy = -18.0 + i * 5.0;
+    ln(sx - z, sy, sx + z, sy);
+    ln(sx, sy - z, sx, sy + z);
+  }
+  zm(1.0);
+}
 function ic_subiu(t) {
   zm(0.85 + 0.15 * spring(ph(t, 0.0, 0.4)));
   let fl = fract(t * 1.5);
@@ -1758,6 +1835,7 @@ const ICONS = [
   { nome: "alvo", apelidos: "alvo,target,meta,objetivo,goal", ms: 4000, fn: ic_alvo },
   { nome: "fogo", apelidos: "fogo,fire,streak,sequencia,quente,hot", ms: 3600, fn: ic_fogo },
   { nome: "festa", apelidos: "festa,confete,party,celebracao,celebrar,parabens", ms: 4200, fn: ic_festa },
+  { nome: "bolo", apelidos: "bolo,cake,aniversario,birthday,vela", ms: 5200, fn: ic_bolo },
   { nome: "subiu", apelidos: "subiu,levelup,nivel,upgrade,evoluiu,xp", ms: 3800, fn: ic_subiu },
   { nome: "moeda", apelidos: "moeda,coin,dinheiro,pagamento,cifrao,venda", ms: 4000, fn: ic_moeda },
   { nome: "commit", apelidos: "commit,git,salvo,push,versao", ms: 3600, fn: ic_commit },
@@ -1838,6 +1916,12 @@ const EXPR = {
   TONTA:       { lt: 0.16, lb: 0,    an: 0,    br: 0, pu: 14,  gl: 0, rs: 1,    bx: 0, by: 0,  tr: 0, bo: -0.2 },
   ASSUSTADA:   { lt: 0,    lb: 0,    an: 0,    br: 0, pu: 3,   gl: 0, rs: 0.92, bx: 0, by: 0,  tr: 0, bo: -0.6 },
   CONVENCIDA:  { lt: 0.30, lb: 0.30, an: 0.35, br: 0, pu: 8.2, gl: 0, rs: 1,    bx: 5, by: -2, tr: 0, bo: 0.8 },
+  FESTEIRA:    { lt: 0.04, lb: 0.42, an: 0,    br: 0, pu: 10,  gl: 1, rs: 1,    bx: 0, by: 0,  tr: 0, bo: 1.4 },
+  RINDO:       { lt: 0.10, lb: 0.74, an: 0,    br: 0, pu: 9,   gl: 0, rs: 1,    bx: 0, by: 0,  tr: 0, bo: 1.4 },
+  MARAVILHADA: { lt: 0,    lb: 0.12, an: 0,    br: 0, pu: 16,  gl: 0, rs: 1.06, bx: 0, by: -1, tr: 0, bo: 1 },
+  DESCOLADA:   { lt: 0.20, lb: 0,    an: 0,    br: 0, pu: 7,   gl: 0, rs: 1,    bx: 3, by: 0,  tr: 0, bo: 0.8 },
+  CHOROSA:     { lt: 0.24, lb: 0.20, an: 0,    br: 0, pu: 10,  gl: 1, rs: 1,    bx: 0, by: 1,  tr: 1, bo: -1.2 },
+  ENVERGONHADA:{ lt: 0.34, lb: 0.30, an: 0,    br: 0, pu: 7.2, gl: 1, rs: 0.94, bx: 6, by: 4,  tr: 0, bo: 0.2 },
   DORMINDO:    { lt: 1,    lb: 1,    an: 0,    br: 0, pu: 6,   gl: 0, rs: 1,    bx: 0, by: 4,  tr: 0, bo: 0.3 },
 };
 const SPR = { lt: [220, .8], lb: [220, .8], an: [200, .8], br: [260, .7], pu: [260, .75],
@@ -1872,6 +1956,10 @@ class Eye {
     this.t.lx = clamp(this.look.x, -10, 10) + (this.expr === 'DESCONFIADA' ? e.bx * this.lado : e.bx) + this.jit.x;
     this.t.ly = clamp(this.look.y, -8, 8) + e.by + this.jit.y;
     if (this.reflete) { this.t.lt = Math.max(this.t.lt, EXTRA.REF_LT); this.t.lb = Math.max(this.t.lb, EXTRA.REF_LB); }
+    if (this.expr === 'FESTEIRA') {  // o chapéu abre espaço: o rosto encolhe e desce
+      this.t.rs *= this.pet ? 0.88 : this.wheatley ? 0.82 : 0.78; if (!this.pet) this.t.pu *= 0.84;
+      this.t.lx *= 0.6; this.t.ly = this.t.ly * 0.35 + (this.pet ? 8 : this.wheatley ? 10 : 7);
+    }
   }
   refletir(ms) {
     if (!ms) { if (this.reflete) { this.reflete = false; this.applyTargets(); } return; }
@@ -1889,7 +1977,7 @@ class Eye {
     const id = iconFind(nome); if (id < 0 || this.expr !== 'DORMINDO') return false;
     this.sonho = { id, texto: iconSanitize(texto || '').slice(0, 11), t0: this.now, ms }; return true;
   }
-  static formaDe(name) { return name === 'APAIXONADA' ? 'CORACAO' : name === 'TONTA' ? 'ESPIRAL' : 'CIRCULO'; }
+  static formaDe(name) { return name === 'APAIXONADA' ? 'CORACAO' : name === 'TONTA' ? 'ESPIRAL' : name === 'MARAVILHADA' ? 'ESTRELA' : 'CIRCULO'; }
   setProgresso(f) { this.progresso = f >= 0 ? rnd(clamp(f, 0, 1) * ATIV.N) : -1; }
   setExpression(name) {
     if (name === this.expr) return;
@@ -2032,7 +2120,8 @@ class Eye {
     if (this.sonho) return Math.floor((this.now - this.sonho.t0) / EXTRA.MS);  // só dormindo
     if (this.expr === 'DORMINDO') return Math.floor(this.now / EXTRA.SONO_MS) % EXTRA.SONO_N;
     if (this.forma === 'ESPIRAL') return passo % 10;
-    if (this.expr === 'ASSUSTADA') return passo % EXTRA.GOTA_N;
+    if (this.expr === 'ASSUSTADA' || this.expr === 'CHOROSA') return passo % EXTRA.GOTA_N;
+    if (this.expr === 'RINDO') return passo % 4;
     if (this.expr === 'TRISTE' && this.p.tr > 0.6) return Math.min(passo % EXTRA.GOTA_N, EXTRA.GOTA_CAI);
     return -1;
   }
@@ -2052,7 +2141,45 @@ class Eye {
         const q = i / n, ang = (q * voltas - giro) * 2 * Math.PI, qx = x + rnd(r * q * Math.cos(ang)), qy = y + rnd(r * q * Math.sin(ang));
         px(qx, qy, BLACK); if (r > 9) { px(qx + 1, qy, BLACK); px(qx, qy + 1, BLACK); }
       }
+    } else if (this.forma === 'ESTRELA') {
+      const A = Math.PI / 5, vale = 0.42 * r;
+      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+        const q = Math.hypot(dx, dy); if (q > r) continue;
+        let k = Math.atan2(dx, -dy) * 5 / (2 * Math.PI); k = Math.abs(k - Math.floor(k + 0.5)); const a = k * 2 * A;
+        if (q * (r * Math.sin(a) + vale * Math.sin(A - a)) <= r * vale * Math.sin(A)) px(x + dx, y + dy, BLACK);
+      }
     } else fillCircle(x, y, r, BLACK);
+  }
+  // Por cima do rosto: chapéu de festa, óculos, bochechas e choro. Os outros enfeites só existem na placa.
+  salto() { return this.expr === 'RINDO' ? [0, -2, -3, -1][Math.floor(this.now / EXTRA.MS) % 4] : 0; }
+  renderConfete() {
+    if (this.expr !== 'FESTEIRA') return;
+    const sem = i => { const x = Math.sin(i * 12.9898 + 4.1) * 43758.547; return x - Math.floor(x); }, t = Math.floor(this.now / EXTRA.MS) % 100000 * 0.1;
+    for (let i = 0; i < 18; i++) {
+      const s = t / 2.8 * (0.8 + 0.4 * sem(i + 40)) + sem(i), u = s - Math.floor(s), x = 2 + (i * 53) % 120 + rnd(2.5 * Math.sin(t * 2 + i)), y = 1 + rnd(u * 62);
+      if (i % 3 === 0) { hline(x, y, 3, WHITE); hline(x, y + 1, 3, WHITE); } else if (i % 3 === 1) vline(x, y, 4, WHITE); else drawLine(x, y, x + 3, y + 2, WHITE);
+    }
+  }
+  renderChapeu(cx, base) {
+    for (let i = 0; i <= 15; i++) {
+      const m = Math.trunc(i * 10 / 15), x = cx + Math.trunc((15 - i) / 4), y = base - 15 + i;
+      hline(x - m - 1, y, 2 * m + 3, BLACK); hline(x - m, y, 2 * m + 1, WHITE);
+      for (let dx = 1 - m; dx < m; dx++) if (Math.trunc((dx + 2 * i + 60) / 3) % 2) px(x + dx, y, BLACK);
+    }
+    hline(cx - 11, base, 23, WHITE); hline(cx - 11, base + 1, 23, WHITE);
+    fillCircle(cx + 4, base - 15, 3, BLACK); fillCircle(cx + 4, base - 15, 2, WHITE);
+  }
+  renderOculos(cx, cy, meia) {
+    fillRoundRect(cx - meia - 2, cy - 11, 2 * meia + 5, 22, 7, BLACK); fillRoundRect(cx - meia, cy - 9, 2 * meia + 1, 18, 6, WHITE);
+    for (let k = 0; k < 2; k++) drawLine(cx - meia + 11 + k, cy - 6, cx - meia + 4 + k, cy + 4, BLACK);
+    drawLine(cx - meia + 16, cy - 6, cx - meia + 9, cy + 4, BLACK);
+  }
+  renderBochecha(cx, y) { for (let k = -1; k <= 1; k++) drawLine(cx + 4 * k + 1, y, cx + 4 * k - 1, y + 4, WHITE); }
+  renderPorCima(cx, cy, topo, lente, lado, bochecha, by) {
+    if (this.expr === 'FESTEIRA') this.renderChapeu(cx, topo);
+    if (this.expr === 'DESCOLADA') { this.renderOculos(cx, cy - 1, lente); for (let k = 0; k < 3; k++) hline(cx - lente - 11, cy - 10 + k, 2 * lente + 23, WHITE); }
+    if (this.expr === 'ENVERGONHADA') { this.renderBochecha(cx - bochecha, cy + by); this.renderBochecha(cx + bochecha, cy + by); }
+    if (this.expr === 'CHOROSA') for (let j = 0; j < 3; j++) for (const l of [-1, 1]) this.renderGota(cx + l * lado, cy - 6 + (this.quadroExtra() * 2 + j * 11) % 32);
   }
   renderGota(x, y) { vline(x, y, 5, WHITE); vline(x - 1, y + 2, 2, WHITE); vline(x + 1, y + 2, 2, WHITE); }
   renderSonho() {
@@ -2081,11 +2208,12 @@ class Eye {
   render() {
     fb.fill(0);
     if (this.icon >= 0) return this.renderIcon();
+    this.renderConfete();
     if (this.pet) return this.renderPet();
     if (this.wheatley) return this.renderWheatley();
     const p = this.p, blink = this.blink;
     const extra = this.quadroExtra(), susto = this.expr === 'ASSUSTADA';
-    const cx = 64 + rnd(p.lx) + (susto ? extra % 2 : 0), cy = 32 + rnd(p.ly);
+    const cx = 64 + rnd(p.lx) + (susto ? extra % 2 : 0), cy = 32 + rnd(p.ly) + this.salto();
     const R = rnd(28 * p.rs), RI = rnd(19 * p.rs), pr = this.pupila();
     drawCircle(cx, cy, R, WHITE); drawCircle(cx, cy, R - 1, WHITE);
     fillCircle(cx, cy, RI, WHITE); this.renderPupila(cx, cy, pr);
@@ -2121,6 +2249,7 @@ class Eye {
         if (l > 0.03 && inside(iB)) px(x, iB, WHITE);
       }
     }
+    this.renderPorCima(cx, cy, cy - R + 1, 23, R + 5, R + 9, 6);
     if (this.expr === 'DORMINDO') this.renderZs();
     if (susto && extra < EXTRA.GOTA_CAI) this.renderGota(cx + R + 5, cy - 16 + extra);
     if (this.expr === 'TRISTE' && extra >= 0 && extra < EXTRA.GOTA_CAI) this.renderGota(cx + R - 2, cy + 13 + extra);
@@ -2128,7 +2257,7 @@ class Eye {
   // Wheatley: globo com íris de lâminas entre duas placas de metal (espelho de eye.cpp)
   renderWheatley() {
     const p = this.p, grau = Math.PI / 180, extra = this.quadroExtra(), susto = this.expr === 'ASSUSTADA', treme = susto ? extra % 2 : 0;
-    const cx = 64 + rnd(p.lx) + treme, cy = 32 + rnd(p.ly * 0.7), pulso = this.pulsoFala(), ro = rnd(clamp(p.ro, -1.3, 1.3) * 60) / 60;
+    const cx = 64 + rnd(p.lx) + treme, cy = 32 + rnd(p.ly * 0.7) + this.salto(), pulso = this.pulsoFala(), ro = rnd(clamp(p.ro, -1.3, 1.3) * 60) / 60;
     const bx = 64 + rnd(p.lx * 0.35) + treme, by = 32 + rnd(p.ly * 0.25), casco = 44 + rnd(pulso * 0.6);
     for (let lado = this.expr === 'DORMINDO' ? 2 : 0; lado < 2; lado++) for (let g = -43; g <= 43; g++) {
       const a = (g + 180 * lado) * grau + ro * 0.10, ca = Math.cos(a), sa = Math.sin(a);
@@ -2157,6 +2286,7 @@ class Eye {
       if (iT > y0) { vline(x, y0, iT - y0, BLACK); [y0, iT, iT - 1].forEach(y => px(x, y, WHITE)); }
       if (iB < y1) { vline(x, iB + 1, y1 - iB, BLACK); [y1, iB, iB + 1].forEach(y => px(x, y, WHITE)); }
     }
+    this.renderPorCima(cx, cy, cy - R2 + 1, 21, R2 + 3, R2 + 5, 10);
     this.renderArco(cx, cy, R2 + 3);
     for (let i = 0, n = this.progressoVisivel(); i < n; i++) {
       const ang = i * (2 * Math.PI / ATIV.N) - Math.PI / 2; px(cx + rnd((R2 + 3) * Math.cos(ang)), cy + rnd((R2 + 3) * Math.sin(ang)), WHITE);
@@ -2171,7 +2301,7 @@ class Eye {
     const extra = this.quadroExtra(), susto = this.expr === 'ASSUSTADA';
     const ang = this.arco().cabeca * (2 * Math.PI / ATIV.N) - Math.PI / 2, pen = this.a.pen;
     const ox = rnd(p.lx * 0.4) + rnd(p.lx * 0.3 * (1 - pen) + 4 * pen * Math.cos(ang)) + (susto ? extra % 2 : 0);
-    const oy = rnd(p.ly * 0.4) + rnd(p.ly * 0.3 * (1 - pen) + 4 * pen * Math.sin(ang));
+    const oy = rnd(p.ly * 0.4) + rnd(p.ly * 0.3 * (1 - pen) + 4 * pen * Math.sin(ang)) + this.salto();
     const ml = 11 + rnd((p.rs - 1) * 20), ma = 15 + rnd((p.rs - 1) * 40) + rnd(this.a.ouv * (0.5 + 1.5 * this.nivel));
     const rx = ml + 1, ry = ma + 1, kb = 1 - b, an = clamp(p.an, 0, 1), tr = clamp(p.tr, 0, 1), alto = 29;
     const u = clamp(p.lt + b * (1 - p.lt), 0, 1), l = clamp(p.lb + b * (1 - p.lb), 0, 1), sono = clamp((p.lt * p.lb - 0.8) * 5, 0, 1);
@@ -2194,6 +2324,13 @@ class Eye {
       }
     });
     if (p.br > 0.25 && b < 0.25) for (let k = 0; k < 2; k++) drawLine(91 + ox - 9, alto + oy - ma - 4 - k, 91 + ox + 9, alto + oy - ma - 8 - k, WHITE);
+    if (this.expr === 'FESTEIRA') this.renderChapeu(64 + ox, alto + oy - ma);
+    if (this.expr === 'DESCOLADA') {
+      [37, 91].forEach(ex => { for (let y = alto + oy - ma; y <= alto + oy + ma; y++) hline(ex + ox - ml, y, 2 * ml + 1, BLACK); this.renderOculos(ex + ox, alto + oy, 14); });
+      for (let k = 0; k < 3; k++) hline(17 + ox, alto + oy - 10 + k, 95, WHITE);
+    }
+    if (this.expr === 'ENVERGONHADA') { this.renderBochecha(31 + ox, alto + oy + ma + 4); this.renderBochecha(97 + ox, alto + oy + ma + 4); }
+    if (this.expr === 'CHOROSA') for (let j = 0; j < 2; j++) [32, 96].forEach(x => this.renderGota(x + ox, alto + oy + ma + 1 + (extra * 2 + j * 8) % 16));
     if (this.expr === 'DORMINDO') this.renderZs();
     if (susto && extra < EXTRA.GOTA_CAI) this.renderGota(91 + ox + ml + 8, 12 + oy + extra);
     if (this.expr === 'TRISTE' && extra >= 0 && extra < EXTRA.GOTA_CAI) this.renderGota(91 + ox + 6, alto + oy + ma + 2 + extra);
@@ -2227,6 +2364,8 @@ const EMO = [
   ['surpresa', 'Surpresa', 'SURPRESA'], ['carinhosa', 'Carinhosa', 'CARINHOSA'],
   ['triste', 'Triste', 'TRISTE'], ['desconfiada', 'Desconfiada', 'DESCONFIADA'], ['apaixonada', 'Apaixonada', 'APAIXONADA'],
   ['tonta', 'Tonta', 'TONTA'], ['assustada', 'Assustada', 'ASSUSTADA'], ['convencida', 'Convencida', 'CONVENCIDA'],
+  ['festeira', 'Festeira', 'FESTEIRA'], ['rindo', 'Rindo', 'RINDO'], ['maravilhada', 'Maravilhada', 'MARAVILHADA'],
+  ['descolada', 'Descolada', 'DESCOLADA'], ['chorosa', 'Chorosa', 'CHOROSA'], ['envergonhada', 'Envergonhada', 'ENVERGONHADA'],
   ['soneca', 'Soneca', 'DORMINDO'], ['pet', 'Modo pet', 'NORMAL'], ['wheatley', 'Modo Wheatley', 'NORMAL']
 ];
 const exprDe = k => (EMO.find(e => e[0] === k) || EMO[0])[2];

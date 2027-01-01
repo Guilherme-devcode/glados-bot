@@ -34,6 +34,12 @@ enum class EyeExpression {
   TONTA,
   ASSUSTADA,
   CONVENCIDA,
+  FESTEIRA,      // chapéu de festa e confete: parabéns
+  RINDO,         // olho apertado, sacudindo
+  MARAVILHADA,   // estrela na pupila
+  DESCOLADA,     // óculos escuros
+  CHOROSA,       // lágrimas dos dois lados
+  ENVERGONHADA,  // bochechas riscadas, olhar fugindo
   DORMINDO  // soneca: olho fechado e "Z" subindo; sem piscada nem olhar vago
 };
 
@@ -47,6 +53,10 @@ enum class EyeActivity { NENHUMA, OUVINDO, PENSANDO, FALANDO };
 //   GLADOS:   um olho com anel.   PET: dois olhinhos e boca.
 //   WHEATLEY: um olho entre duas placas de metal que se inclinam e abrem com a fala.
 enum class EyeModo { GLADOS, PET, WHEATLEY };
+
+// O que ela veste ou o que cai em volta, por cima de qualquer humor. Quem manda é o app,
+// pela data. Os de chapéu abrem espaço: o rosto encolhe e desce.
+enum class Enfeite { NENHUM, FESTA, NATAL, BRUXA, COELHO, PALHA, CORACOES, FOGOS };
 
 class GladosEye {
  public:
@@ -107,6 +117,10 @@ class GladosEye {
   void notas(unsigned ms);
   // Balde de pipoca no canto, estourando, enquanto ele assiste. Mesma regra do tempo.
   void pipoca(unsigned ms);
+  // Enfeite por `ms`; chamar de novo prolonga, NENHUM tira. O chapéu fica parado, e o que
+  // se mexe (confete, neve, corações, fogos) aparece em rajadas: cada quadro ocupa o I2C.
+  void enfeitar(Enfeite e, unsigned ms);
+  static bool enfeitePorNome(const char* nome, Enfeite& e);
   // Um jogo usa a tela: o rosto segue vivo, mas não desenha até ela ser devolvida.
   void emprestar(bool sim) { emprestada_ = sim; if (!sim) sujo_ = true; }
 
@@ -114,7 +128,7 @@ class GladosEye {
   // BRL, e não BR: o SDK do ESP32-S3 define a macro BR (registrador Xtensa).
   enum { LT, LB, AN, BRL, PU, GL, RS, LX, LY, TR, BO, RO, NPARAM };
   // Forma da pupila. Só troca com o olho fechado, como o modo pet.
-  enum Forma { CIRCULO, CORACAO, ESPIRAL };
+  enum Forma { CIRCULO, CORACAO, ESPIRAL, ESTRELA };
   struct Blink {
     bool active = false;
     unsigned long t0 = 0;
@@ -163,6 +177,8 @@ class GladosEye {
   bool emprestada_ = false;
   bool notas_ = false, pipoca_ = false;
   unsigned long notasAte_ = 0, pipocaAte_ = 0;
+  Enfeite enfeite_ = Enfeite::NENHUM;
+  unsigned long enfeiteAte_ = 0;
 
   struct IconReq { int id; unsigned ms; char text[40]; };
   static const int kIconQ = 4;
@@ -194,6 +210,15 @@ class GladosEye {
   void renderSonho();
   void renderNotas();
   void renderPipoca();
+  Enfeite enfeiteAgora() const { return expression_ == EyeExpression::FESTEIRA ? Enfeite::FESTA : enfeite_; }
+  bool chapeu() const { const Enfeite e = enfeiteAgora(); return e != Enfeite::NENHUM && e < Enfeite::CORACOES; }
+  void abrirEspaco();              // o rosto encolhe e desce para caber o chapéu
+  int quadroEnfeite() const;       // passo do que cai em volta; -1 se nada se mexe
+  void renderEmVolta();            // atrás do rosto
+  void renderChapeu(int cx, int base);
+  void renderOculos(int cx, int cy, int meia);
+  void renderBochecha(int cx, int y);
+  int salto() const;               // RINDO: o rosto sacode
   void render();
   void petRosto(int& x, int& y, int& meiaL, int& meiaA) const;  // desvio do rosto e meio tamanho dos olhos
   void renderPet();

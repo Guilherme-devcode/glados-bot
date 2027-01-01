@@ -311,6 +311,7 @@ void mostrarAjuda() {
   Serial.println(F("    danca:   balanco rock robo giro twist samba onda valsa"));
   Serial.println(F("  humor: neutra feliz brava entediada curiosa sonolenta surpresa carinhosa"));
   Serial.println(F("         triste desconfiada apaixonada tonta assustada convencida"));
+  Serial.println(F("         festeira rindo maravilhada descolada chorosa envergonhada"));
   Serial.println(F("pomodoro 25 5 | pomodoro parar | reuniao 30 | reuniao fim"));
   Serial.println(F("jogo | jogo velha, ppt, memoria, numero, forca, pong | jogo diz 5 | jogo sair | jogo dado | jogo ppt pedra | jogo parimpar par 3 | clima"));
   Serial.println(F("que horas sao | que dia e hoje | timer 5 minutos | lembrete <texto>"));

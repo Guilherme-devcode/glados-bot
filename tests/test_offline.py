@@ -88,7 +88,8 @@ def test_emocao_elogio_e_insulto():
 
 def test_rostos_novos_no_simulador():
     sim = _sim()
-    for e in ("triste", "desconfiada", "apaixonada", "tonta", "assustada", "convencida"):
+    for e in ("triste", "desconfiada", "apaixonada", "tonta", "assustada", "convencida",
+              "festeira", "rindo", "maravilhada", "descolada", "chorosa", "envergonhada"):
         sim.responder("expressao " + e)
         assert sim.emocao == e and sim.olho() not in ("(  ●  )", "( o  o )"), e
     sim.responder("expressao sono")
@@ -150,7 +151,8 @@ def test_personalidade_em_sincronia():
 def test_bancos_de_emocao_completos():
     d = json.loads((ROOT / "data" / "personality.json").read_text(encoding="utf-8"))
     for e in ["neutra", "feliz", "brava", "entediada", "curiosa", "sonolenta", "surpresa", "carinhosa",
-              "triste", "desconfiada", "apaixonada", "tonta", "assustada", "convencida"]:
+              "triste", "desconfiada", "apaixonada", "tonta", "assustada", "convencida",
+              "festeira", "rindo", "maravilhada", "descolada", "chorosa", "envergonhada"]:
         assert len(d["emocao_" + e]) >= 5, e
     assert all(isinstance(x, str) and x for k, v in d.items() if isinstance(v, list) for x in v)
 

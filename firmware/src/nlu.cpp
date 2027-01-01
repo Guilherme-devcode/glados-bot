@@ -683,6 +683,12 @@ int indiceEmocao(const F& f, char* nome, size_t cap) {
     {"tonta|tonto|zonza", "tonta"},
     {"assustada|assustado|susto", "assustada"},
     {"convencida|convencido|metida", "convencida"},
+    {"festeira|festeiro|de festa|parabens", "festeira"},
+    {"rindo|risada|gargalhada", "rindo"},
+    {"maravilhada|maravilhado|encantada|encantado", "maravilhada"},
+    {"descolada|descolado|oculos escuros", "descolada"},
+    {"chorosa|choroso|chorando", "chorosa"},
+    {"envergonhada|envergonhado|vergonha|timida", "envergonhada"},
     {"neutra|normal|seria|serio", "neutra"},
   };
   for (const E& e : es) if (has(f, e.spec)) { copiar(nome, cap, e.nome); return 1; }

@@ -91,7 +91,7 @@ static const Caso casos[] = {
   T("pisca", PISCAR), T("pisque pra mim", PISCAR),
   TX("fica brava", EXPRESSAO, "brava"), TX("faz cara de feliz", EXPRESSAO, "feliz"), TX("fica sonolenta", EXPRESSAO, "sonolenta"), TX("mostre uma expressão de surpresa", EXPRESSAO, "surpresa"),
   TX("fica triste", EXPRESSAO, "triste"), TX("faz cara de desconfiada", EXPRESSAO, "desconfiada"), TX("fica apaixonada", EXPRESSAO, "apaixonada"), TX("fica tonta", EXPRESSAO, "tonta"),
-  TX("fica assustada", EXPRESSAO, "assustada"), TX("faz cara de susto", EXPRESSAO, "assustada"), TX("faz cara de convencida", EXPRESSAO, "convencida"), TX("fica carinhosa", EXPRESSAO, "carinhosa"),
+  TX("fica assustada", EXPRESSAO, "assustada"), TX("faz cara de susto", EXPRESSAO, "assustada"), TX("faz cara de convencida", EXPRESSAO, "convencida"), TX("faz cara de envergonhada", EXPRESSAO, "envergonhada"), TX("fica maravilhada", EXPRESSAO, "maravilhada"), TX("fica carinhosa", EXPRESSAO, "carinhosa"),
   TA("aumenta o brilho", BRILHO, NAI), TA("brilho 30", BRILHO, 30), TA("diminui o brilho", BRILHO, NAI), TA("brilho máximo", BRILHO, 100),
   TA("concorda comigo", GESTO, 0), TA("diz que não", GESTO, 1), 
   // --- conversa ---

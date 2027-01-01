@@ -17,7 +17,8 @@ static int falhas = 0;
 static const int kRostos = (int)EyeExpression::DORMINDO + 1;
 static const int kPrimeiroNovo = (int)EyeExpression::TRISTE;
 static const char* const kNomes[] = {"NORMAL", "BRAVA", "SONO", "SURPRESA", "FELIZ", "CURIOSA", "ENTEDIADA", "CARINHOSA",
-                                     "TRISTE", "DESCONFIADA", "APAIXONADA", "TONTA", "ASSUSTADA", "CONVENCIDA", "DORMINDO"};
+                                     "TRISTE", "DESCONFIADA", "APAIXONADA", "TONTA", "ASSUSTADA", "CONVENCIDA",
+                                     "FESTEIRA", "RINDO", "MARAVILHADA", "DESCOLADA", "CHOROSA", "ENVERGONHADA", "DORMINDO"};
 static_assert(sizeof(kNomes) / sizeof(*kNomes) == kRostos, "um nome por rosto");
 
 struct Banca {
@@ -126,7 +127,8 @@ static void ritmo() {
       const float hz = b.desenhos * 1000.0f / (g_ms - t0);
       const EyeExpression e = (EyeExpression)i;
       const bool anima = e == EyeExpression::TRISTE || e == EyeExpression::DESCONFIADA || e == EyeExpression::TONTA ||
-                         e == EyeExpression::ASSUSTADA || e == EyeExpression::DORMINDO;
+                         e == EyeExpression::ASSUSTADA || e == EyeExpression::DORMINDO ||
+                         e == EyeExpression::FESTEIRA || e == EyeExpression::RINDO || e == EyeExpression::CHOROSA;
       const float max = !anima ? 0.0f : e == EyeExpression::DORMINDO ? 4.1f : 11.0f;
       if (hz > max || (anima && b.desenhos == 0)) {
         printf("FALHOU: %s (pet %d) faz %.1f desenhos/s\n", kNomes[i], pet, hz); falhas++;
@@ -193,6 +195,32 @@ static void anelDeFoco() {
 }
 
 // Wheatley: o olho corre, a cabeça acompanha um olhar em cada três; dormindo, as placas param.
+// Enfeites: cada um muda o rosto, cabe na tela com qualquer humor e olhar, some no prazo e devolve o rosto igual.
+static void enfeites() {
+  Enfeite x;
+  OK(GladosEye::enfeitePorNome("natal", x) && x == Enfeite::NATAL); OK(!GladosEye::enfeitePorNome("peruca", x) && x == Enfeite::NATAL);
+  for (int modo = 0; modo < 3; modo++) {
+    Banca limpo(modo); limpo.assenta(EyeExpression::BRAVA); limpo.assenta(EyeExpression::NORMAL);
+    static uint8_t fb[8][128 * 64];
+    memcpy(fb[0], limpo.d.fb, sizeof fb[0]);
+    for (int i = 1; i < 8; i++) {
+      Banca b(modo);
+      while (g_ms / 1000 % 45 != 0) b.passo();
+      b.eye.enfeitar((Enfeite)i, 20000); b.passos(60);
+      memcpy(fb[i], b.d.fb, sizeof fb[i]);
+      for (int j = 0; j < i; j++) if (difere(fb[i], fb[j]) < 40) { printf("FALHOU: enfeite %d parece o %d (modo %d)\n", i, j, modo); falhas++; }
+      // Nunca passa de 10 quadros por segundo, e com o que cai parado o desenho para.
+      b.desenhos = 0; b.passos(120); OK(b.desenhos <= 42);
+      while (g_ms / 1000 % 45 != 12) { if (g_ms % 9000 < 33) b.eye.enfeitar((Enfeite)i, 20000); b.passo(); }
+      b.eye.enfeitar((Enfeite)i, 20000); b.passos(5); b.desenhos = 0; b.passos(120); OK(b.desenhos == 0);
+      for (int k = 0; k < kRostos; k++) { b.eye.enfeitar((Enfeite)i, 20000); b.eye.setExpression((EyeExpression)k); b.eye.setLook(k % 2 ? 10 : -10, k % 3 ? 8 : -8); b.passos(30); }
+      b.eye.setExpression(EyeExpression::NORMAL); b.eye.setLook(0, 0); b.passos(760);
+      OK(b.eye.enfeite_ == Enfeite::NENHUM);
+      if (difere(b.d.fb, fb[0])) { printf("FALHOU: sem o enfeite %d o rosto nao volta (modo %d)\n", i, modo); falhas++; }
+    }
+  }
+}
+
 static void wheatleyInquieto() {
   Banca b(2);
   g_sorte = 7; b.eye.nextWander_ = g_ms;
@@ -267,7 +295,7 @@ static void soneca() {
   for (int i = (int)Emotion::TRISTE; i < kEmocoes; i++) {
     EmotionEngine e;
     e.setEmotion((Emotion)i);
-    const bool breve = (Emotion)i == Emotion::TONTA || (Emotion)i == Emotion::ASSUSTADA;
+    const bool breve = (Emotion)i == Emotion::TONTA || (Emotion)i == Emotion::ASSUSTADA || (Emotion)i == Emotion::RINDO;
     const unsigned long dura = breve ? 8000 : 2 * MIN;
     g_ms += dura - 100; e.tick(g_ms);
     OK(e.current() == (Emotion)i);
@@ -316,7 +344,7 @@ int main(int argc, char** argv) {
       }
     return 0;
   }
-  rostosDistintos(); voltaAoNormal(); ritmo(); formaDaPupila(); petBravaSimetrica(); anelDeFoco(); nomes(); soneca(); wheatleyInquieto(); sonhoPensarBocejo(argc > 1);
+  rostosDistintos(); voltaAoNormal(); ritmo(); formaDaPupila(); petBravaSimetrica(); anelDeFoco(); nomes(); soneca(); enfeites(); wheatleyInquieto(); sonhoPensarBocejo(argc > 1);
   if (falhas) { printf("%d falhas\n", falhas); return 1; }
   puts("rostos ok: distintos, ritmo, pupila, pet, wheatley, anel de foco e soneca");
 }

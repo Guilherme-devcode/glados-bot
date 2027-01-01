@@ -19,7 +19,8 @@ PREVIEW_PATH = ROOT / "simulator" / "faces_preview.html"
 
 EMOCOES = ["neutra", "feliz", "brava", "entediada", "curiosa",
            "sonolenta", "surpresa", "carinhosa", "triste", "desconfiada", "apaixonada",
-           "tonta", "assustada", "convencida"]
+           "tonta", "assustada", "convencida",
+           "festeira", "rindo", "maravilhada", "descolada", "chorosa", "envergonhada"]
 MARK_BEGIN = "/*PERSONALITY_JSON_BEGIN*/"
 MARK_END = "/*PERSONALITY_JSON_END*/"
 

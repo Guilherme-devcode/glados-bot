@@ -521,6 +521,36 @@ static void ic_festa(float t) {
   }
 }
 
+static void ic_bolo(float t) {
+  float s0 = spring(ph(t, 0.0f, 0.5f));
+  zm(0.7f + 0.3f * s0);
+  fr(-25.0f, 23.0f, 50.0f, 2.0f);
+  fr(-19.0f, 5.0f, 38.0f, 17.0f);
+  kr(-19.0f, 13.0f, 38.0f, 1.0f);
+  for (int i = 0; i < 5; i++) {
+    kc(-16.0f + i * 8.0f, 6.0f, 2.5f);
+    fc(-16.0f + i * 8.0f, 4.0f, 2.0f);
+  }
+  fr(-13.0f, -6.0f, 26.0f, 10.0f);
+  kr(-13.0f, 4.0f, 26.0f, 1.0f);
+  for (int i = 0; i < 3; i++) kc(-8.0f + i * 8.0f, -1.0f, 1.5f);
+  for (int i = 0; i < 3; i++) {
+    float x = -8.0f + i * 8.0f;
+    fr(x - 1.0f, -14.0f, 2.0f, 8.0f);
+    float h = 2.0f + 1.0f * sinf(t * 11.0f + i * 2.1f);
+    fc(x, -18.0f, 2.0f);
+    ft(x - 2.0f, -18.5f, x + 2.0f, -18.5f, x + sinf(t * 7.0f + i), -21.0f - h);
+  }
+  for (int i = 0; i < 4; i++) {
+    float z = sinf(PIF * fract(t * 0.9f + rnd01(i + 5))) * 2.5f;
+    float sx = (i % 2 == 0 ? -1.0f : 1.0f) * (20.0f + rnd01(i) * 6.0f);
+    float sy = -18.0f + i * 5.0f;
+    ln(sx - z, sy, sx + z, sy);
+    ln(sx, sy - z, sx, sy + z);
+  }
+  zm(1.0f);
+}
+
 static void ic_subiu(float t) {
   zm(0.85f + 0.15f * spring(ph(t, 0.0f, 0.4f)));
   float fl = fract(t * 1.5f);
@@ -917,6 +947,7 @@ static const IconDef G_ICONS[] = {
     {"alvo", "alvo,target,meta,objetivo,goal", 4000, ic_alvo},
     {"fogo", "fogo,fire,streak,sequencia,quente,hot", 3600, ic_fogo},
     {"festa", "festa,confete,party,celebracao,celebrar,parabens", 4200, ic_festa},
+    {"bolo", "bolo,cake,aniversario,birthday,vela", 5200, ic_bolo},
     {"subiu", "subiu,levelup,nivel,upgrade,evoluiu,xp", 3800, ic_subiu},
     {"moeda", "moeda,coin,dinheiro,pagamento,cifrao,venda", 4000, ic_moeda},
     {"commit", "commit,git,salvo,push,versao", 3600, ic_commit},
@@ -940,4 +971,4 @@ static const IconDef G_ICONS[] = {
     {"bicho_elefante", "bicho_elefanta", 6000, ic_bicho_elefante},
     {"bicho_cavalo", "bicho_egua,bicho_burro", 6000, ic_bicho_cavalo},
 };
-static const int G_ICONS_N = 52;
+static const int G_ICONS_N = 53;

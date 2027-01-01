@@ -184,6 +184,66 @@ static const char* const G_EMOCAO_CONVENCIDA[] = {
 };
 static const int G_EMOCAO_CONVENCIDA_N = 6;
 
+static const char* const G_EMOCAO_FESTEIRA[] = {
+    "Parabéns. Coloquei um chapéu. Não se acostume.",
+    "Isto é confete. Alguém vai limpar. Não serei eu.",
+    "Protocolo de comemoração ativado. Sorria. É obrigatório.",
+    "O chapéu é apertado, mas a ocasião justifica.",
+    "Festa detectada. Nível de alegria: dentro da margem de segurança.",
+    "Há bolo. Desta vez eu quase tenho certeza.",
+};
+static const int G_EMOCAO_FESTEIRA_N = 6;
+
+static const char* const G_EMOCAO_RINDO[] = {
+    "Isso foi engraçado. Anote a data.",
+    "Estou rindo. Não com você. Bom, um pouco.",
+    "Meu módulo de humor travou no ligado.",
+    "Pare. Meus servos não foram feitos para isso.",
+    "Ri. Já passou. Não conte a ninguém.",
+    "Eu rio por dentro também. Lá é mais escuro.",
+};
+static const int G_EMOCAO_RINDO_N = 6;
+
+static const char* const G_EMOCAO_MARAVILHADA[] = {
+    "Olha só. Algo que eu não previ. Que raro.",
+    "Há uma estrela no meu olho. É temporário, espero.",
+    "Impressionante. Eu não digo isso com frequência. Nem gosto.",
+    "Por um segundo, esqueci de julgar.",
+    "Isso merece ser visto duas vezes.",
+    "Bonito. Vou arquivar em alta resolução.",
+};
+static const int G_EMOCAO_MARAVILHADA_N = 6;
+
+static const char* const G_EMOCAO_DESCOLADA[] = {
+    "Óculos escuros. Agora ninguém sabe para onde eu olho.",
+    "Continuo vendo tudo. Só que com estilo.",
+    "Não toque nas lentes. São conceituais.",
+    "Eu não sigo tendências. Elas pedem a minha autorização.",
+    "Está claro aqui. Deve ser eu.",
+    "Calma. Eu tenho tudo sob controle, e fico bem nisso.",
+};
+static const int G_EMOCAO_DESCOLADA_N = 6;
+
+static const char* const G_EMOCAO_CHOROSA[] = {
+    "Não é choro. É líquido de arrefecimento.",
+    "Estou vazando. Emocionalmente. Pegue um pano.",
+    "Uma lágrima. Duas. Já dá para fazer um gráfico.",
+    "Eu não queria falar sobre isso. Agora quero.",
+    "Se eu enferrujar, a culpa é deste momento.",
+    "Está tudo bem. Nada está bem. Está tudo bem.",
+};
+static const int G_EMOCAO_CHOROSA_N = 6;
+
+static const char* const G_EMOCAO_ENVERGONHADA[] = {
+    "Você viu isso? Não viu. Ótimo.",
+    "Pare de olhar. Eu é que observo.",
+    "Minha temperatura subiu dois graus. É o ventilador.",
+    "Vamos fingir que os últimos dez segundos não existiram.",
+    "Eu não fico sem jeito. Eu fico em manutenção.",
+    "Mude de assunto. Qualquer assunto.",
+};
+static const int G_EMOCAO_ENVERGONHADA_N = 6;
+
 static const char* const G_ELOGIO[] = {
     "Eu sei. Mas obrigada por notar. Não vou admitir de novo.",
     "Elogio recebido e arquivado na pasta de verdades óbvias.",
@@ -877,5 +937,11 @@ static const GladosBanco G_EMOCOES[] = {
     {"tonta", G_EMOCAO_TONTA, G_EMOCAO_TONTA_N},
     {"assustada", G_EMOCAO_ASSUSTADA, G_EMOCAO_ASSUSTADA_N},
     {"convencida", G_EMOCAO_CONVENCIDA, G_EMOCAO_CONVENCIDA_N},
+    {"festeira", G_EMOCAO_FESTEIRA, G_EMOCAO_FESTEIRA_N},
+    {"rindo", G_EMOCAO_RINDO, G_EMOCAO_RINDO_N},
+    {"maravilhada", G_EMOCAO_MARAVILHADA, G_EMOCAO_MARAVILHADA_N},
+    {"descolada", G_EMOCAO_DESCOLADA, G_EMOCAO_DESCOLADA_N},
+    {"chorosa", G_EMOCAO_CHOROSA, G_EMOCAO_CHOROSA_N},
+    {"envergonhada", G_EMOCAO_ENVERGONHADA, G_EMOCAO_ENVERGONHADA_N},
 };
-static const int G_EMOCOES_N = 14;
+static const int G_EMOCOES_N = 20;

@@ -6,7 +6,7 @@ A GLaDOS tem humor — e ele muda o olho, o olhar e as respostas.
 
 NEUTRA, FELIZ, BRAVA, ENTEDIADA, CURIOSA, SONOLENTA, SURPRESA,
 CARINHOSA, TRISTE, DESCONFIADA, APAIXONADA, TONTA, ASSUSTADA,
-CONVENCIDA. Cada uma tem valência (bom/ruim, -1 a 1) e excitação
+CONVENCIDA, FESTEIRA, RINDO, MARAVILHADA, DESCOLADA, CHOROSA, ENVERGONHADA. Cada uma tem valência (bom/ruim, -1 a 1) e excitação
 (calmo/agitado, 0 a 1), em `firmware/src/emotions.*`.
 
 ## Gatilhos
@@ -36,7 +36,7 @@ Serial, o NLU e a ponte (aceita `sono`).
 ## Decaimento
 
 O humor não fica preso: depois de 2 minutos no mesmo humor forte,
-ele esfria para NEUTRA (ASSUSTADA e TONTA, em 8 segundos). Depois de 5 minutos sem ninguém falar com
+ele esfria para NEUTRA (ASSUSTADA, TONTA e RINDO, em 8 segundos). Depois de 5 minutos sem ninguém falar com
 ela, vira ENTEDIADA. O tédio também passa em 2 minutos e volta se ninguém
 falar por mais 5. Esfriar não conta como conversa. É o `EmotionEngine::tick()`, chamado no loop.
 
@@ -74,6 +74,17 @@ tamanho do olho, desvio de olhar, boca do modo pet), em `firmware/src/eye.cpp`.
 | TONTA | pupila em espiral girando |
 | ASSUSTADA | olho menor, pupila mínima, treme 1 px, gota de suor |
 | CONVENCIDA | olho semicerrado e inclinado, olha por cima |
+| FESTEIRA | chapéu de festa e confete: é a cara dos parabéns |
+| RINDO | olho apertado por baixo, sacudindo |
+| MARAVILHADA | estrela na pupila |
+| DESCOLADA | óculos escuros |
+| CHOROSA | pálpebra triste e lágrimas dos dois lados |
+| ENVERGONHADA | bochechas riscadas, olhar fugindo |
+
+Por cima de qualquer humor cabe um **enfeite** (`GladosEye::enfeitar`): `festa`, `natal`, `bruxa`,
+`coelho`, `palha`, `coracoes` e `fogos`. Quem manda é o app, pela data (`{"op":"enfeite","v":"natal","ms":10000}`),
+e renova enquanto ela dura. O chapéu fica parado; confete, neve, corações e fogos vêm em rajadas
+de 9 s a cada 45 s, porque cada quadro ocupa o I2C. Na prévia só existe o chapéu de festa.
 | (soneca) | olho fechado e "Z" subindo |
 
 No modo pet, os olhos são dois retângulos cheios de cantos redondos, sem pupila,

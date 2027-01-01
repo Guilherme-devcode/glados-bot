@@ -21,9 +21,15 @@ enum class Emotion {
   APAIXONADA,
   TONTA,
   ASSUSTADA,
-  CONVENCIDA
+  CONVENCIDA,
+  FESTEIRA,
+  RINDO,
+  MARAVILHADA,
+  DESCOLADA,
+  CHOROSA,
+  ENVERGONHADA
 };
-constexpr int kEmocoes = (int)Emotion::CONVENCIDA + 1;
+constexpr int kEmocoes = (int)Emotion::ENVERGONHADA + 1;
 
 enum class EmotionTrigger {
   ELOGIO,
